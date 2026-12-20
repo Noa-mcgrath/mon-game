@@ -1,0 +1,2023 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101312">
+  <title>Mon-Game — Creature RPG</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101312;
+      --panel: #191e1c;
+      --panel-soft: #202724;
+      --line: #303936;
+      --text: #f0f3ef;
+      --muted: #9aa8a0;
+      --lime: #c6f36b;
+      --lime-dark: #91c83d;
+      --orange: #ff9a65;
+      --blue: #7bc9f3;
+      --purple: #c1a0ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 82% 4%, rgba(116, 150, 79, .12), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button { font: inherit; }
+    .shell { max-width: 1440px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 56px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 36px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #495748;
+      border-radius: 14px; background: linear-gradient(145deg, #303d2d, #1d2722); color: var(--lime);
+      font-size: 21px; box-shadow: inset 0 1px 0 #ffffff17;
+    }
+    .brand-name { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: .13em; }
+    .brand-sub { color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .online-status { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+    .online-status::before { width: 8px; height: 8px; content: ""; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c6f36b80; }
+
+    .intro { margin-bottom: 28px; }
+    .eyebrow { color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+    h1 { margin: 8px 0 7px; font-size: clamp(29px, 4vw, 42px); line-height: 1.08; letter-spacing: -.04em; }
+    .intro p { max-width: 600px; margin: 0; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
+    .main-column { display: grid; gap: 18px; min-width: 0; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgba(25, 30, 28, .94); box-shadow: 0 18px 50px #00000018; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .panel-heading h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: .04em; }
+    .match-label, .small-label { color: var(--muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    .battle-stage {
+      position: relative; min-height: 340px; overflow: hidden; padding: 25px clamp(18px, 5vw, 64px);
+      background:
+        radial-gradient(ellipse at 50% 87%, #75844d24 0 20%, transparent 57%),
+        linear-gradient(180deg, #222b2733, transparent 70%);
+    }
+    .battle-stage::before, .battle-stage::after { position: absolute; right: 7%; bottom: 42px; left: 7%; height: 1px; content: ""; background: linear-gradient(90deg, transparent, #64715980, transparent); }
+    .battle-stage::after { right: 16%; bottom: 25px; left: 16%; opacity: .5; }
+    .combatant { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; width: min(390px, 78%); }
+    .combatant.enemy { margin: 3px 0 30px auto; flex-direction: row-reverse; text-align: right; }
+    .combatant.player { margin: 0 auto 0 0; }
+    .creature-art {
+      position: relative; display: grid; flex: 0 0 104px; width: 104px; height: 104px; place-items: center; overflow: hidden;
+      border: 1px solid #ffffff1b; border-radius: 34px 25px 35px 24px;
+      background: radial-gradient(circle at 34% 28%, var(--tint), transparent 69%), #202724;
+      box-shadow: 0 16px 34px #00000048, inset 0 1px 0 #ffffff22;
+      font-size: 58px; filter: drop-shadow(0 10px 12px #00000055);
+      transition: transform .25s ease, filter .25s ease;
+    }
+    .creature-sprite {
+      display: block; width: 75%; height: 100%; background-size: 400% 200%; background-repeat: no-repeat;
+      animation: sprite-idle 1.6s steps(4, end) infinite;
+    }
+    .creature-sprite.attacking { animation: sprite-attack .6s steps(4, end) forwards; }
+    @keyframes sprite-idle { from { background-position: 0 0; } to { background-position: 133.333333% 0; } }
+    @keyframes sprite-attack { from { background-position: 0 100%; } to { background-position: 133.333333% 100%; } }
+    .player .creature-art { transform: scaleX(-1); }
+    .combatant.hit .creature-art { transform: translateX(14px) rotate(7deg); filter: brightness(1.7); }
+    .player.hit .creature-art { transform: translateX(-14px) scaleX(-1) rotate(7deg); }
+    .combatant.enemy .creature-art { transform: none; }
+    .combatant.enemy.hit .creature-art { transform: translateX(-14px) rotate(-7deg); }
+    .combatant .name { margin: 0 0 3px; font-size: 17px; font-weight: 750; }
+    .level { color: var(--muted); font-size: 12px; }
+    .health-row { display: flex; align-items: center; gap: 9px; margin-top: 11px; }
+    .enemy .health-row { flex-direction: row-reverse; }
+    .health-track { width: 145px; height: 7px; overflow: hidden; border-radius: 9px; background: #39413d; }
+    .health-fill { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--lime); transition: width .3s ease, background .3s ease; }
+    .health-fill.low { background: var(--orange); }
+    .health-text { color: #d3dbd4; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .element { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 8px; border: 1px solid #ffffff18; border-radius: 99px; color: #dae1d9; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .battle-message { position: absolute; z-index: 2; right: 0; bottom: 13px; left: 0; text-align: center; color: #bac5bc; font-size: 12px; }
+    .battle-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 17px 20px 20px; border-top: 1px solid var(--line); }
+    .move-button {
+      display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px;
+      border: 1px solid #39433d; border-radius: 12px; background: #202724; color: var(--text); cursor: pointer; text-align: left;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .move-button:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--lime-dark); background: #283129; }
+    .move-button:disabled { cursor: not-allowed; opacity: .48; }
+    .move-button strong { display: block; font-size: 13px; }
+    .move-button small { color: var(--muted); font-size: 10px; }
+    .move-power { color: var(--lime); font-size: 11px; font-weight: 700; }
+    .battle-footer { display: flex; justify-content: space-between; gap: 12px; padding: 0 20px 17px; }
+    .text-button { padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .text-button:hover { color: var(--text); }
+
+    .roster-panel { padding-bottom: 17px; }
+    .roster-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 15px 18px 0; }
+    .roster-card { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: #1d2320; }
+    button.roster-card { width: 100%; color: var(--text); cursor: pointer; text-align: left; }
+    button.roster-card:hover:not(:disabled), button.roster-card.selected { border-color: var(--lime-dark); background: #252e25; }
+    button.roster-card:disabled { cursor: default; opacity: .7; }
+    .roster-emoji { position: relative; display: grid; flex: 0 0 39px; width: 39px; height: 39px; place-items: center; overflow: hidden; border-radius: 12px; background: #ffffff0a; font-size: 23px; }
+    .roster-emoji img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .roster-card strong { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .roster-card small { display: block; color: var(--muted); font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
+    .roster-tip { margin: 12px 19px 0; color: var(--muted); font-size: 11px; }
+
+    .side-panel { position: sticky; top: 20px; }
+    .side-section { padding: 19px; border-bottom: 1px solid var(--line); }
+    .side-section:last-child { border-bottom: 0; }
+    .side-section h2 { margin: 0 0 13px; font-size: 14px; }
+    .team-list { display: grid; gap: 9px; }
+    .team-slot { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #313a35; border-radius: 11px; background: #1e2421; }
+    .team-slot .slot-emoji { position: relative; display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; overflow: hidden; font-size: 22px; }
+    .team-slot .slot-emoji img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .team-slot strong { display: block; font-size: 12px; }
+    .team-slot small { color: var(--muted); font-size: 10px; }
+    .team-slot.empty { color: #77827a; border-style: dashed; background: transparent; font-size: 11px; }
+    .team-count { float: right; color: var(--muted); font-size: 11px; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: #141917; }
+    .mode-button { padding: 8px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 700; }
+    .mode-button.active { background: #303b2b; color: var(--lime); }
+    .mode-button:disabled { cursor: not-allowed; opacity: .5; }
+    .mode-description { min-height: 31px; margin: 8px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
+    .start-button {
+      width: 100%; margin-top: 13px; padding: 12px; border: 0; border-radius: 10px; background: var(--lime); color: #17200f;
+      cursor: pointer; font-size: 12px; font-weight: 800; letter-spacing: .04em; transition: background .15s ease, transform .15s ease;
+    }
+    .start-button:hover:not(:disabled) { transform: translateY(-1px); background: #d5ff80; }
+    .start-button:disabled { cursor: not-allowed; opacity: .4; }
+    .queue-note { min-height: 30px; margin: 10px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
+    .activity { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .activity li { display: flex; gap: 9px; color: #bec8bf; font-size: 11px; }
+    .activity li::before { flex: 0 0 6px; width: 6px; height: 6px; margin-top: 5px; border-radius: 50%; background: var(--lime-dark); content: ""; }
+    .activity li.muted { color: var(--muted); }
+    .online-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 11px; background: #202724; }
+    .online-card strong { display: block; font-size: 12px; }
+    .online-card small { color: var(--muted); font-size: 10px; }
+    .coming-soon { padding: 4px 7px; border: 1px solid #516141; border-radius: 99px; color: var(--lime); font-size: 9px; font-weight: 700; letter-spacing: .05em; }
+    .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .profile-stat { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #1e2421; }
+    .profile-stat strong { display: block; color: var(--lime); font-size: 18px; }
+    .profile-stat span { color: var(--muted); font-size: 10px; }
+    .roster-card-info { min-width: 0; }
+    .creature-xp { display: block; width: 100%; height: 3px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: #3a433d; }
+    .creature-xp span { display: block; height: 100%; border-radius: inherit; background: var(--lime); }
+    .campaign-panel[hidden] { display: none; }
+    .campaign-panel { margin-bottom: 18px; }
+    .campaign-progress { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 11px; }
+    .campaign-progress strong { color: var(--lime); }
+    .campaign-intro { display: grid; gap: 4px; padding: 14px 20px 0; color: var(--muted); font-size: 12px; }
+    .campaign-intro p { margin: 0; }
+    .campaign-map { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 15px 18px; }
+    .campaign-stop { min-width: 0; min-height: 100px; padding: 9px; border: 1px solid #6a7968; border-radius: 11px; background: #27382f center / cover; color: #f0f3ef; text-align: left; text-shadow: 0 1px 3px #000; }
+    button.campaign-stop { cursor: pointer; }
+    button.campaign-stop:disabled { cursor: default; opacity: .7; }
+    button.campaign-stop.current, button.campaign-stop.selected { border-color: var(--lime); color: var(--text); box-shadow: inset 0 0 0 2px var(--lime); }
+    .campaign-stop.complete { border-color: #91b277; color: #e4f3d9; }
+    .campaign-stop .stop-kind { display: block; margin-bottom: 4px; color: var(--lime); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .campaign-stop .stop-name { display: block; font-size: 11px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    .campaign-stop .stop-terrain { display: block; margin-top: 6px; color: #e7f2d9; font-size: 10px; font-weight: 700; }
+    .campaign-next { display: flex; align-items: flex-start; gap: 12px; padding: 13px 20px 17px; border-top: 1px solid var(--line); }
+    .campaign-next-icon { flex: 0 0 auto; color: var(--lime); font-size: 22px; line-height: 1; }
+    .campaign-next h3 { margin: 0 0 4px; font-size: 13px; }
+    .campaign-next p { margin: 0; color: var(--muted); font-size: 11px; }
+    .town-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 18px; border: 1px solid #799073; border-radius: 12px; background: #25372a center / cover; }
+    .town-actions[hidden] { display: none; }
+    .town-facility { min-height: 72px; min-width: 150px; flex: 1 1 150px; box-shadow: 0 5px 16px #0005; }
+    .town-facility small { display: block; margin-top: 4px; font-size: 10px; font-weight: 500; }
+    .town-actions .onboarding-secondary:disabled { cursor: not-allowed; opacity: .8; }
+    .town-notice { margin-top: 8px !important; color: var(--lime) !important; }
+    .battle-terrain { margin: 0; padding: 9px 20px; border-bottom: 1px solid var(--line); color: #c8d8c6; font-size: 11px; }
+    .battle-conditions { margin: 0; padding: 8px 20px; color: var(--muted); font-size: 11px; }
+    .battle-switches { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 20px 14px; }
+    .battle-switches:empty { display: none; }
+    .ability-select { display: block; max-width: 100%; margin-top: 5px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 10px; }
+    .move-selectors { margin-top: 6px; color: var(--muted); font-size: 10px; }
+    .move-selectors summary { cursor: pointer; }
+    #game-content[hidden], .onboarding-panel[hidden], .onboarding-screen[hidden] { display: none; }
+    .onboarding-panel { margin-bottom: 20px; }
+    .onboarding-quick-link { display: block; margin: 0 auto 18px; }
+    .onboarding-screen { padding: clamp(24px, 6vw, 64px); }
+    .onboarding-start { max-width: 760px; margin: auto; text-align: center; }
+    .onboarding-start h1 { margin-top: 10px; }
+    .onboarding-start p { max-width: 600px; margin: 12px auto 22px; color: var(--muted); }
+    .onboarding-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+    .onboarding-primary, .starter-confirm {
+      padding: 12px 20px; border: 0; border-radius: 10px; background: var(--lime); color: #17200f;
+      cursor: pointer; font-size: 12px; font-weight: 800; letter-spacing: .04em;
+    }
+    .onboarding-primary:hover:not(:disabled), .starter-confirm:hover:not(:disabled) { background: #d5ff80; }
+    .onboarding-secondary { padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; background: #202724; color: var(--text); cursor: pointer; font-size: 12px; font-weight: 700; }
+    .onboarding-primary:disabled, .starter-confirm:disabled { cursor: not-allowed; opacity: .45; }
+    .intro-story { max-width: 860px; margin: auto; }
+    .intro-scene {
+      position: relative; display: flex; align-items: end; justify-content: center; gap: clamp(20px, 8vw, 90px);
+      height: clamp(220px, 35vw, 310px); overflow: hidden; padding: 28px 20px 20px;
+      border: 1px solid #536449; border-radius: 16px 16px 0 0;
+      background: radial-gradient(circle at 70% 22%, #d5f1a355, transparent 26%), linear-gradient(#435e52 0 55%, #304838 55% 78%, #25392c 78%);
+    }
+    .intro-scene::before { position: absolute; inset: auto -5% 22% -5%; height: 35%; content: ""; background: #294537; clip-path: polygon(0 100%, 0 40%, 12% 65%, 24% 15%, 36% 63%, 50% 5%, 65% 62%, 78% 24%, 90% 62%, 100% 30%, 100% 100%); }
+    .intro-scene[data-scene="mystery"] { background: radial-gradient(circle at 70% 22%, #a88bd455, transparent 26%), linear-gradient(#38374c 0 55%, #302f42 55% 78%, #242632 78%); }
+    .intro-scene-label { position: absolute; top: 16px; left: 18px; color: #e3f0d7; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .professor-sprite { position: relative; z-index: 1; flex: 0 0 clamp(120px, 20vw, 170px); width: clamp(120px, 20vw, 170px); aspect-ratio: 3 / 4; max-height: 90%; background: url("art/professor-narsturk.png") 0 0 / 400% 200% no-repeat; filter: drop-shadow(0 10px 0 #16271d66); animation: sprite-idle 2s steps(4, end) infinite; }
+    .intro-mon { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; animation: mon-entrance .5s ease-out both; }
+    .intro-mon[hidden] { display: none; }
+    .intro-mon img { width: clamp(84px, 15vw, 125px); height: clamp(112px, 20vw, 165px); object-fit: cover; object-position: center 70%; border: 3px solid #e6f4ce; border-radius: 12px; box-shadow: 0 8px 0 #16271d66; }
+    .intro-mon .creature-sprite { width: clamp(84px, 15vw, 125px); height: auto; aspect-ratio: 3 / 4; border: 3px solid #e6f4ce; border-radius: 12px; box-shadow: 0 8px 0 #16271d66; }
+    .intro-mon > span:not(.creature-sprite) { padding: 3px 9px; border-radius: 6px; background: #18251e; color: #e7f2d9; font-size: 11px; font-weight: 800; }
+    .professor-dialogue { padding: clamp(18px, 4vw, 28px); border: 1px solid #536449; border-top: 0; border-radius: 0 0 16px 16px; background: #141b17; }
+    .dialogue-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .dialogue-heading h2 { margin: 0; color: var(--lime); font-size: 15px; }
+    .dialogue-count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .professor-dialogue p { min-height: 5em; margin: 12px 0 0; color: #e1e9e1; font-size: 14px; line-height: 1.7; }
+    .dialogue-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    @keyframes mon-entrance { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .professor-sprite, .intro-mon, .creature-sprite, .creature-sprite.attacking { animation: none; } }
+    .starter-selection { max-width: 940px; margin: auto; text-align: center; }
+    .starter-selection > p { color: var(--muted); }
+    .starter-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .starter-option { display: grid; justify-items: center; gap: 8px; min-height: 205px; padding: 18px 12px; border: 1px solid var(--line); border-radius: 15px; background: #1d2320; color: var(--text); cursor: pointer; text-align: center; }
+    .starter-option:hover, .starter-option.selected { border-color: var(--lime-dark); background: #252e25; box-shadow: inset 0 0 0 1px #91c83d42; }
+    .starter-art { position: relative; display: grid; width: 84px; height: 84px; place-items: center; overflow: hidden; border-radius: 24px; background: radial-gradient(circle at 34% 28%, var(--tint), transparent 70%), #202724; font-size: 48px; }
+    .starter-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .starter-option strong { font-size: 15px; }
+    .starter-option small { color: var(--muted); font-size: 11px; }
+    .starter-confirm { min-width: 220px; }
+    .footer-note { margin: 22px 0 0; color: #6f7a72; font-size: 10px; text-align: center; }
+    .world-screen[hidden], .character-setup[hidden], .screen-fade[hidden] { display: none; }
+    .world-screen { margin-bottom: 20px; padding: 18px; }
+    .world-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .world-heading h2 { margin: 0; font-size: 17px; }
+    .world-heading p, .world-help { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
+    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #799073; border-radius: 15px; background: #527d52; outline-offset: 3px; touch-action: manipulation; }
+    .world-map > svg { display: block; width: 100%; height: 100%; }
+    .world-avatar { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 3px 2px #0006); pointer-events: none; }
+    .world-avatar svg { width: 72%; height: 90%; }
+    .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+    .world-controls button { min-width: 46px; }
+    .world-message { min-height: 3em; margin: 10px 0 0; color: #e4eedc; font-size: 13px; }
+    .character-setup { max-width: 680px; margin: auto; }
+    .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
+    .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: #344c36; }
+    .character-preview svg { width: 100%; max-height: 190px; }
+    .character-fields { display: grid; gap: 12px; }
+    .character-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+    .character-fields select, .character-fields input { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+    .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
+    @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .world-avatar { transition: none; } .screen-fade { animation-duration: .01s; } }
+    @media (max-width: 420px) { .character-layout { grid-template-columns: 90px 1fr; gap: 12px; } .world-screen { padding: 10px; } }
+    .evolution-overlay[hidden] { display: none; }
+    .evolution-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px; background: #080e0ddd; }
+    .evolution-dialog { width: min(420px, 100%); padding: 24px; border: 1px solid #819875; border-radius: 20px; background: radial-gradient(circle at 50% 40%, #4f7352, #17241d 65%); box-shadow: 0 20px 70px #000b; text-align: center; }
+    .evolution-dialog h2 { margin: 0; color: var(--lime); }
+    .evolution-figure { display: grid; width: min(220px, 60vw); aspect-ratio: 3 / 4; margin: 12px auto; }
+    .evolution-figure > div { grid-area: 1 / 1; display: grid; place-items: center; }
+    .evolution-figure .creature-sprite, .evolution-figure img { width: 100%; height: 100%; object-fit: contain; }
+    .evolution-before { animation: evolve-before 2s ease-in-out both; }
+    .evolution-after { animation: evolve-after 2s ease-in-out both; }
+    @keyframes evolve-before { 0%, 30% { opacity: 1; } 55%, 100% { opacity: 0; transform: scale(1.12); filter: brightness(4); } }
+    @keyframes evolve-after { 0%, 45% { opacity: 0; transform: scale(.85); filter: brightness(4); } 75%, 100% { opacity: 1; transform: none; filter: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .evolution-before { display: none !important; }
+      .evolution-after { animation: none; }
+    }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; }
+      .roster-list { grid-template-columns: 1fr 1fr; }
+      .campaign-map { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .creature-art { flex-basis: 84px; width: 84px; height: 84px; font-size: 48px; }
+      .battle-stage { min-height: 320px; }
+      .creature-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    }
+    @media (max-width: 700px) {
+      .shell { padding-top: 18px; }
+      .topbar { margin-bottom: 28px; }
+      .online-status { font-size: 11px; }
+      .layout { grid-template-columns: 1fr; }
+      .side-panel { position: static; grid-row: 1; }
+      .battle-stage { min-height: 310px; }
+      .combatant { width: 88%; }
+      .campaign-map { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 12px; padding-left: 12px; }
+      .roster-list { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 12px; padding-left: 12px; }
+      .roster-card { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px; }
+      .roster-emoji { flex-basis: 34px; width: 34px; height: 34px; font-size: 20px; }
+      .onboarding-screen { padding: 22px 16px; }
+      .starter-options { gap: 7px; }
+      .starter-option { min-height: 180px; padding: 12px 6px; }
+      .starter-art { width: 64px; height: 64px; font-size: 38px; }
+      .starter-option small { font-size: 10px; }
+      .side-panel .side-section { padding: 14px; }
+      .side-panel .side-section:first-child { padding-top: 16px; }
+    }
+    @media (max-width: 420px) {
+      .battle-controls { padding-right: 12px; padding-left: 12px; }
+      .move-button { padding: 9px; }
+      .health-track { width: 105px; }
+      .creature-art { flex-basis: 70px; width: 70px; height: 70px; font-size: 41px; }
+      .combatant { gap: 11px; }
+      .campaign-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .roster-list { gap: 7px; }
+      .roster-card strong { font-size: 11px; }
+      .starter-options { grid-template-columns: 1fr; }
+      .starter-option { grid-template-columns: 58px 1fr; justify-items: start; min-height: 0; text-align: left; }
+      .starter-art { grid-row: span 2; width: 52px; height: 52px; font-size: 31px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <p class="brand-name">MON-GAME</p>
+          <div class="brand-sub">Creature Arena</div>
+        </div>
+      </div>
+      <div class="online-status">Creature RPG · Local play</div>
+    </header>
+
+    <main>
+      <section class="panel onboarding-panel" id="adventure-onboarding" aria-live="polite">
+        <div class="onboarding-screen onboarding-start" id="onboarding-start">
+          <div class="eyebrow">A new journey awaits</div>
+          <h1 id="onboarding-title">Welcome to Asterwild.</h1>
+          <p>Meet the people and Mon of this region, build a team of your own, and discover what is disturbing the wilds.</p>
+          <div class="onboarding-actions">
+            <button class="onboarding-primary" id="begin-adventure" type="button">BEGIN ADVENTURE</button>
+          </div>
+        </div>
+        <div class="onboarding-screen" id="onboarding-professor" hidden>
+          <div class="intro-story">
+            <div class="intro-scene" id="intro-scene" data-scene="wilds">
+              <span class="intro-scene-label" id="intro-scene-label">Asterwild Field Research Center</span>
+              <span class="professor-sprite" role="img" aria-label="Professor Narsturk"></span>
+              <div class="intro-mon" id="intro-mon" hidden></div>
+            </div>
+            <div class="professor-dialogue">
+              <div class="dialogue-heading">
+                <h2>Professor Narsturk</h2>
+                <span class="dialogue-count" id="dialogue-count"></span>
+              </div>
+              <p id="dialogue-text"></p>
+              <div class="dialogue-actions">
+                <button class="onboarding-secondary" id="previous-dialogue" type="button">BACK</button>
+                <button class="onboarding-primary" id="continue-to-starters" type="button">NEXT</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="onboarding-screen starter-selection" id="onboarding-starters" tabindex="-1" hidden>
+          <div class="eyebrow">Your first companion</div>
+          <h2>Choose your starter Mon</h2>
+          <p>You can choose one. The others will remain available in Quick Battle.</p>
+          <div class="starter-options" id="starter-options" role="group" aria-label="Choose one starter Mon"></div>
+          <button class="starter-confirm" id="confirm-starter" type="button" disabled>CHOOSE YOUR STARTER</button>
+        </div>
+        <div class="onboarding-screen character-setup" id="character-setup" hidden>
+          <div class="eyebrow">A new day in Fernlight Town</div>
+          <h2>Make your character</h2>
+          <p>Choose your appearance before waking up at home.</p>
+          <form id="character-form" class="character-layout">
+            <div class="character-preview" id="character-preview" role="img" aria-label="Character preview"></div>
+            <div class="character-fields">
+              <label>Character sprite
+                <select id="character-style"><option value="boy">Boy</option><option value="girl">Girl</option></select>
+              </label>
+              <label>Age
+                <input id="character-age" type="number" min="1" max="120" value="12" required>
+              </label>
+              <label>Skin tone
+                <select id="character-skin"><option value="light">Light</option><option value="warm">Warm</option><option value="tan">Tan</option><option value="brown">Brown</option><option value="deep">Deep</option></select>
+              </label>
+              <label>Hair color
+                <select id="character-hair"><option value="brown">Brown</option><option value="black">Black</option><option value="blond">Blond</option><option value="auburn">Auburn</option><option value="silver">Silver</option></select>
+              </label>
+              <button class="onboarding-primary" type="submit">WAKE UP IN FERNLIGHT</button>
+            </div>
+          </form>
+        </div>
+        <button class="text-button onboarding-quick-link" id="quick-from-onboarding-dialog" type="button">Skip to Quick Battle</button>
+      </section>
+      <section class="panel world-screen" id="world-screen" aria-labelledby="world-title" hidden>
+        <div class="world-heading">
+          <div><h2 id="world-title">Your home</h2><p id="world-objective"></p></div>
+          <button class="text-button" id="edit-character" type="button">Change character</button>
+        </div>
+        <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Use arrow keys or WASD to move, Enter or Space to interact."></div>
+        <p class="world-help">Move with arrow keys or WASD. Press Enter or Space to interact, or use the controls below.</p>
+        <div class="world-controls" aria-label="Map controls">
+          <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
+          <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
+          <button class="onboarding-secondary" data-direction="down" type="button" aria-label="Move down">↓</button>
+          <button class="onboarding-secondary" data-direction="right" type="button" aria-label="Move right">→</button>
+          <button class="onboarding-primary" id="world-interact" type="button">INTERACT</button>
+        </div>
+        <p class="world-message" id="world-message" role="status"></p>
+      </section>
+      <div class="screen-fade" id="screen-fade" aria-hidden="true" hidden></div>
+      <div id="game-content" hidden>
+      <section class="intro">
+        <div class="eyebrow">Explore the region. Earn your place.</div>
+        <h1>Your journey starts here.</h1>
+        <p>Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.</p>
+      </section>
+
+      <section class="panel campaign-panel" id="campaign-panel" aria-labelledby="campaign-heading">
+        <div class="panel-heading">
+          <h2 id="campaign-heading">ASTERWILD REGION</h2>
+          <div class="campaign-progress">
+            <span>Badges <strong id="badge-count">0 / 8</strong></span>
+            <span>Clues <strong id="clue-count">0 / 3</strong></span>
+          </div>
+        </div>
+        <div class="campaign-intro">
+          <p>Visit unlocked towns for their nurseries and gyms. Routes boost their listed move types by 20% for both sides. Adventure HP persists; status conditions and move PP reset after battle.</p>
+          <p id="campaign-story">A strange disturbance is spreading through the region’s wilds.</p>
+        </div>
+        <div class="campaign-map" id="campaign-map" aria-label="Adventure route map"></div>
+        <div class="campaign-next" aria-live="polite">
+          <span class="campaign-next-icon" id="campaign-next-icon" aria-hidden="true">✦</span>
+          <div>
+            <h3 id="campaign-next-title">Your next stop</h3>
+            <p id="campaign-next-description">Choose a starter to begin your adventure in Fernlight Town.</p>
+            <div class="town-actions" id="town-actions" hidden>
+              <button class="onboarding-primary town-facility" id="visit-nursery" type="button">NURSERY<small>Restore your party</small></button>
+              <button class="onboarding-secondary town-facility" id="visit-gym" type="button" hidden>VISIT GYM</button>
+              <button class="onboarding-secondary" id="continue-journey" type="button">CONTINUE JOURNEY</button>
+            </div>
+            <p class="town-notice" id="town-notice" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <div class="main-column">
+          <section class="panel" aria-labelledby="battle-heading">
+            <div class="panel-heading">
+              <h2 id="battle-heading">ARENA BATTLE</h2>
+              <span class="match-label" id="match-label">No active match</span>
+            </div>
+            <p class="battle-terrain" id="battle-terrain"></p>
+            <p class="battle-conditions" id="battle-conditions" aria-live="polite"></p>
+            <div class="battle-stage" aria-live="polite">
+              <div class="combatant enemy" id="enemy-card">
+                <div class="creature-art" id="enemy-art" style="--tint:#78a9c8">🦉</div>
+                <div class="combatant-info">
+                  <p class="name" id="enemy-name">Waiting for match</p>
+                  <span class="level" id="enemy-level">Opponent</span>
+                  <div class="health-row">
+                    <div class="health-track"><span class="health-fill" id="enemy-health-bar"></span></div>
+                    <span class="health-text" id="enemy-health">—</span>
+                  </div>
+                  <span class="element" id="enemy-element">—</span>
+                </div>
+              </div>
+              <div class="combatant player" id="player-card">
+                <div class="creature-art" id="player-art" style="--tint:#d49b6a">🦊</div>
+                <div class="combatant-info">
+                  <p class="name" id="player-name">Choose your team</p>
+                  <span class="level" id="player-level">Your creature</span>
+                  <div class="health-row">
+                    <div class="health-track"><span class="health-fill" id="player-health-bar"></span></div>
+                    <span class="health-text" id="player-health">—</span>
+                  </div>
+                  <span class="element" id="player-element">—</span>
+                </div>
+              </div>
+              <div class="battle-message" id="battle-message">Choose your party to get started.</div>
+            </div>
+            <div class="battle-controls" id="battle-controls">
+              <button class="move-button" data-move="0" disabled><span><strong>Move one</strong><small>Waiting for battle</small></span><span class="move-power">—</span></button>
+              <button class="move-button" data-move="1" disabled><span><strong>Move two</strong><small>Waiting for battle</small></span><span class="move-power">—</span></button>
+              <button class="move-button" data-move="2" disabled><span><strong>Move three</strong><small>Waiting for battle</small></span><span class="move-power">—</span></button>
+              <button class="move-button" data-move="3" disabled><span><strong>Move four</strong><small>Waiting for battle</small></span><span class="move-power">—</span></button>
+            </div>
+            <div class="battle-switches" id="battle-switches" aria-label="Switch Mon"></div>
+            <div class="battle-footer">
+              <button class="text-button" id="forfeit-button" disabled>Forfeit match</button>
+              <button class="text-button" id="use-tonic" disabled>Use Tonic (0)</button>
+              <button class="text-button" id="reset-button">Reset battle</button>
+            </div>
+          </section>
+
+          <section class="panel roster-panel">
+            <div class="panel-heading">
+              <h2>CREATURE INDEX</h2>
+              <span class="small-label">Your notes · 17 evolution lines</span>
+            </div>
+            <div class="roster-list" id="roster-list"></div>
+            <p class="roster-tip">Choose one starter to begin your adventure; certain route victories recruit more Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.</p>
+          </section>
+        </div>
+
+        <aside class="panel side-panel">
+          <section class="side-section">
+            <h2>Your team <span class="team-count" id="team-count">0 / 6</span></h2>
+            <div class="team-list" id="team-list"></div>
+            <div class="mode-switch" role="group" aria-label="Battle mode">
+              <button class="mode-button active" id="adventure-mode" type="button" aria-pressed="true">Adventure</button>
+              <button class="mode-button" id="quick-mode" type="button" aria-pressed="false">Quick battle</button>
+            </div>
+            <p class="mode-description" id="mode-description">Win battles to earn XP and level up your team.</p>
+            <button class="start-button" id="start-button" disabled>START ADVENTURE</button>
+            <p class="queue-note" id="queue-note">Choose up to six Mon to enter the arena.</p>
+          </section>
+          <section class="side-section">
+            <h2>Trainer profile</h2>
+            <div class="profile-stats">
+              <div class="profile-stat"><strong id="trainer-wins">0</strong><span>Adventure wins</span></div>
+              <div class="profile-stat"><strong id="trainer-level">1</strong><span>Trainer rank</span></div>
+            </div>
+            <p class="queue-note" id="save-state">Progress saved on this device</p>
+          </section>
+          <section class="side-section">
+            <h2>Battle log</h2>
+            <ul class="activity" id="battle-log" aria-live="polite">
+              <li class="muted">Your battle updates will show up here.</li>
+            </ul>
+          </section>
+          <section class="side-section">
+            <h2>Online play</h2>
+            <div class="online-card">
+              <div><strong>Player vs. player</strong><small>Matchmaking and private rooms</small></div>
+              <span class="coming-soon">NEXT</span>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <p class="footer-note">Adventure progress saves in this browser. Revisit cleared wild routes to recruit new Mon.</p>
+      </div>
+    </main>
+  </div>
+
+  <div class="evolution-overlay" id="evolution-overlay" hidden>
+    <div class="evolution-dialog" role="dialog" aria-modal="true" aria-labelledby="evolution-heading" aria-describedby="evolution-description">
+      <h2 id="evolution-heading">Evolution!</h2>
+      <div class="evolution-figure" aria-hidden="true">
+        <div class="evolution-before" id="evolution-before"></div>
+        <div class="evolution-after" id="evolution-after"></div>
+      </div>
+      <p id="evolution-description" aria-live="polite"></p>
+      <button class="onboarding-primary" id="evolution-continue" type="button">Continue</button>
+    </div>
+  </div>
+  <script src="new-mons.js"></script>
+  <script src="battle-effects.js"></script>
+  <script src="fernlight-world.js"></script>
+  <script>
+    const creatures = [
+      {
+        id: "rime-drake", unlock: "Starter", description: "A glacier hatchling becomes an aurora-winged polar wyrm.",
+        stages: [
+          { level: 1, name: "Frostlet", types: ["Ice"], ability: "Snow Cloak", hp: 42, atk: 48, def: 45, spa: 52, spd: 48, spe: 50, emoji: "🐲", tint: "#91d5ee" },
+          { level: 16, name: "Glacidrake", types: ["Ice", "Dragon"], ability: "Snow Cloak", hp: 66, atk: 78, def: 68, spa: 76, spd: 66, spe: 72, emoji: "🐉", tint: "#72b7dc" },
+          { level: 36, name: "Aurorawyrm", types: ["Ice", "Dragon"], ability: "Refrigerate / Snow Warning · HA Multiscale", hp: 90, atk: 120, def: 90, spa: 105, spd: 80, spe: 115, emoji: "🐉", tint: "#91c8ff" }
+        ],
+        moves: [[1, "Tackle", "Normal", 12, "Physical"], [1, "Powder Snow", "Ice", 14, "Special"], [7, "Dragon Breath", "Dragon", 18, "Special"], [10, "Icy Wind", "Ice", 16, "Special"], [13, "Ice Shard", "Ice", 15, "Physical"], [16, "Ice Fang", "Ice", 20, "Physical"], [30, "Dragon Pulse", "Dragon", 22, "Special"], [36, "Aurora Fang", "Ice", 26, "Physical", 90], [36, "Rime Decree", "Ice", 28, "Special", 90], [38, "Ice Beam", "Ice", 24, "Special"], [42, "Draco Meteor", "Dragon", 29, "Special"], [50, "Blizzard", "Ice", 28, "Special"], [55, "Freeze-Dry", "Ice", 25, "Special"], [60, "Hurricane", "Flying", 25, "Special"]]
+      },
+      {
+        id: "venom-court", unlock: "Starter", description: "A glowing mushroom sprite blooms into a thorn-gowned fairy queen.",
+        stages: [
+          { level: 1, name: "Sporkin", types: ["Poison"], ability: "Effect Spore · HA Natural Cure", hp: 44, atk: 45, def: 48, spa: 58, spd: 55, spe: 45, emoji: "🍄", tint: "#dc91c7" },
+          { level: 16, name: "Venomuse", types: ["Poison", "Fairy"], ability: "Effect Spore · HA Natural Cure", hp: 62, atk: 55, def: 64, spa: 82, spd: 76, spe: 64, emoji: "🧚", tint: "#c18bd6" },
+          { level: 34, name: "Toxiflora", types: ["Poison", "Fairy"], ability: "Effect Spore / Natural Cure · HA Poison Heal", hp: 80, atk: 60, def: 80, spa: 115, spd: 105, spe: 80, emoji: "🌺", tint: "#dc70bb" }
+        ],
+        moves: [[1, "Tackle", "Normal", 12, "Physical"], [1, "Poison Sting", "Poison", 14, "Physical"], [7, "Fairy Wind", "Fairy", 16, "Special"], [10, "Acid", "Poison", 18, "Special"], [16, "Sludge", "Poison", 20, "Special"], [18, "Draining Kiss", "Fairy", 20, "Special"], [28, "Dazzling Gleam", "Fairy", 23, "Special"], [32, "Venoshock", "Poison", 23, "Special"], [36, "Wilting Venom", "Poison", 27, "Special", 90], [36, "Venom Bloom", "Poison", 25, "Special", 85], [38, "Moonblast", "Fairy", 26, "Special"], [41, "Sludge Bomb", "Poison", 25, "Special"], [48, "Misty Terrain", "Fairy", 22, "Special"], [64, "Belch", "Poison", 30, "Special"]]
+      },
+      {
+        id: "autumn-flame", unlock: "Starter", description: "A leaf-eared kit grows into a nine-tailed autumn flame spirit.",
+        stages: [
+          { level: 1, name: "Emberkit", types: ["Grass"], ability: "Overgrow · HA Flash Fire", hp: 44, atk: 54, def: 48, spa: 58, spd: 48, spe: 62, emoji: "🦊", tint: "#d5a35b" },
+          { level: 16, name: "Foliflare", types: ["Grass", "Fire"], ability: "Overgrow · HA Flash Fire", hp: 60, atk: 72, def: 64, spa: 86, spd: 72, spe: 82, emoji: "🦊", tint: "#d98447" },
+          { level: 36, name: "Kitsunefall", types: ["Grass", "Fire"], ability: "Overgrow · HA Ember Bloom", hp: 75, atk: 70, def: 80, spa: 125, spd: 95, spe: 90, emoji: "🦊", tint: "#f18c45" }
+        ],
+        moves: [[1, "Tackle", "Normal", 12, "Physical"], [1, "Ember", "Fire", 15, "Special"], [4, "Vine Whip", "Grass", 16, "Physical"], [7, "Quick Attack", "Normal", 15, "Physical"], [13, "Razor Leaf", "Grass", 19, "Physical"], [16, "Flame Charge", "Fire", 18, "Physical"], [22, "Energy Ball", "Grass", 22, "Special"], [33, "Flamethrower", "Fire", 24, "Special"], [36, "Autumn Blaze", "Fire", 27, "Special", 90], [38, "Giga Drain", "Grass", 22, "Special"], [50, "Solar Beam", "Grass", 28, "Special"], [55, "Leaf Storm", "Grass", 29, "Special"], [60, "Overheat", "Fire", 30, "Special"]]
+      },
+      {
+        id: "chiming-court", unlock: "Postgame gift choice", description: "A bell-bodied pup evolves into a silver-armored guardian.",
+        stages: [
+          { level: 1, name: "Tinkle", types: ["Steel"], ability: "Soundproof · HA Cute Charm", hp: 48, atk: 48, def: 62, spa: 50, spd: 60, spe: 42, emoji: "🐶", tint: "#d4c6cf" },
+          { level: 16, name: "Chimefox", types: ["Steel", "Fairy"], ability: "Soundproof · HA Cute Charm", hp: 65, atk: 60, def: 85, spa: 72, spd: 82, spe: 54, emoji: "🦊", tint: "#d5a9c5" },
+          { level: 36, name: "Bellaregal", types: ["Steel", "Fairy"], ability: "Magic Guard / Filter · HA Mirror Armor", hp: 85, atk: 70, def: 115, spa: 100, spd: 100, spe: 70, emoji: "🛡️", tint: "#e5b3d2" }
+        ],
+        moves: [[1, "Tackle", "Normal", 12, "Physical"], [4, "Fairy Wind", "Fairy", 16, "Special"], [10, "Metal Claw", "Steel", 18, "Physical"], [16, "Disarming Voice", "Fairy", 18, "Special"], [20, "Draining Kiss", "Fairy", 20, "Special"], [24, "Mirror Shot", "Steel", 20, "Special"], [32, "Dazzling Gleam", "Fairy", 23, "Special"], [36, "Sovereign Chime", "Fairy", 26, "Special", 85], [40, "Flash Cannon", "Steel", 25, "Special"], [48, "Hyper Voice", "Normal", 25, "Special"], [52, "Moonblast", "Fairy", 27, "Special"]]
+      },
+      {
+        id: "lantern-moth", unlock: "Postgame gift choice", description: "A timid glow-worm becomes a spectral moth that guides lost travelers.",
+        stages: [
+          { level: 1, name: "Wispling", types: ["Bug"], ability: "Shield Dust · HA Shed Skin", hp: 40, atk: 42, def: 42, spa: 56, spd: 50, spe: 62, emoji: "🐛", tint: "#b8d5d9" },
+          { level: 15, name: "Shroudcoon", types: ["Bug", "Ghost"], ability: "Shield Dust · HA Shed Skin", hp: 58, atk: 48, def: 66, spa: 74, spd: 70, spe: 78, emoji: "👻", tint: "#a6b8d0" },
+          { level: 34, name: "Lumawraith", types: ["Bug", "Ghost"], ability: "Levitate · HA Lantern Lure", hp: 70, atk: 55, def: 70, spa: 115, spd: 90, spe: 105, emoji: "🦋", tint: "#a8cced" }
+        ],
+        moves: [[1, "Tackle", "Normal", 12, "Physical"], [4, "Struggle Bug", "Bug", 16, "Special"], [6, "Astonish", "Ghost", 15, "Physical"], [9, "Bug Bite", "Bug", 17, "Physical"], [15, "Shadow Sneak", "Ghost", 18, "Physical"], [18, "Infestation", "Bug", 18, "Special"], [22, "Hex", "Ghost", 21, "Special"], [26, "Silver Wind", "Bug", 20, "Special"], [34, "Lantern Haze", "Ghost", 26, "Special", 85], [42, "Shadow Ball", "Ghost", 25, "Special"], [50, "Bug Buzz", "Bug", 25, "Special"], [60, "Phantom Force", "Ghost", 28, "Physical"]]
+      },
+      {
+        id: "river-champion", unlock: "Postgame gift choice", description: "A playful river otter trains into a disciplined martial-arts master.",
+        stages: [
+          { level: 1, name: "Rillip", types: ["Water"], ability: "Torrent · HA Water Veil", hp: 46, atk: 54, def: 48, spa: 46, spd: 48, spe: 56, emoji: "🦦", tint: "#67b8b2" },
+          { level: 16, name: "Sparrotter", types: ["Water", "Fighting"], ability: "Torrent · HA Water Veil", hp: 68, atk: 82, def: 68, spa: 56, spd: 66, spe: 78, emoji: "🦦", tint: "#3d9d9a" },
+          { level: 36, name: "Torrentao", types: ["Water", "Fighting"], ability: "Torrent · HA Water Veil", hp: 85, atk: 115, def: 85, spa: 65, spd: 80, spe: 100, emoji: "🥋", tint: "#328d92" }
+        ],
+        moves: [[1, "Pound", "Normal", 13, "Physical"], [1, "Water Gun", "Water", 16, "Special"], [10, "Aqua Jet", "Water", 18, "Physical"], [13, "Rock Smash", "Fighting", 17, "Physical"], [16, "Water Pulse", "Water", 19, "Special"], [24, "Brick Break", "Fighting", 21, "Physical"], [28, "Aqua Tail", "Water", 23, "Physical"], [35, "Drain Punch", "Fighting", 22, "Physical"], [36, "Riptide Palm", "Water", 26, "Physical", 85], [44, "Liquidation", "Water", 25, "Physical"], [52, "Wave Crash", "Water", 28, "Physical"], [58, "Close Combat", "Fighting", 29, "Physical"]]
+      },
+      {
+        id: "dunewing", unlock: "Early route", description: "A curious burrowing owl grows into a canyon-patrolling raptor.",
+        stages: [
+          { level: 1, name: "Dunlet", types: ["Flying", "Ground"], ability: "Keen Eye / Sand Veil · HA Sand Rush", hp: 44, atk: 58, def: 48, spa: 40, spd: 46, spe: 60, emoji: "🦉", tint: "#d2ab75" },
+          { level: 18, name: "Burrowl", types: ["Flying", "Ground"], ability: "Keen Eye / Sand Veil · HA Sand Rush", hp: 64, atk: 82, def: 66, spa: 44, spd: 60, spe: 82, emoji: "🦉", tint: "#c58d5b" },
+          { level: 36, name: "Terraptor", types: ["Flying", "Ground"], ability: "Keen Eye / Sand Veil · HA Sand Rush", hp: 85, atk: 110, def: 80, spa: 45, spd: 70, spe: 105, emoji: "🦅", tint: "#b77e4c" }
+        ],
+        moves: [[1, "Peck", "Flying", 14, "Physical"], [1, "Sand Attack", "Ground", 12, "Special"], [4, "Tackle", "Normal", 13, "Physical"], [7, "Mud-Slap", "Ground", 16, "Special"], [10, "Quick Attack", "Normal", 16, "Physical"], [13, "Wing Attack", "Flying", 19, "Physical"], [16, "Sand Tomb", "Ground", 19, "Physical"], [22, "Aerial Ace", "Flying", 21, "Physical"], [30, "Dig", "Ground", 22, "Physical"], [35, "Drill Peck", "Flying", 24, "Physical"], [36, "Dune Talon", "Ground", 26, "Physical", 85], [52, "Earthquake", "Ground", 28, "Physical"], [56, "Brave Bird", "Flying", 29, "Physical"]]
+      },
+      {
+        id: "midnight-watch", unlock: "Frost Gym choice", description: "A stone ledge figurine awakens as a spectral ruin guardian.",
+        stages: [
+          { level: 1, name: "Chipling", types: ["Rock"], ability: "Sturdy · HA Cursed Body", hp: 48, atk: 58, def: 68, spa: 42, spd: 54, spe: 40, emoji: "🗿", tint: "#9d9a91" },
+          { level: 16, name: "Grotesque", types: ["Rock", "Ghost"], ability: "Sturdy · HA Cursed Body", hp: 66, atk: 82, def: 88, spa: 54, spd: 70, spe: 68, emoji: "🦇", tint: "#888a9b" },
+          { level: 36, name: "Gargoyleth", types: ["Rock", "Ghost"], ability: "Sturdy / Sand Stream · HA Eerie Armor", hp: 80, atk: 115, def: 110, spa: 60, spd: 90, spe: 105, emoji: "🗿", tint: "#81889d" }
+        ],
+        moves: [[1, "Tackle", "Normal", 13, "Physical"], [1, "Rock Throw", "Rock", 17, "Physical"], [8, "Astonish", "Ghost", 15, "Physical"], [16, "Shadow Sneak", "Ghost", 18, "Physical"], [16, "Rock Slide", "Rock", 21, "Physical"], [22, "Wing Attack", "Flying", 19, "Physical"], [30, "Shadow Claw", "Ghost", 22, "Physical"], [36, "Midnight Dive", "Ghost", 27, "Physical", 90], [40, "Stone Edge", "Rock", 27, "Physical"]]
+      },
+      {
+        id: "storm-phantom", unlock: "Frost Gym choice", description: "A static spark becomes an elegant phantom riding storm clouds.",
+        stages: [
+          { level: 1, name: "Fizzwick", types: ["Electric"], ability: "Static · HA Lightning Rod", hp: 40, atk: 42, def: 44, spa: 62, spd: 50, spe: 70, emoji: "⚡", tint: "#e5d47a" },
+          { level: 16, name: "Stormwick", types: ["Electric", "Ghost"], ability: "Static · HA Levitate", hp: 56, atk: 50, def: 62, spa: 88, spd: 70, spe: 102, emoji: "👻", tint: "#a7b6dc" },
+          { level: 36, name: "Tempestwraith", types: ["Electric", "Ghost"], ability: "Static / Lightning Rod · HA Levitate", hp: 70, atk: 55, def: 80, spa: 120, spd: 95, spe: 140, emoji: "🌩️", tint: "#8ca9e8" }
+        ],
+        moves: [[1, "Thunder Shock", "Electric", 16, "Special"], [8, "Astonish", "Ghost", 15, "Physical"], [16, "Shock Wave", "Electric", 19, "Special"], [16, "Shadow Sneak", "Ghost", 18, "Physical"], [24, "Charge Beam", "Electric", 20, "Special"], [30, "Discharge", "Electric", 23, "Special"], [36, "Phantom Arc", "Electric", 28, "Special", 90], [42, "Shadow Ball", "Ghost", 25, "Special"], [54, "Thunderbolt", "Electric", 26, "Special"]]
+      },
+      {
+        id: "living-caldera", unlock: "Rare encounter", description: "A hot-spring hatchling grows into a volcanic sea guardian.",
+        stages: [
+          { level: 1, name: "Simmerling", types: ["Water", "Fire"], ability: "White Smoke · HA Water Absorb", hp: 52, atk: 48, def: 55, spa: 60, spd: 56, spe: 40, emoji: "🐲", tint: "#73b5b2" },
+          { level: 35, name: "Ventorake", types: ["Water", "Fire"], ability: "White Smoke · HA Water Absorb", hp: 80, atk: 70, def: 86, spa: 100, spd: 82, spe: 58, emoji: "🐉", tint: "#518c91" },
+          { level: 58, name: "Calderyon", types: ["Water", "Fire"], ability: "White Smoke · HA Water Absorb", hp: 110, atk: 85, def: 105, spa: 130, spd: 100, spe: 70, emoji: "🐉", tint: "#3c9294" }
+        ],
+        moves: [[1, "Water Gun", "Water", 16, "Special"], [1, "Ember", "Fire", 15, "Special"], [12, "Bubble Beam", "Water", 19, "Special"], [16, "Incinerate", "Fire", 18, "Special"], [24, "Ancient Power", "Rock", 18, "Special"], [28, "Scald", "Water", 22, "Special"], [35, "Lava Plume", "Fire", 22, "Special"], [38, "Dragon Breath", "Dragon", 19, "Special"], [46, "Aqua Tail", "Water", 23, "Physical"], [50, "Flamethrower", "Fire", 24, "Special"], [58, "Caldera Surge", "Water", 30, "Special", 100], [66, "Earth Power", "Ground", 25, "Special"], [70, "Hydro Pump", "Water", 29, "Special"], [74, "Fire Blast", "Fire", 29, "Special"], [80, "Eruption", "Fire", 30, "Special"]]
+      }
+    ];
+
+    creatures.push(...newCreatures);
+    creatures.forEach((creature) => {
+      creature.stages.forEach((form) => { form.abilities ||= form.ability.split(/\s*(?:\/|· HA)\s*/); });
+      creature.moves.forEach((move) => {
+        if (["Sand Attack", "Misty Terrain"].includes(move[1])) {
+          move[3] = 0;
+          move[4] = "Status";
+        }
+      });
+    });
+    const starterCreatureIds = ["rime-drake", "venom-court", "autumn-flame"];
+    const postgameGiftIds = ["chiming-court", "lantern-moth", "river-champion"];
+    const chapters = [
+      {
+        route: "Route 1 · Fernlight Way", town: "Brackenport Town", wildLevel: 3, wildReward: "dunewing",
+        terrain: { name: "Woodland", types: ["Grass", "Flying"], art: "forest" },
+        trainer: "Rookie Noel", trainerId: "venom-court", trainerLevel: 4,
+        gym: "Brackenport Gym", leader: "Maren", gymId: "autumn-flame", gymLevel: 6, badge: "Verdant Badge"
+      },
+      {
+        route: "Route 2 · Glasswater Causeway", town: "Tideglass Town", wildLevel: 7,
+        terrain: { name: "Waterway", types: ["Water"], art: "water" },
+        trainer: "Fisher Soren", trainerId: "living-caldera", trainerLevel: 8,
+        gym: "Tideglass Gym", leader: "Neris", gymId: "river-champion", gymLevel: 10, badge: "Tide Badge"
+      },
+      {
+        route: "Route 3 · Frostline Pass", town: "Frostwatch Town", wildLevel: 12,
+        terrain: { name: "Snowy pass", types: ["Ice"], art: "frost" },
+        trainer: "Scout Eira", trainerId: "storm-phantom", trainerLevel: 14,
+        gym: "Frostwatch Gym", leader: "Oryn", gymId: "rime-drake", gymLevel: 16, badge: "Frost Badge"
+      },
+      {
+        route: "Route 4 · Moonfall Cliffs", town: "Stoneveil Town", wildLevel: 19, wildReward: "midnight-watch",
+        terrain: { name: "Rocky cliffs", types: ["Rock", "Ghost"], art: "cliffs" },
+        trainer: "Miner Cal", trainerId: "dunewing", trainerLevel: 20,
+        gym: "Stoneveil Gym", leader: "Petra", gymId: "midnight-watch", gymLevel: 22, badge: "Stone Badge"
+      },
+      {
+        route: "Route 5 · Bellvine Trail", town: "Bellspire Town", wildLevel: 25,
+        terrain: { name: "Flowering trail", types: ["Grass", "Fairy"], art: "bellvine" },
+        trainer: "Courier Pella", trainerId: "chiming-court", trainerLevel: 26,
+        gym: "Bellspire Gym", leader: "Elio", gymId: "chiming-court", gymLevel: 28, badge: "Bell Badge"
+      },
+      {
+        route: "Route 6 · Thunderbloom Road", town: "Stormcross Town", wildLevel: 31,
+        terrain: { name: "Stormy hills", types: ["Electric", "Flying"], art: "storm" },
+        trainer: "Ranger Venn", trainerId: "river-champion", trainerLevel: 32,
+        gym: "Stormcross Gym", leader: "Vela", gymId: "storm-phantom", gymLevel: 34, badge: "Storm Badge"
+      },
+      {
+        route: "Route 7 · Mireglass Trail", town: "Mirecrest Town", wildLevel: 38,
+        terrain: { name: "Misty marsh", types: ["Poison", "Ghost"], art: "mire" },
+        trainer: "Herbalist Sable", trainerId: "midnight-watch", trainerLevel: 39,
+        gym: "Mirecrest Gym", leader: "Sable", gymId: "venom-court", gymLevel: 41, badge: "Mire Badge"
+      },
+      {
+        route: "Route 8 · Caldera Rise", town: "Emberwake Town", wildLevel: 48, wildReward: "living-caldera",
+        terrain: { name: "Volcanic springs", types: ["Fire", "Water"], art: "caldera" },
+        trainer: "Summit Guide Taro", trainerId: "river-champion", trainerLevel: 49,
+        gym: "Emberwake Gym", leader: "Dax", gymId: "living-caldera", gymLevel: 52, badge: "Caldera Badge"
+      }
+    ];
+    const newWildHabitats = [
+      [{ id: "wind-courier" }, { id: "winter-grove" }],
+      [{ id: "sunken-voyage" }],
+      [{ id: "frost-swan" }],
+      [{ id: "deep-miner" }],
+      [{ id: "winter-grove" }, { id: "wishing-star", minLevel: 30 }],
+      [{ id: "wind-courier" }],
+      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }],
+      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }]
+    ];
+    const campaignEvents = [];
+    chapters.forEach((chapter, index) => {
+      const chapterNumber = index + 1;
+      campaignEvents.push({
+        id: `route-${chapterNumber}-wild`, type: "wild", title: chapter.route, location: chapter.route,
+        level: chapter.wildLevel, rewardCreatureId: chapter.wildReward, terrain: chapter.terrain, newWildPool: newWildHabitats[index],
+        description: chapterNumber === 1
+          ? "Your first route is full of curious wild creatures. Win the encounter and the Mon can join your collection."
+          : "Explore the route, battle a wild Mon, and keep an eye out for signs of the region-wide disturbance."
+      });
+      campaignEvents.push({
+        id: `route-${chapterNumber}-trainer`, type: "trainer", title: chapter.trainer, location: chapter.route,
+        enemyId: chapter.trainerId, level: chapter.trainerLevel, opponentName: chapter.trainer, terrain: chapter.terrain,
+        description: "A trainer challenges you on the route. Win to open the way to the next town."
+      });
+      campaignEvents.push({
+        id: `gym-${chapterNumber}`, type: "gym", title: chapter.gym, location: chapter.town,
+        enemyId: chapter.gymId, level: chapter.gymLevel, opponentName: `Gym Leader ${chapter.leader}`, terrain: chapter.terrain,
+        badge: chapter.badge, description: `Challenge ${chapter.leader} for the ${chapter.badge}.`
+      });
+      if ([2, 5, 8].includes(chapterNumber)) {
+        const clue = [2, 5, 8].indexOf(chapterNumber) + 1;
+        campaignEvents.push({
+          id: `gloam-clue-${clue}`, type: "story", title: `Gloam Accord lead ${clue}`, location: chapter.town,
+          enemyId: clue === 3 ? "living-caldera" : "storm-phantom", level: chapter.gymLevel + 2,
+          terrain: chapter.terrain,
+          opponentName: clue === 3 ? "Gloam Accord Vanguard" : `Gloam Accord Agent ${clue === 1 ? "Cinder" : "Ives"}`,
+          description: [
+            "A masked crew is siphoning energy from wild habitats. Their symbol is a dark ring around a falling star.",
+            "You uncover their plan: the Gloam Accord wants to bind the Heartroot, the source of the region’s wild energy.",
+            "The Accord is moving on the League. Its director plans to use the Champion’s gathering as cover to seize the Heartroot."
+          ][clue - 1]
+        });
+      }
+    });
+    [
+      ["elite-1", "Elite Four · Tal", "dunewing", 58],
+      ["elite-2", "Elite Four · Nima", "lantern-moth", 62],
+      ["elite-3", "Elite Four · Oris", "river-champion", 66],
+      ["elite-4", "Elite Four · Kest", "midnight-watch", 70]
+    ].forEach(([id, title, enemyId, level]) => campaignEvents.push({
+      id, type: "elite", title, location: "Asterwild League", enemyId, level,
+      opponentName: title.replace("Elite Four · ", "Elite Four Member "),
+      description: "One of the region’s strongest trainers stands between you and the Champion."
+    }));
+    campaignEvents.push(
+      {
+        id: "champion", type: "champion", title: "The Champion", location: "Asterwild League",
+        enemyId: "storm-phantom", level: 74, opponentName: "Champion Sol",
+        description: "The final League battle. Win the title, then answer the call from the Heartroot."
+      },
+      {
+        id: "gloam-finale", type: "villain", title: "The Heartroot", location: "Heartroot Sanctuary",
+        enemyId: "living-caldera", level: 80, opponentName: "Director Veyra",
+        terrain: { name: "Heartroot Sanctuary", types: ["Grass", "Fairy"], art: "bellvine" },
+        description: "Director Veyra intends to control every wild Mon by binding the Heartroot. Stop the Gloam Accord and restore the region."
+      }
+    );
+    const towns = [
+      { id: "fernlight", name: "Fernlight Town", art: "forest", gymIndex: null },
+      ...chapters.map((chapter, index) => ({
+        id: `gym-town-${index + 1}`, name: chapter.town, art: chapter.terrain.art,
+        gym: chapter.gym, gymIndex: campaignEvents.findIndex((event) => event.id === `gym-${index + 1}`)
+      }))
+    ];
+
+    const typeChart = {
+      Normal: { Rock: 0.5, Steel: 0.5, Ghost: 0 },
+      Fire: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
+      Water: { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
+      Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
+      Grass: { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
+      Ice: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+      Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
+      Poison: { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
+      Ground: { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
+      Flying: { Electric: 0.5, Grass: 2, Fighting: 2, Bug: 2, Rock: 0.5, Steel: 0.5 },
+      Psychic: { Fighting: 2, Poison: 2, Psychic: 0.5, Steel: 0.5, Dark: 0 },
+      Bug: { Fire: 0.5, Grass: 2, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Psychic: 2, Ghost: 0.5, Dark: 2, Steel: 0.5, Fairy: 0.5 },
+      Rock: { Fire: 2, Ice: 2, Fighting: 0.5, Ground: 0.5, Flying: 2, Bug: 2, Steel: 0.5 },
+      Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
+      Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
+      Dark: { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
+      Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
+      Fairy: { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 }
+    };
+
+    const SAVE_KEY = "wildbound-rpg-save-v1";
+    const MAX_LEVEL = 80;
+    const MAX_PARTY = 6;
+    const state = { team: [], playerIndex: 0, enemy: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
+    const $ = (id) => document.getElementById(id);
+    const teamList = $("team-list");
+    const rosterList = $("roster-list");
+    const battleLog = $("battle-log");
+    let gameMode = "adventure";
+    let selectedStarterId = null;
+    let dialogueIndex = 0;
+    const introDialogue = [
+      { label: "Asterwild Field Research Center", text: "Welcome to Asterwild! I’m Professor Narsturk, and this is my companion Chipling. Together we study the remarkable Mon who inhabit our region." },
+      { label: "Meet Chipling", text: "Chipling is a curious little Mon who loves exploring ancient stonework. Like Chipling, every Mon in Asterwild has its own story, strengths, and personality." },
+      { label: "The world of Asterwild", text: "Asterwild is a region of lively towns, quiet forests, high mountain passes, and rivers that shine beneath the moon. Mon are our neighbors. We learn from them, care for them, and travel with them." },
+      { label: "Growing together", text: "A strong bond matters just as much as a strong move. As your Mon gain experience, they’ll grow, learn new techniques, and sometimes evolve into remarkable new forms." },
+      { label: "The road ahead", text: "Trainers across the region will test your teamwork, and eight Gym Leaders guard badges that mark your progress. Earn them all and you may challenge the Elite Four, then the Champion. But this journey isn’t only about battles: pay attention to the people and wilds around you." },
+      { label: "A mystery in the wilds", scene: "mystery", text: "Lately, habitats have been losing their natural energy. Someone calling themselves the Gloam Accord is leaving strange signs behind. The clues may point toward the Heartroot, a place woven into Asterwild’s oldest legends. Your choices and the friends you make could help protect the whole region." },
+      { label: "Your journey begins", text: "Tomorrow your journey begins in Fernlight Town. Come visit Chipling and me at the lab after you leave home, and together we’ll find your first companion." }
+    ];
+
+    function emptyCampaign() {
+      return {
+        nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
+        starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null, complete: false
+      };
+    }
+
+    function normalizeCampaign(saved) {
+      const initial = emptyCampaign();
+      if (!saved || typeof saved !== "object") return initial;
+      const nextEventIndex = Number.isInteger(saved.nextEventIndex) ? Math.max(0, Math.min(campaignEvents.length, saved.nextEventIndex)) : 0;
+      const legacySave = !("started" in saved) && !("starterCreatureId" in saved);
+      const legacyAdventure = legacySave && (nextEventIndex > 0 || saved.badges > 0 || saved.complete === true);
+      const starterCreatureId = starterCreatureIds.includes(saved.starterCreatureId)
+        ? saved.starterCreatureId
+        : legacyAdventure ? starterCreatureIds[0] : null;
+      const unlocked = Array.isArray(saved.unlockedCreatureIds)
+        ? saved.unlockedCreatureIds.filter((id) => creatures.some((creature) => creature.id === id))
+        : [];
+      if (legacyAdventure) unlocked.push(...starterCreatureIds);
+      if (starterCreatureId) unlocked.push(starterCreatureId);
+      const started = saved.started === true || legacyAdventure;
+      const unlockedIds = [...new Set(unlocked)];
+      const partyIds = Array.isArray(saved.partyIds)
+        ? [...new Set(saved.partyIds.filter((id) => unlockedIds.includes(id)))].slice(0, MAX_PARTY)
+        : starterCreatureId ? [starterCreatureId] : [];
+      const townId = saved.townId === null ? null : towns.some((town) =>
+        town.id === saved.townId && (town.gymIndex === null || town.gymIndex <= nextEventIndex))
+        ? saved.townId : nextEventIndex === 0 ? "fernlight" : null;
+      return {
+        nextEventIndex,
+        badges: Number.isInteger(saved.badges) ? Math.max(0, Math.min(8, saved.badges)) : 0,
+        clues: Number.isInteger(saved.clues) ? Math.max(0, Math.min(3, saved.clues)) : 0,
+        started,
+        introComplete: started && (saved.introComplete === true || legacyAdventure),
+        starterCreatureId,
+        unlockedCreatureIds: unlockedIds, partyIds, townId,
+        world: saved.world || starterCreatureId || (started && saved.introComplete)
+          ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
+          : null,
+        complete: saved.complete === true
+      };
+    }
+
+    function emptyProgress() {
+      return { creatures: {}, wins: 0, trainerXp: 0, tonics: 0, campaign: emptyCampaign() };
+    }
+
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+        if (!saved || typeof saved !== "object") return emptyProgress();
+        return {
+          creatures: saved.creatures && typeof saved.creatures === "object" ? saved.creatures : {},
+          wins: Number.isSafeInteger(saved.wins) && saved.wins >= 0 ? saved.wins : 0,
+          trainerXp: Number.isSafeInteger(saved.trainerXp) && saved.trainerXp >= 0 ? saved.trainerXp : 0,
+          tonics: Number.isSafeInteger(saved.tonics) && saved.tonics >= 0 ? saved.tonics : 0,
+          campaign: normalizeCampaign(saved.campaign)
+        };
+      } catch (error) {
+        console.error("Could not load the saved RPG progress.", error);
+        return emptyProgress();
+      }
+    }
+
+    let progress = loadProgress();
+    state.selectedEventIndex = progress.campaign.nextEventIndex;
+    state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
+
+    function creatureProgress(creature) {
+      const saved = progress.creatures[creature.id];
+      if (!saved || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL || !Number.isInteger(saved.xp) || saved.xp < 0) {
+        progress.creatures[creature.id] = { level: 1, xp: 0 };
+      }
+      return progress.creatures[creature.id];
+    }
+
+    function xpForNextLevel(level) {
+      return 45 + level * 5;
+    }
+
+    function formAtLevel(creature, level = creatureProgress(creature).level) {
+      return creature.stages.reduce((form, stage) => level >= stage.level ? stage : form, creature.stages[0]);
+    }
+
+    function learnedMoves(creature, level) {
+      return creature.moves.filter(([learnLevel]) => learnLevel <= level)
+        .map(([, name, type, power, category, displayPower]) => ({
+          name, type, category,
+          power: category === "Status" ? 0 : power + Math.floor((level - 1) / 10),
+          displayPower: displayPower ?? power
+        }));
+    }
+
+    function creatureStats(creature, level = creatureProgress(creature).level, useSelection = true) {
+      const form = formAtLevel(creature, level);
+      const learned = learnedMoves(creature, level);
+      const saved = useSelection ? creatureProgress(creature).moves : null;
+      const selected = Array.isArray(saved) ? saved.filter((name, index) =>
+        saved.indexOf(name) === index && learned.some((move) => move.name === name)
+      ).slice(0, 4) : [];
+      learned.slice().reverse().forEach((move) => {
+        if (selected.length < 4 && !selected.includes(move.name)) selected.push(move.name);
+      });
+      if (!Array.isArray(saved)) selected.reverse();
+      return {
+        level, form, maxHp: form.hp + Math.floor((level - 1) * 0.7),
+        moves: selected.map((name) => learned.find((move) => move.name === name))
+      };
+    }
+
+    function adventureHp(creature) {
+      const saved = creatureProgress(creature);
+      const maxHp = creatureStats(creature, saved.level).maxHp;
+      return Number.isInteger(saved.hp) && saved.hp >= 0 ? Math.min(saved.hp, maxHp) : maxHp;
+    }
+
+    function typeEffectiveness(moveType, defenderTypes) {
+      return defenderTypes.reduce((multiplier, type) => multiplier * (typeChart[moveType]?.[type] ?? 1), 1);
+    }
+
+    function calculateDamage(attacker, attackerLevel, defender, defenderLevel, move, terrain = null, defenderTypes = null) {
+      const attackForm = creatureStats(attacker, attackerLevel).form;
+      const defenseForm = creatureStats(defender, defenderLevel).form;
+      const attack = move.category === "Physical" ? attackForm.atk : attackForm.spa;
+      const defense = move.category === "Physical" ? defenseForm.def : defenseForm.spd;
+      const types = defenderTypes || defenseForm.types;
+      let effectiveness = types.reduce((multiplier, type) =>
+        multiplier * (move.name === "Freeze-Dry" && type === "Water" ? 2 : (typeChart[move.type]?.[type] ?? 1)), 1);
+      if (move.name === "Rime Decree") {
+        effectiveness = types.reduce((multiplier, type) => multiplier * (["Poison", "Fairy"].includes(type) ? 2 : 1), effectiveness);
+      }
+      if (move.name === "Autumn Blaze" && types.includes("Ice") && types.includes("Dragon")) {
+        effectiveness = 2;
+      }
+      if (effectiveness === 0) return { damage: 0, effectiveness };
+      const variance = 0.9 + Math.random() * 0.2;
+      const terrainMultiplier = terrain?.types.includes(move.type) ? 1.2 : 1;
+      const damage = Math.max(1, Math.floor(move.power * (0.55 + attackerLevel / 50) * (attack / Math.max(1, defense)) * effectiveness * variance * terrainMultiplier));
+      return { damage, effectiveness };
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+        $("save-state").textContent = "Progress saved on this device";
+      } catch (error) {
+        console.error("Could not save the RPG progress.", error);
+        $("save-state").textContent = "Save failed — browser storage is unavailable";
+      }
+    }
+
+    function renderProfile() {
+      $("trainer-wins").textContent = progress.wins;
+      $("trainer-level").textContent = 1 + Math.floor(progress.trainerXp / 200);
+      const averageLevel = creatures.length
+        ? Math.floor(creatures.reduce((sum, creature) => sum + creatureProgress(creature).level, 0) / creatures.length)
+        : 1;
+      $("save-state").textContent = `Progress saved on this device · Creature average Lv. ${averageLevel}`;
+    }
+
+    function creatureArtwork(form) {
+      const image = document.createElement("img");
+      const filename = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      image.src = `art/${filename}.png`;
+      image.alt = form.name;
+      image.addEventListener("error", () => image.replaceWith(document.createTextNode(form.emoji)), { once: true });
+
+      const sheet = new Image();
+      sheet.addEventListener("load", () => {
+        const sprite = document.createElement("span");
+        sprite.className = "creature-sprite";
+        sprite.setAttribute("role", "img");
+        sprite.setAttribute("aria-label", form.name);
+        sprite.style.backgroundImage = `url("art/sprites/${filename}.png")`;
+        image.replaceWith(sprite);
+      }, { once: true });
+      sheet.addEventListener("error", () => {
+        console.error(`Could not load sprite sheet for ${form.name}.`);
+      }, { once: true });
+      sheet.src = `art/sprites/${filename}.png`;
+      return image;
+    }
+
+    function animateAttack(side) {
+      const sprite = $(`${side}-art`).querySelector(".creature-sprite");
+      if (!sprite) return;
+      sprite.classList.add("attacking");
+      window.setTimeout(() => sprite.classList.remove("attacking"), 600);
+    }
+
+    let evolutionQueue = [];
+    let evolutionPreviousFocus = null;
+    function showNextEvolution() {
+      const event = evolutionQueue.shift();
+      if (!event) {
+        $("evolution-overlay").hidden = true;
+        const target = evolutionPreviousFocus?.isConnected && !evolutionPreviousFocus.disabled ? evolutionPreviousFocus : $("start-button");
+        target.focus();
+        return;
+      }
+      const before = $("evolution-before");
+      const after = $("evolution-after");
+      before.replaceChildren(creatureArtwork(event.from));
+      after.replaceChildren(creatureArtwork(event.to));
+      before.style.animation = "none";
+      after.style.animation = "none";
+      void before.offsetWidth;
+      before.style.animation = "";
+      after.style.animation = "";
+      $("evolution-description").textContent = `${event.from.name} evolved into ${event.to.name}!`;
+      $("evolution-overlay").hidden = false;
+      $("evolution-continue").focus();
+    }
+
+    function showEvolutions(events) {
+      if (!events.length) return;
+      evolutionPreviousFocus = document.activeElement;
+      evolutionQueue = events.slice();
+      showNextEvolution();
+    }
+
+    function campaignEventHeading(event) {
+      return event.location === event.title ? event.title : `${event.location} · ${event.title}`;
+    }
+
+    function terrainDescription(terrain) {
+      return terrain
+        ? `${terrain.name}: ${terrain.types.join(" / ")} moves deal 20% more damage for both sides.`
+        : "Neutral arena: no area type bonus.";
+    }
+
+    function selectedCampaignEvent() {
+      if (progress.campaign.townId) return null;
+      const event = campaignEvents[state.selectedEventIndex];
+      if (!event) return null;
+      if (state.selectedEventIndex === progress.campaign.nextEventIndex) return event;
+      return state.selectedEventIndex < progress.campaign.nextEventIndex && event.type === "wild" ? event : null;
+    }
+
+    function wildCreatureForEvent(event) {
+      if (event.rewardCreatureId && !event.replay) {
+        return { creature: creatures.find((creature) => creature.id === event.rewardCreatureId), level: event.level };
+      }
+      const localCreatures = creatures.filter((creature) => !newCreatures.includes(creature) &&
+        formAtLevel(creature, event.level).types.some((type) => event.terrain.types.includes(type))
+      ).map((creature) => ({ creature, level: event.level }));
+      event.newWildPool.forEach(({ id, minLevel }) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        const level = Math.max(event.level, minLevel || 1);
+        if (formAtLevel(creature, level).types.some((type) => event.terrain.types.includes(type))) {
+          localCreatures.push({ creature, level });
+        }
+      });
+      if (!localCreatures.length) throw new Error(`No wild Mon match the terrain at ${event.location}.`);
+      return localCreatures[Math.floor(Math.random() * localCreatures.length)];
+    }
+
+    function renderDialogue() {
+      const dialogue = introDialogue[dialogueIndex];
+      $("intro-scene").dataset.scene = dialogue.scene || "wilds";
+      $("intro-scene-label").textContent = dialogue.label;
+      $("dialogue-count").textContent = `${dialogueIndex + 1} / ${introDialogue.length}`;
+      $("dialogue-text").textContent = dialogue.text;
+      $("previous-dialogue").disabled = dialogueIndex === 0;
+      $("continue-to-starters").textContent = dialogueIndex === introDialogue.length - 1 ? "BEGIN YOUR JOURNEY" : "NEXT";
+
+      const mon = $("intro-mon");
+      mon.replaceChildren();
+      mon.hidden = false;
+      {
+        const form = creatures.find((creature) => creature.id === "midnight-watch").stages[0];
+        const name = document.createElement("span");
+        name.textContent = form.name;
+        mon.append(creatureArtwork(form), name);
+      }
+    }
+
+    function renderOnboarding() {
+      const campaign = progress.campaign;
+      const adventure = gameMode === "adventure";
+      const needsStarter = !campaign.starterCreatureId;
+      const phase = campaign.world?.phase;
+      const showSetup = adventure && campaign.introComplete && phase === "setup";
+      const showStarter = adventure && needsStarter && campaign.introComplete && phase === "starter";
+      const showMap = adventure && !state.active && campaign.introComplete && phase === "explore" &&
+        (needsStarter || campaign.townId === "fernlight");
+      const showIntro = adventure && needsStarter && !campaign.introComplete;
+      $("adventure-onboarding").hidden = !(showIntro || showSetup || showStarter);
+      $("game-content").hidden = adventure && (needsStarter || showSetup || (campaign.world && !campaign.world.journeyStarted));
+      $("world-screen").hidden = !showMap;
+      if (showMap) renderWorld();
+      $("onboarding-start").hidden = !showIntro || campaign.started;
+      $("onboarding-professor").hidden = !showIntro || !campaign.started;
+      $("onboarding-starters").hidden = !showStarter;
+      $("character-setup").hidden = !showSetup;
+      if (showSetup) renderCharacterPreview();
+      if (!adventure || (!showIntro && !showStarter)) return;
+      if (!campaign.introComplete) {
+        renderDialogue();
+        return;
+      }
+
+      const options = $("starter-options");
+      options.replaceChildren();
+      starterCreatureIds.forEach((id) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        const form = creature.stages[0];
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = `starter-option${selectedStarterId === id ? " selected" : ""}`;
+        option.setAttribute("aria-pressed", String(selectedStarterId === id));
+        option.addEventListener("click", () => {
+          selectedStarterId = id;
+          renderOnboarding();
+        });
+        const art = document.createElement("span");
+        art.className = "starter-art";
+        art.style.setProperty("--tint", form.tint);
+        art.append(creatureArtwork(form));
+        const name = document.createElement("strong");
+        name.textContent = form.name;
+        const types = document.createElement("small");
+        types.textContent = form.types.join(" / ");
+        const ability = document.createElement("small");
+        ability.textContent = form.ability;
+        option.append(art, name, types, ability);
+        options.append(option);
+      });
+      $("confirm-starter").disabled = !starterCreatureIds.includes(selectedStarterId);
+      $("confirm-starter").textContent = selectedStarterId
+        ? `CONFIRM ${creatures.find((creature) => creature.id === selectedStarterId).stages[0].name.toUpperCase()}`
+        : "CHOOSE YOUR STARTER";
+    }
+
+    function characterFormValue() {
+      return {
+        style: $("character-style").value, age: Number($("character-age").value),
+        skin: $("character-skin").value, hair: $("character-hair").value
+      };
+    }
+
+    function fillCharacterForm(avatar) {
+      const value = avatar || fernlightWorld.defaultAvatar;
+      $("character-style").value = value.style;
+      $("character-age").value = value.age;
+      $("character-skin").value = value.skin;
+      $("character-hair").value = value.hair;
+      renderCharacterPreview();
+    }
+
+    function renderCharacterPreview() {
+      const candidate = characterFormValue();
+      candidate.age = fernlightWorld.normalizeAvatar(candidate)?.age || fernlightWorld.defaultAvatar.age;
+      $("character-preview").innerHTML = fernlightWorld.avatarSvg(candidate);
+    }
+
+    function renderWorld() {
+      const world = progress.campaign.world;
+      const house = world.scene === "house";
+      $("world-title").textContent = house ? "Your home · Fernlight Town" : "Fernlight Town";
+      $("world-objective").textContent = house
+        ? "You wake up at home. Walk to the door to go outside."
+        : progress.campaign.starterCreatureId
+          ? "Explore town, visit the nursery, or head east to Route 1."
+          : "Visit Professor Narsturk at the lab to choose your first Mon.";
+      const map = $("world-map");
+      map.innerHTML = fernlightWorld.scenes[world.scene];
+      const avatar = document.createElement("div");
+      avatar.className = "world-avatar";
+      avatar.style.left = `${world.x * 10}%`;
+      avatar.style.top = `${world.y * (100 / 6)}%`;
+      avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
+      map.append(avatar);
+    }
+
+    function worldHint() {
+      const world = progress.campaign.world;
+      const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
+      const hints = {
+        "leave-house": "The door leads outside. Press interact to leave home.",
+        "enter-house": "Your front door. Press interact to go inside.",
+        laboratory: "Professor Narsturk’s lab. Press interact to visit.",
+        nursery: "Fernlight Nursery. Press interact to restore your party.",
+        route: "Route 1 lies east. Press interact to set out."
+      };
+      $("world-message").textContent = hints[action] || (world.scene === "house"
+        ? "A new day is waiting outside."
+        : "Follow the paths to your house, the lab, the nursery, or Route 1.");
+    }
+
+    function moveInWorld(direction) {
+      if ($("world-screen").hidden || state.active) return;
+      const world = progress.campaign.world;
+      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction);
+      if (!next) return;
+      world.x = next.x;
+      world.y = next.y;
+      const avatar = $("world-map").querySelector(".world-avatar");
+      avatar.style.left = `${world.x * 10}%`;
+      avatar.style.top = `${world.y * (100 / 6)}%`;
+      saveProgress();
+      worldHint();
+    }
+
+    function interactInWorld() {
+      if ($("world-screen").hidden || state.active) return;
+      const campaign = progress.campaign;
+      const world = campaign.world;
+      const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
+      if (action === "leave-house") {
+        world.scene = "town"; world.x = 2; world.y = 2;
+        $("world-message").textContent = "Welcome to Fernlight Town!";
+      } else if (action === "enter-house") {
+        world.scene = "house"; world.x = 4; world.y = 4;
+        $("world-message").textContent = "You are home.";
+      } else if (action === "laboratory") {
+        if (campaign.starterCreatureId) {
+          $("world-message").textContent = "Professor Narsturk: Chipling and I are cheering you on!";
+        } else {
+          world.phase = "starter";
+          saveProgress();
+          renderOnboarding();
+          $("onboarding-starters").focus();
+          return;
+        }
+      } else if (action === "nursery") {
+        if (!state.team.length) $("world-message").textContent = "The nursery will care for your party once you have a Mon.";
+        else {
+          state.team.forEach((creature) => { creatureProgress(creature).hp = creatureStats(creature).maxHp; });
+          $("world-message").textContent = "Fernlight Nursery restored your party to full health.";
+        }
+      } else if (action === "route") {
+        if (!campaign.starterCreatureId) {
+          $("world-message").textContent = "Visit Professor Narsturk at the lab and choose a starter before leaving town.";
+          return;
+        }
+        world.journeyStarted = true;
+        campaign.townId = null;
+        state.selectedEventIndex = campaign.nextEventIndex;
+        saveProgress();
+        renderSelection();
+        $("start-button").focus();
+        return;
+      } else {
+        $("world-message").textContent = "There is nothing to interact with here.";
+        return;
+      }
+      saveProgress();
+      renderWorld();
+      if (!needsWorldMessage(action)) worldHint();
+    }
+
+    function needsWorldMessage(action) {
+      return ["leave-house", "enter-house", "laboratory", "nursery"].includes(action);
+    }
+
+    function renderCampaignMap() {
+      const campaign = progress.campaign;
+      const map = $("campaign-map");
+      $("campaign-panel").hidden = gameMode !== "adventure";
+      if (gameMode !== "adventure") return;
+      $("badge-count").textContent = `${campaign.badges} / 8`;
+      $("clue-count").textContent = `${campaign.clues} / 3`;
+      $("campaign-story").textContent = campaign.clues === 0
+        ? "A strange disturbance is spreading through the region’s wilds."
+        : campaign.clues === 1
+          ? "A masked group called the Gloam Accord is siphoning energy from wild habitats."
+          : campaign.clues === 2
+            ? "The Accord wants to bind the Heartroot and control the region’s wild energy."
+            : "The Accord is moving on the League. Its director is waiting at the Heartroot.";
+      map.replaceChildren();
+      const icons = { wild: "✦", trainer: "⚔", gym: "◆", story: "!", elite: "♛", champion: "★", villain: "☄" };
+      function addTown(town) {
+        const unlocked = town.gymIndex === null || town.gymIndex <= campaign.nextEventIndex;
+        const stop = document.createElement("button");
+        stop.type = "button";
+        stop.className = `campaign-stop town-stop${campaign.townId === town.id ? " selected" : ""}`;
+        stop.disabled = !unlocked || state.active;
+        stop.dataset.town = town.id;
+        stop.setAttribute("aria-pressed", String(campaign.townId === town.id));
+        stop.style.backgroundImage = `linear-gradient(#10171388, #101713ed), url("art/areas/${town.art}.png")`;
+        const kind = document.createElement("span");
+        kind.className = "stop-kind";
+        kind.textContent = town.id === "fernlight" ? "⌂ Hometown" : "⌂ Town";
+        const name = document.createElement("span");
+        name.className = "stop-name";
+        name.textContent = town.name;
+        const details = document.createElement("span");
+        details.className = "stop-terrain";
+        details.textContent = unlocked ? town.gym ? `Nursery · ${town.gym}` : "Nursery · Home" : "Not yet reached";
+        stop.append(kind, name, details);
+        stop.addEventListener("click", () => {
+          campaign.townId = town.id;
+          $("town-notice").textContent = "";
+          saveProgress();
+          renderSelection();
+          $("visit-nursery").focus();
+        });
+        map.append(stop);
+      }
+      addTown(towns[0]);
+      campaignEvents.forEach((event, index) => {
+        const town = towns.find((entry) => entry.gymIndex === index);
+        if (town) addTown(town);
+        const status = index < campaign.nextEventIndex ? "complete" : index === campaign.nextEventIndex ? "current" : "locked";
+        const stop = document.createElement("button");
+        stop.type = "button";
+        const replayable = status === "complete" && event.type === "wild";
+        stop.className = `campaign-stop ${status}${!campaign.townId && index === state.selectedEventIndex ? " selected" : ""}`;
+        stop.disabled = (status !== "current" && !replayable) || state.active;
+        stop.setAttribute("aria-current", status === "current" ? "step" : "false");
+        stop.title = `${event.location}: ${event.description} ${terrainDescription(event.terrain)}`;
+        if (event.terrain) {
+          stop.style.backgroundImage = `linear-gradient(#10171388, #101713ed), url("art/areas/${event.terrain.art}.png")`;
+        }
+        const kind = document.createElement("span");
+        kind.className = "stop-kind";
+        kind.textContent = `${icons[event.type]} ${event.type}`;
+        const name = document.createElement("span");
+        name.className = "stop-name";
+        name.textContent = event.title;
+        const terrain = document.createElement("span");
+        terrain.className = "stop-terrain";
+        terrain.textContent = `${event.terrain ? `${event.terrain.types.join(" / ")} +20%` : "Neutral arena"}${replayable ? " · Revisit" : ""}`;
+        stop.append(kind, name, terrain);
+        stop.addEventListener("click", () => {
+          state.selectedEventIndex = index;
+          campaign.townId = event.type === "gym" ? towns.find((entry) => entry.gymIndex === index).id : null;
+          $("town-notice").textContent = "";
+          saveProgress();
+          renderSelection();
+          (campaign.townId ? $("visit-gym") : $("start-button")).focus();
+        });
+        map.append(stop);
+      });
+
+      const currentTown = towns.find((town) => town.id === campaign.townId);
+      const current = selectedCampaignEvent();
+      $("town-actions").hidden = !currentTown;
+      if (currentTown) $("town-actions").style.backgroundImage = `linear-gradient(#10171399, #101713cc), url("art/areas/${currentTown.art}.png")`;
+      $("visit-nursery").disabled = state.active || !state.team.length;
+      $("visit-gym").hidden = !currentTown?.gym;
+      $("visit-gym").disabled = state.active || currentTown?.gymIndex !== campaign.nextEventIndex;
+      if (currentTown?.gym) {
+        $("visit-gym").textContent = currentTown.gymIndex < campaign.nextEventIndex
+          ? `${currentTown.gym} · Badge earned` : `Visit ${currentTown.gym}`;
+      }
+      $("continue-journey").disabled = state.active || !campaignEvents[campaign.nextEventIndex];
+      if (currentTown) {
+        $("campaign-next-icon").textContent = "⌂";
+        $("campaign-next-title").textContent = currentTown.name;
+        $("campaign-next-description").textContent = currentTown.gym
+          ? `Welcome to ${currentTown.name}, home of ${currentTown.gym}. Visit the nursery to restore your party.`
+          : "Your adventure begins here. Visit the nursery to restore your party, then set out for Route 1.";
+      } else if (current) {
+        $("campaign-next-icon").textContent = icons[current.type];
+        $("campaign-next-title").textContent = campaignEventHeading(current);
+        $("campaign-next-description").textContent = `${current.description} ${state.selectedEventIndex < campaign.nextEventIndex ? "Revisit this area to find wild Mon without advancing the story. " : ""}${terrainDescription(current.terrain)}`;
+      } else {
+        $("campaign-next-icon").textContent = "✦";
+        $("campaign-next-title").textContent = campaign.complete ? "Asterwild is safe" : "Your journey is complete";
+        $("campaign-next-description").textContent = campaign.complete
+          ? "The Gloam Accord is defeated. The region’s wilds can thrive again."
+          : "The Champion and the Gloam Accord have both been defeated.";
+      }
+    }
+
+    function unlockCampaignCreature(creatureId, startingLevel = 1) {
+      const creature = creatures.find((entry) => entry.id === creatureId);
+      if (!creature || progress.campaign.unlockedCreatureIds.includes(creatureId)) return "";
+      progress.campaign.unlockedCreatureIds.push(creatureId);
+      progress.creatures[creatureId] = { level: startingLevel, xp: 0 };
+      return `${formAtLevel(creature, startingLevel).name} joined your collection.`;
+    }
+
+    function completeCampaignEvent(event) {
+      const campaign = progress.campaign;
+      if (event.replay) return "";
+      if (campaignEvents[campaign.nextEventIndex]?.id !== event.id) return "";
+      campaign.nextEventIndex++;
+      const rewards = [];
+      if (event.type === "gym") {
+        campaign.badges++;
+        rewards.push(`${event.badge} earned.`);
+      }
+      if (event.type === "story") campaign.clues++;
+      if (event.type === "wild" && event.rewardCreatureId) {
+        const reward = unlockCampaignCreature(event.rewardCreatureId, event.level);
+        if (reward) rewards.push(reward);
+      }
+      if (event.id === "gym-3") {
+        ["midnight-watch", "storm-phantom"].forEach((id) => {
+          const reward = unlockCampaignCreature(id, event.level);
+          if (reward) rewards.push(reward);
+        });
+      }
+      if (event.id === "gloam-finale") {
+        campaign.complete = true;
+        postgameGiftIds.forEach((id) => {
+          const reward = unlockCampaignCreature(id, 1);
+          if (reward) rewards.push(reward);
+        });
+      }
+      return rewards.join(" ");
+    }
+
+    function renderSelection() {
+      rosterList.replaceChildren();
+      creatures.forEach((creature) => {
+        const saved = creatureProgress(creature);
+        const form = formAtLevel(creature, saved.level);
+        const selected = state.team.some((member) => member.id === creature.id);
+        const unlocked = gameMode === "quick" || progress.campaign.unlockedCreatureIds.includes(creature.id);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `roster-card${selected ? " selected" : ""}${unlocked ? "" : " locked"}`;
+        card.disabled = state.active || !unlocked;
+        card.setAttribute("aria-pressed", String(selected));
+        card.title = `${creature.description} ${unlocked ? "" : `Not yet found in Adventure. ${creature.unlock ? `${creature.unlock}.` : ""}`}`;
+        card.addEventListener("click", () => {
+          if (state.active) return;
+          const selectedIndex = state.team.findIndex((member) => member.id === creature.id);
+          if (selectedIndex >= 0) state.team.splice(selectedIndex, 1);
+          else if (state.team.length < MAX_PARTY) state.team.push(creature);
+          if (gameMode === "adventure") {
+            progress.campaign.partyIds = state.team.map((member) => member.id);
+            saveProgress();
+          }
+          renderSelection();
+        });
+        const emoji = document.createElement("span");
+        emoji.className = "roster-emoji";
+        emoji.append(creatureArtwork(form));
+        const info = document.createElement("div");
+        info.className = "roster-card-info";
+        const name = document.createElement("strong");
+        name.textContent = form.name;
+        const detail = document.createElement("small");
+        detail.textContent = `${form.types.join("/")} · Lv. ${saved.level}`;
+        const ability = document.createElement("small");
+        ability.textContent = unlocked ? form.ability : "Not yet found in Adventure";
+        const xpTrack = document.createElement("span");
+        xpTrack.className = "creature-xp";
+        const xpFill = document.createElement("span");
+        xpFill.style.width = `${saved.level >= MAX_LEVEL ? 100 : Math.min(100, saved.xp / xpForNextLevel(saved.level) * 100)}%`;
+        xpTrack.append(xpFill);
+        info.append(name, detail, ability, xpTrack);
+        card.append(emoji, info);
+        emoji.style.setProperty("--tint", form.tint);
+        rosterList.append(card);
+      });
+
+      teamList.replaceChildren();
+      for (let index = 0; index < MAX_PARTY; index++) {
+        const slot = document.createElement("div");
+        const creature = state.team[index];
+        slot.className = `team-slot${creature ? "" : " empty"}`;
+        if (creature) {
+          const form = formAtLevel(creature);
+          const emoji = document.createElement("span");
+          emoji.className = "slot-emoji";
+          emoji.append(creatureArtwork(form));
+          const info = document.createElement("div");
+          const name = document.createElement("strong");
+          name.textContent = form.name;
+          const type = document.createElement("small");
+          const stats = creatureStats(creature);
+          type.textContent = `${form.types.join("/")} · Lv. ${creatureProgress(creature).level}${gameMode === "adventure" ? ` · HP ${adventureHp(creature)}/${stats.maxHp}` : ""}`;
+          info.append(name, type);
+          if (form.abilities) {
+            const label = document.createElement("label");
+            label.textContent = "Ability";
+            label.className = "small-label";
+            const select = document.createElement("select");
+            select.className = "ability-select";
+            select.disabled = state.active;
+            select.setAttribute("aria-label", `${form.name} ability`);
+            const abilityDescriptions = {
+              "Ember Bloom": "Provisional: Grass and Fire moves deal 20% more damage.",
+              "Lantern Lure": "Provisional: Ghost moves deal 20% more damage.",
+              "Eerie Armor": "Provisional: Ghost and Dark damage is reduced by 25%.",
+              "Poison Heal": "This user can be poisoned and heals from poison instead of taking damage.",
+              "Cute Charm": "Infatuation can affect any opponent; Mon do not have genders yet."
+            };
+            const abilityDescription = document.createElement("small");
+            function updateAbilityDescription() {
+              abilityDescription.textContent = abilityDescriptions[select.value] || "";
+            }
+            form.abilities.forEach((ability) => {
+              const option = document.createElement("option");
+              option.value = ability;
+              option.textContent = ability;
+              select.append(option);
+            });
+            select.value = form.abilities.includes(creatureProgress(creature).ability) ? creatureProgress(creature).ability : form.abilities[0];
+            updateAbilityDescription();
+            select.addEventListener("change", () => {
+              creatureProgress(creature).ability = select.value;
+              updateAbilityDescription();
+              saveProgress();
+            });
+            label.append(select);
+            info.append(label, abilityDescription);
+          }
+          const learned = learnedMoves(creature, creatureProgress(creature).level);
+          const selectedMoves = creatureStats(creature).moves.map((move) => move.name);
+          const movesMenu = document.createElement("details");
+          movesMenu.className = "move-selectors";
+          const summary = document.createElement("summary");
+          summary.textContent = "Choose moves";
+          movesMenu.append(summary);
+          selectedMoves.forEach((selectedMove, moveIndex) => {
+            const select = document.createElement("select");
+            select.className = "ability-select";
+            select.disabled = state.active;
+            select.setAttribute("aria-label", `${form.name} move ${moveIndex + 1}`);
+            learned.forEach((move) => {
+              const option = document.createElement("option");
+              option.value = move.name;
+              option.textContent = move.name;
+              select.append(option);
+            });
+            select.value = selectedMove;
+            select.addEventListener("change", () => {
+              const previous = selectedMoves[moveIndex];
+              const otherIndex = selectedMoves.indexOf(select.value);
+              selectedMoves[moveIndex] = select.value;
+              if (otherIndex !== -1 && otherIndex !== moveIndex) selectedMoves[otherIndex] = previous;
+              creatureProgress(creature).moves = selectedMoves;
+              saveProgress();
+              renderSelection();
+              const refreshed = teamList.children[index].querySelector(".move-selectors");
+              refreshed.open = true;
+              refreshed.querySelectorAll("select")[moveIndex].focus();
+            });
+            movesMenu.append(select);
+          });
+          info.append(movesMenu);
+          slot.append(emoji, info);
+        } else {
+          slot.textContent = `+  Team slot ${index + 1}`;
+        }
+        teamList.append(slot);
+      }
+
+      $("team-count").textContent = `${state.team.length} / ${MAX_PARTY}`;
+      const nextEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
+      const startLabels = { wild: "START WILD ENCOUNTER", trainer: "BATTLE TRAINER", gym: "CHALLENGE GYM", story: "CONFRONT THE ACCORD", elite: "CHALLENGE ELITE FOUR", champion: "CHALLENGE THE CHAMPION", villain: "FINAL BATTLE" };
+      const teamReady = state.team.length >= 1;
+      const healthy = gameMode !== "adventure" || state.team.some((creature) => adventureHp(creature) > 0);
+      $("start-button").disabled = !teamReady || !healthy || state.active || (gameMode === "adventure" && !nextEvent);
+      $("start-button").textContent = gameMode === "quick"
+        ? "START QUICK BATTLE"
+        : progress.campaign.townId ? "IN TOWN"
+          : nextEvent ? state.selectedEventIndex < progress.campaign.nextEventIndex ? "REVISIT WILD AREA" : startLabels[nextEvent.type] : "CAMPAIGN COMPLETE";
+      $("adventure-mode").classList.toggle("active", gameMode === "adventure");
+      $("quick-mode").classList.toggle("active", gameMode === "quick");
+      $("adventure-mode").setAttribute("aria-pressed", String(gameMode === "adventure"));
+      $("quick-mode").setAttribute("aria-pressed", String(gameMode === "quick"));
+      $("adventure-mode").disabled = state.active;
+      $("quick-mode").disabled = state.active;
+      $("mode-description").textContent = gameMode === "adventure"
+        ? "Explore routes, recruit wild Mon, and earn badges."
+        : "A standalone computer battle. No XP or campaign progress changes.";
+      $("queue-note").textContent = state.active
+        ? "Match in progress. Choose moves to battle."
+        : !teamReady ? "Choose at least one Mon for your party."
+          : !healthy ? "Your party has fainted. Visit a town nursery to restore it."
+            : gameMode === "adventure" ? "Adventure HP carries between battles. Restore your party at a town nursery."
+              : "Quick Battle accepts one to six Mon and does not change adventure HP.";
+      if (!state.active && state.match === 0) {
+        const message = state.team.length === 0
+          ? gameMode === "adventure" ? "Choose a starter to get started." : "Choose your party to get started."
+          : gameMode === "adventure"
+            ? `${state.team.length} Mon ready. Add more to your team or start the route.`
+            : `${state.team.length} of ${MAX_PARTY} chosen — build your team in the panel.`;
+        $("battle-message").textContent = message;
+        $("player-name").textContent = "Choose your team";
+        $("player-level").textContent = "Your creature";
+        $("player-health").textContent = "—";
+        $("player-health-bar").style.width = "0%";
+        $("player-element").textContent = "—";
+      }
+      renderCampaignMap();
+      const terrainEvent = state.active ? state.currentEvent : gameMode === "adventure" ? selectedCampaignEvent() : null;
+      $("battle-terrain").textContent = `${state.active ? "Battle area" : "Next battle"} · ${terrainDescription(terrainEvent?.terrain)}`;
+      renderProfile();
+      renderOnboarding();
+    }
+
+    function addLog(message, muted = false) {
+      const item = document.createElement("li");
+      item.textContent = message;
+      if (muted) item.className = "muted";
+      battleLog.prepend(item);
+      while (battleLog.children.length > 5) battleLog.lastElementChild.remove();
+    }
+
+    function updateHealth(side, current, max) {
+      const percent = Math.max(0, (current / max) * 100);
+      const bar = $(`${side}-health-bar`);
+      bar.style.width = `${percent}%`;
+      bar.classList.toggle("low", percent <= 30);
+      $(`${side}-health`).textContent = `${Math.max(0, current)} / ${max}`;
+    }
+
+    function setCreature(side, creature, hp, level = creatureProgress(creature).level, maxHp = creatureStats(creature, level).maxHp) {
+      const form = formAtLevel(creature, level);
+      const art = $(`${side}-art`);
+      art.replaceChildren(creatureArtwork(form));
+      art.style.setProperty("--tint", form.tint);
+      $(`${side}-name`).textContent = form.name;
+      $(`${side}-level`).textContent = `Level ${level}`;
+      $(`${side}-element`).textContent = form.types.join(" / ");
+      updateHealth(side, hp, maxHp);
+    }
+
+    function renderMoves() {
+      const creature = state.team[state.playerIndex];
+      const moves = creature ? creatureStats(creature).moves : [];
+      document.querySelectorAll(".move-button").forEach((button, index) => {
+        const move = moves[index];
+        button.disabled = !state.active || state.waiting || !move;
+        button.querySelector("strong").textContent = move ? move.name : "Move";
+        button.querySelector("small").textContent = move ? `${move.type} · ${move.category}` : "Learn more moves by leveling up";
+        button.querySelector(".move-power").textContent = move ? `PWR ${move.displayPower}` : "—";
+      });
+      $("forfeit-button").disabled = !state.active || state.waiting;
+    }
+
+    function activeMatchLabel(turn) {
+      return state.currentEvent
+        ? `${state.currentEvent.type} · ${state.currentEvent.location} · Turn ${turn}`
+        : `Quick battle ${String(state.match).padStart(2, "0")} · Turn ${turn}`;
+    }
+
+    function startMatch() {
+      if (state.team.length < 1 || state.team.length > MAX_PARTY || state.active) return;
+      const selectedEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
+      if (gameMode === "adventure" && !selectedEvent) return;
+      const firstHealthy = gameMode === "adventure" ? state.team.findIndex((creature) => adventureHp(creature) > 0) : 0;
+      if (firstHealthy < 0) return;
+      const event = selectedEvent ? { ...selectedEvent, replay: state.selectedEventIndex < progress.campaign.nextEventIndex } : null;
+      state.match++;
+      state.playerIndex = firstHealthy;
+      state.currentEvent = event;
+      const wild = event?.type === "wild" ? wildCreatureForEvent(event) : null;
+      state.enemy = event
+        ? wild ? wild.creature : creatures.find((creature) => creature.id === event.enemyId)
+        : creatures.filter((creature) => !state.team.some((member) => member.id === creature.id))
+          [Math.floor(Math.random() * (creatures.length - state.team.length))];
+      state.enemyLevel = event
+        ? wild ? wild.level : event.level
+        : Math.max(1, Math.round(state.team.reduce((sum, creature) => sum + creatureProgress(creature).level, 0) / state.team.length));
+      state.playerHpMax = creatureStats(state.team[firstHealthy]).maxHp;
+      state.enemyHpMax = creatureStats(state.enemy, state.enemyLevel).maxHp;
+      state.playerHp = gameMode === "adventure" ? adventureHp(state.team[firstHealthy]) : state.playerHpMax;
+      state.enemyHp = state.enemyHpMax;
+      state.active = true;
+      state.waiting = false;
+      $("match-label").textContent = activeMatchLabel(1);
+      setCreature("player", state.team[firstHealthy], state.playerHp);
+      setCreature("enemy", state.enemy, state.enemyHp, state.enemyLevel, state.enemyHpMax);
+      if (event?.opponentName) {
+        $("enemy-name").textContent = event.opponentName;
+        $("enemy-level").textContent = `Level ${state.enemyLevel} · ${formAtLevel(state.enemy, state.enemyLevel).name}`;
+      }
+      $("battle-message").textContent = event?.type === "wild"
+        ? `A wild ${formAtLevel(state.enemy, state.enemyLevel).name} appeared!`
+        : `${event?.opponentName || formAtLevel(state.enemy, state.enemyLevel).name} steps into the arena!`;
+      battleLog.replaceChildren();
+      addLog(`Battle started: ${formAtLevel(state.team[firstHealthy]).name} vs. ${event?.opponentName || formAtLevel(state.enemy, state.enemyLevel).name}.`);
+      if (event?.terrain) addLog(terrainDescription(event.terrain));
+      renderMoves();
+      renderSelection();
+    }
+
+    function finishMatch(playerWon) {
+      if (!state.active) return;
+      state.active = false;
+      state.waiting = false;
+      $("match-label").textContent = playerWon ? "Victory" : "Defeat";
+      if (gameMode === "adventure") {
+        if (playerWon) {
+          const reward = 50 + state.enemyLevel * 15;
+          progress.wins++;
+          progress.trainerXp += reward;
+          addLog(`Adventure victory! Your team earned ${reward} XP.`);
+          const levelUps = [];
+          const evolutions = [];
+          const evolutionEvents = [];
+          state.team.forEach((creature) => {
+            const saved = creatureProgress(creature);
+            if (saved.level >= MAX_LEVEL) return;
+            const oldMaxHp = creatureStats(creature, saved.level).maxHp;
+            saved.xp += reward;
+            while (saved.level < MAX_LEVEL && saved.xp >= xpForNextLevel(saved.level)) {
+              const previousForm = formAtLevel(creature, saved.level);
+              saved.xp -= xpForNextLevel(saved.level);
+              saved.level++;
+              const nextForm = formAtLevel(creature, saved.level);
+              const leveledForm = nextForm.name;
+              if (!levelUps.includes(leveledForm)) levelUps.push(leveledForm);
+              if (nextForm !== previousForm) {
+                evolutionEvents.push({ from: previousForm, to: nextForm });
+                evolutions.push(`${previousForm.name} evolved into ${nextForm.name}`);
+              }
+            }
+            if (saved.level === MAX_LEVEL) saved.xp = 0;
+            if (Number.isInteger(saved.hp) && saved.hp > 0) {
+              saved.hp += creatureStats(creature, saved.level).maxHp - oldMaxHp;
+            }
+          });
+          if (levelUps.length) addLog(`${levelUps.join(", ")} leveled up!`);
+          evolutions.forEach((evolution) => addLog(evolution + "!"));
+          const recruited = state.currentEvent?.type === "wild" && newCreatures.includes(state.enemy)
+            ? unlockCampaignCreature(state.enemy.id, state.enemyLevel)
+            : "";
+          const campaignSummary = [recruited, state.currentEvent ? completeCampaignEvent(state.currentEvent) : ""].filter(Boolean).join(" ");
+          if (!state.currentEvent?.replay) {
+            state.selectedEventIndex = progress.campaign.nextEventIndex;
+            const nextTown = towns.find((town) => town.gymIndex === progress.campaign.nextEventIndex);
+            if (nextTown) progress.campaign.townId = nextTown.id;
+          }
+          saveProgress();
+          $("battle-message").textContent = `Victory! Your team earned ${reward} XP.${levelUps.length ? ` ${levelUps.join(", ")} leveled up!` : ""}${evolutions.length ? ` ${evolutions.join("; ")}!` : ""}${campaignSummary ? ` ${campaignSummary}` : ""}`;
+          showEvolutions(evolutionEvents);
+        } else {
+          $("battle-message").textContent = "Your team was defeated. Visit a town nursery to restore your party.";
+        }
+      } else {
+        $("battle-message").textContent = playerWon ? "Quick battle won! No XP or campaign progress changed." : "Quick battle lost. No XP or campaign progress changed.";
+      }
+      addLog(playerWon ? "You won the arena match!" : "Your team was defeated.");
+      renderMoves();
+      renderSelection();
+    }
+
+    function playerMove(moveIndex) {
+      if (!state.active || state.waiting) return;
+      const player = state.team[state.playerIndex];
+      const move = creatureStats(player).moves[moveIndex];
+      if (!move) return;
+      const playerForm = formAtLevel(player);
+      state.waiting = true;
+      animateAttack("player");
+      const { damage, effectiveness } = calculateDamage(player, creatureProgress(player).level, state.enemy, state.enemyLevel, move, state.currentEvent?.terrain);
+      state.enemyHp = Math.max(0, state.enemyHp - damage);
+      $("enemy-card").classList.add("hit");
+      window.setTimeout(() => $("enemy-card").classList.remove("hit"), 250);
+      updateHealth("enemy", state.enemyHp, state.enemyHpMax);
+      $("battle-message").textContent = `${playerForm.name} used ${move.name}!`;
+      addLog(`${playerForm.name} used ${move.name} for ${damage} damage${effectiveness === 0 ? " — no effect!" : effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
+
+      if (state.enemyHp <= 0) {
+        window.setTimeout(() => finishMatch(true), 500);
+        renderMoves();
+        return;
+      }
+
+      window.setTimeout(() => {
+        if (!state.active) return;
+        const enemyMoves = creatureStats(state.enemy, state.enemyLevel).moves;
+        const enemyMove = enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
+        animateAttack("enemy");
+        const { damage: enemyDamage, effectiveness: enemyEffectiveness } = calculateDamage(state.enemy, state.enemyLevel, player, creatureProgress(player).level, enemyMove, state.currentEvent?.terrain);
+        state.playerHp = Math.max(0, state.playerHp - enemyDamage);
+        $("player-card").classList.add("hit");
+        window.setTimeout(() => $("player-card").classList.remove("hit"), 250);
+        updateHealth("player", state.playerHp, state.playerHpMax);
+        const currentEnemyForm = formAtLevel(state.enemy, state.enemyLevel);
+        $("battle-message").textContent = `${currentEnemyForm.name} used ${enemyMove.name}!`;
+        addLog(`${currentEnemyForm.name} used ${enemyMove.name} for ${enemyDamage} damage${enemyEffectiveness === 0 ? " — no effect!" : enemyEffectiveness > 1 ? " — super effective!" : enemyEffectiveness < 1 ? " — not very effective." : "."}`);
+
+        if (state.playerHp <= 0) {
+          state.playerIndex++;
+          if (state.playerIndex >= state.team.length) {
+            window.setTimeout(() => finishMatch(false), 350);
+          } else {
+            const next = state.team[state.playerIndex];
+            state.playerHpMax = creatureStats(next).maxHp;
+            state.playerHp = state.playerHpMax;
+            setCreature("player", next, state.playerHp, creatureProgress(next).level, state.playerHpMax);
+            $("battle-message").textContent = `${playerForm.name} is out! ${formAtLevel(next).name} joins the battle.`;
+            addLog(`${formAtLevel(next).name} joins the battle.`);
+            state.waiting = false;
+            $("match-label").textContent = activeMatchLabel(state.playerIndex + 1);
+            renderMoves();
+          }
+          return;
+        }
+
+        state.waiting = false;
+        $("match-label").textContent = activeMatchLabel(Number($("match-label").textContent.match(/Turn (\d+)/)?.[1] || 1) + 1);
+        renderMoves();
+      }, 700);
+      renderMoves();
+    }
+
+    function resetBattle() {
+      state.active = false;
+      state.waiting = false;
+      state.match = 0;
+      state.enemy = null;
+      state.currentEvent = null;
+      $("match-label").textContent = "No active match";
+      $("enemy-name").textContent = "Waiting for match";
+      $("enemy-level").textContent = "Opponent";
+      $("enemy-health").textContent = "—";
+      $("enemy-health-bar").style.width = "0%";
+      $("enemy-element").textContent = "—";
+      $("enemy-art").textContent = "🦉";
+      $("enemy-art").style.setProperty("--tint", "#78a9c8");
+      $("battle-message").textContent = "Choose your party to get started.";
+      battleLog.replaceChildren();
+      addLog("Your battle updates will show up here.", true);
+      renderMoves();
+      renderSelection();
+    }
+
+    function setGameMode(mode) {
+      if (state.active || !["adventure", "quick"].includes(mode)) return;
+      gameMode = mode;
+      if (mode === "adventure") {
+        state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
+      }
+      state.selectedEventIndex = progress.campaign.nextEventIndex;
+      state.currentEvent = null;
+      renderSelection();
+    }
+
+    installBattleEffects();
+
+    $("evolution-continue").addEventListener("click", showNextEvolution);
+    $("evolution-overlay").addEventListener("keydown", (event) => {
+      if (event.key === "Escape") showNextEvolution();
+      if (event.key === "Tab") {
+        event.preventDefault();
+        $("evolution-continue").focus();
+      }
+    });
+    $("begin-adventure").addEventListener("click", () => {
+      progress.campaign.started = true;
+      saveProgress();
+      renderOnboarding();
+    });
+    $("previous-dialogue").addEventListener("click", () => {
+      if (dialogueIndex > 0) {
+        dialogueIndex--;
+        renderDialogue();
+      }
+    });
+    $("continue-to-starters").addEventListener("click", () => {
+      if (dialogueIndex < introDialogue.length - 1) {
+        dialogueIndex++;
+        renderDialogue();
+        return;
+      }
+      progress.campaign.introComplete = true;
+      progress.campaign.world = fernlightWorld.normalizeWorld(null, false);
+      saveProgress();
+      fillCharacterForm(null);
+      const fade = $("screen-fade");
+      fade.hidden = false;
+      fade.addEventListener("animationend", () => { fade.hidden = true; }, { once: true });
+      renderOnboarding();
+    });
+    $("confirm-starter").addEventListener("click", () => {
+      if (!starterCreatureIds.includes(selectedStarterId)) return;
+      const creature = creatures.find((entry) => entry.id === selectedStarterId);
+      progress.campaign.starterCreatureId = creature.id;
+      if (!progress.campaign.unlockedCreatureIds.includes(creature.id)) {
+        progress.campaign.unlockedCreatureIds.push(creature.id);
+      }
+      progress.creatures[creature.id] ||= { level: 1, xp: 0 };
+      state.team = [creature];
+      progress.campaign.partyIds = [creature.id];
+      progress.campaign.townId = "fernlight";
+      progress.campaign.world.phase = "explore";
+      state.selectedEventIndex = progress.campaign.nextEventIndex;
+      selectedStarterId = null;
+      $("world-message").textContent = "Professor Narsturk: Take good care of your new partner! Route 1 lies east.";
+      saveProgress();
+      renderSelection();
+      $("world-map").focus();
+    });
+    $("character-form").addEventListener("input", renderCharacterPreview);
+    $("character-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const avatar = fernlightWorld.normalizeAvatar(characterFormValue());
+      if (!avatar) {
+        $("character-age").setCustomValidity("Choose an age from 1 to 120.");
+        $("character-age").reportValidity();
+        return;
+      }
+      $("character-age").setCustomValidity("");
+      progress.campaign.world.avatar = avatar;
+      progress.campaign.world.phase = "explore";
+      $("world-message").textContent = "You wake up at home in Fernlight Town. A new adventure awaits.";
+      saveProgress();
+      renderSelection();
+      $("world-map").focus();
+    });
+    $("character-age").addEventListener("input", () => $("character-age").setCustomValidity(""));
+    $("edit-character").addEventListener("click", () => {
+      const world = progress.campaign.world;
+      fillCharacterForm(world.avatar);
+      world.phase = "setup";
+      saveProgress();
+      renderOnboarding();
+      $("character-style").focus();
+    });
+    document.querySelectorAll("[data-direction]").forEach((button) => {
+      button.addEventListener("click", () => moveInWorld(button.dataset.direction));
+    });
+    $("world-interact").addEventListener("click", interactInWorld);
+    document.addEventListener("keydown", (event) => {
+      if ($("world-screen").hidden || event.altKey || event.ctrlKey || event.metaKey ||
+          /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
+      const direction = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down",
+        ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" }[event.key];
+      if (direction) {
+        event.preventDefault();
+        moveInWorld(direction);
+      } else if ((event.key === "Enter" || event.key === " ") && event.target.tagName !== "BUTTON") {
+        event.preventDefault();
+        interactInWorld();
+      }
+    });
+    $("quick-from-onboarding-dialog").addEventListener("click", () => setGameMode("quick"));
+    $("adventure-mode").addEventListener("click", () => setGameMode("adventure"));
+    $("quick-mode").addEventListener("click", () => setGameMode("quick"));
+    $("visit-nursery").addEventListener("click", () => {
+      if (gameMode !== "adventure" || state.active || !progress.campaign.townId || !state.team.length) return;
+      state.team.forEach((creature) => { creatureProgress(creature).hp = creatureStats(creature).maxHp; });
+      const town = towns.find((entry) => entry.id === progress.campaign.townId);
+      $("town-notice").textContent = `${town.name} Nursery restored your party to full health.`;
+      saveProgress();
+      renderSelection();
+    });
+    $("visit-gym").addEventListener("click", () => {
+      const town = towns.find((entry) => entry.id === progress.campaign.townId);
+      if (gameMode !== "adventure" || state.active || !town?.gym || town.gymIndex !== progress.campaign.nextEventIndex) return;
+      state.selectedEventIndex = town.gymIndex;
+      progress.campaign.townId = null;
+      $("town-notice").textContent = "";
+      saveProgress();
+      renderSelection();
+      $("start-button").focus();
+    });
+    $("continue-journey").addEventListener("click", () => {
+      if (gameMode !== "adventure" || state.active || !progress.campaign.townId || !campaignEvents[progress.campaign.nextEventIndex]) return;
+      const town = towns.find((entry) => entry.id === progress.campaign.townId);
+      if (town?.gymIndex === progress.campaign.nextEventIndex) {
+        $("town-notice").textContent = `Visit ${town.gym} to continue your journey.`;
+        return;
+      }
+      state.selectedEventIndex = progress.campaign.nextEventIndex;
+      progress.campaign.townId = null;
+      $("town-notice").textContent = "";
+      saveProgress();
+      renderSelection();
+      $("start-button").focus();
+    });
+    $("start-button").addEventListener("click", startMatch);
+    $("reset-button").addEventListener("click", resetBattle);
+    $("forfeit-button").addEventListener("click", () => finishMatch(false));
+    document.querySelectorAll(".move-button").forEach((button) => {
+      button.addEventListener("click", () => playerMove(Number(button.dataset.move)));
+    });
+
+    renderSelection();
+    renderMoves();
+  </script>
+</body>
+</html>
