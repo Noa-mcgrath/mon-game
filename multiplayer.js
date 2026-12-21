@@ -65,6 +65,11 @@
     return "";
   }
 
+  function rivalBattleBlockReason() {
+    return room?.rival?.phase === "active"
+      ? "Finish or forfeit the rival duel before starting another battle." : "";
+  }
+
   function refreshBlock() {
     const current = storyBlockReason();
     if (current !== lastBlock) {
@@ -80,8 +85,10 @@
     if (!friend || !friend.visible || !own?.visible || friend.scene !== own.scene || friend.place !== own.place) return;
     const avatar = document.createElement("div");
     avatar.className = "world-avatar friend-avatar";
-    avatar.style.left = `${friend.x * 10}%`;
-    avatar.style.top = `${friend.y * (100 / 6)}%`;
+    const position = fernlightWorld.avatarPosition(friend.x, friend.y);
+    avatar.style.left = `${position.left}%`;
+    avatar.style.top = `${position.top}%`;
+    avatar.style.zIndex = friend.x + friend.y > own.x + own.y ? "3" : "1";
     avatar.setAttribute("role", "img");
     avatar.setAttribute("aria-label", "Your friend");
     avatar.innerHTML = fernlightWorld.avatarSvg(friend.avatar);
@@ -241,13 +248,36 @@
       const heading = document.createElement("h4");
       heading.textContent = title;
       card.append(heading);
+      const activeMon = party[active];
+      if (activeMon && duel.phase === "active") {
+        const featured = document.createElement("div");
+        featured.className = "rival-featured";
+        const sprite = document.createElement("img");
+        sprite.src = `art/sprites/${activeMon.id}.png`;
+        sprite.alt = activeMon.name;
+        featured.append(sprite);
+        const info = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = `${activeMon.name} · Lv ${activeMon.level}`;
+        const types = document.createElement("small");
+        types.textContent = activeMon.types.join(" / ");
+        info.append(name, document.createElement("br"), types);
+        featured.append(info);
+        card.append(featured);
+        const health = document.createElement("div");
+        health.className = "rival-health";
+        const fill = document.createElement("span");
+        fill.style.width = `${Math.max(0, activeMon.hp / activeMon.maxHp * 100)}%`;
+        health.append(fill);
+        card.append(health);
+      }
       party.forEach((mon, index) => {
         const row = document.createElement("p");
-        row.textContent = `${mon.name} · Lv ${mon.level} · ${mon.hp}/${mon.maxHp} HP${mon.status ? ` · ${mon.status.toUpperCase()}` : ""}${mon.confused ? " · CONFUSED" : ""}`;
+        row.textContent = `${mon.name} · Lv ${mon.level} · ${mon.hp}/${mon.maxHp} HP${mon.status ? ` · ${mon.status.toUpperCase()}` : ""}${mon.confused ? " · CONFUSED" : ""}${mon.seeded ? " · SEEDED" : ""}${mon.trapped ? " · TRAPPED" : ""}`;
         if (index === active && duel.phase === "active") row.className = "rival-mon-active";
         card.append(row);
         const ability = document.createElement("p");
-        ability.textContent = `Ability: ${mon.ability || "None"}`;
+        ability.textContent = `Ability: ${mon.ability || "None"}${mon.disabled ? ` · ${mon.disabled} disabled` : ""}`;
         card.append(ability);
       });
       teams.append(card);
@@ -273,6 +303,17 @@
         button.addEventListener("click", () => rivalMove(index));
         moves.append(button);
       });
+      if (!activeMon.trapped) {
+        duel.yourTeam.forEach((mon, index) => {
+          if (index === duel.yourActive || mon.hp <= 0) return;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "onboarding-secondary";
+          button.textContent = `Switch to ${mon.name} · ${mon.hp}/${mon.maxHp} HP`;
+          button.addEventListener("click", () => rivalSwitch(index));
+          moves.append(button);
+        });
+      }
     }
   }
 
@@ -296,6 +337,10 @@
 
   async function rivalMove(moveIndex) {
     await rivalRequest("move", { moveIndex });
+  }
+
+  async function rivalSwitch(switchIndex) {
+    await rivalRequest("move", { switchIndex });
   }
 
   async function enter(action) {
@@ -459,7 +504,7 @@
   $("online-rival-decline").addEventListener("click", () => rivalRequest("decline"));
   $("online-rival-end").addEventListener("click", () => rivalRequest("end"));
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); decline(); });
-  window.multiplayer = { draw, storyBlockReason };
+  window.multiplayer = { draw, storyBlockReason, rivalBattleBlockReason };
   controls();
   if (session) codeInput.value = session.code;
   refreshBlock();

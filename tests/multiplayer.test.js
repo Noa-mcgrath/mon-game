@@ -68,7 +68,13 @@ test("two clients share presence and require both victories to advance", async (
     const context = {
       document: { getElementById: element, createElement: () => ({ style: {}, setAttribute() {} }) },
       $: element, progress, state: { active: false }, campaignEvents: [{}, {}],
-      fernlightWorld: { avatarSvg: () => "<svg></svg>" },
+      fernlightWorld: {
+        avatarSvg: () => "<svg></svg>",
+        avatarPosition: (x, y) => ({
+          left: 35 + (x - y) * 5,
+          top: (72 + (x + y + 1) * 25) / 6 - 100 / 12
+        })
+      },
       renderSelection() {}, saveProgress: () => true,
       settleSharedJourney(end = false) {
         const journey = progress.campaign.sharedJourney;
@@ -97,7 +103,8 @@ test("two clients share presence and require both victories to advance", async (
     guest.world.x = 5;
     await guest.tick();
     await host.tick();
-    assert.equal(host.element("world-map").friend.style.left, "50%");
+    assert.equal(host.element("world-map").friend.style.left, "45%");
+    assert.equal(host.element("world-map").friend.style.zIndex, "3");
 
     await host.element("online-sync").listeners.click();
     assert.equal(host.element("online-consent").open, true);
@@ -244,7 +251,7 @@ test("synced friends can battle as rivals without advancing their shared story",
     await post("rival/accept", { ...guestPayload, journeyId, rivalId: statusId });
     await post("rival/move", { ...guestPayload, journeyId, rivalId: statusId, moveIndex: 0 });
     const statusResult = await post("rival/move", { ...hostPayload, journeyId, rivalId: statusId, moveIndex: 1 });
-    assert.equal(statusResult.body.rival.friendTeam[0].confused, 3);
+    assert.equal(statusResult.body.rival.friendTeam[0].confused, 2);
     assert.ok(statusResult.body.rival.log.some((entry) => /became confused/.test(entry)));
 
     await post("rival/end", { ...hostPayload, journeyId, rivalId: statusId });

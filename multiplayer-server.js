@@ -67,6 +67,13 @@ function roomStatus(room, player, journeyId) {
   const peer = room.players.find((entry) => entry !== player);
   const rival = room.rival;
   const ownIndex = rival ? rival.players.indexOf(player.token) : -1;
+  const visibleTeam = (team) => team.map((mon) => ({
+    id: mon.id, name: mon.name, level: mon.level, hp: mon.hp, maxHp: mon.maxHp,
+    types: [...mon.types], ability: mon.ability, moves: mon.moves.map((move) => ({ ...move })),
+    status: mon.status, confused: mon.confused, disabled: mon.disabled?.name || null,
+    trapped: Boolean(mon.trap), seeded: mon.leechSeed !== null, boosts: { ...mon.boosts },
+    flashFire: mon.flashFire
+  }));
   return {
     friend: peer && Date.now() - peer.seen < onlineTimeout ? peer.state : null,
     invite: room.invite ? {
@@ -82,8 +89,8 @@ function roomStatus(room, player, journeyId) {
       turn: rival.turn, winner: rival.winner === null ? null : rival.winner === player.token ? "you" : "friend",
       yourSubmitted: rival.submissions.has(player.token),
       friendSubmitted: Boolean(peer && rival.submissions.has(peer.token)),
-      yourTeam: ownIndex >= 0 ? rival.teams[ownIndex] : [],
-      friendTeam: ownIndex >= 0 ? rival.teams[1 - ownIndex] : [],
+      yourTeam: ownIndex >= 0 ? visibleTeam(rival.teams[ownIndex]) : [],
+      friendTeam: ownIndex >= 0 ? visibleTeam(rival.teams[1 - ownIndex]) : [],
       yourActive: ownIndex >= 0 ? rival.active[ownIndex] : 0,
       friendActive: ownIndex >= 0 ? rival.active[1 - ownIndex] : 0,
       log: [...rival.log], weather: rival.weather
@@ -193,14 +200,20 @@ function handleApi(req, res, body) {
       const duel = room.rival;
       const ownIndex = duel?.players.indexOf(player.token) ?? -1;
       const mon = ownIndex >= 0 ? duel.teams[ownIndex][duel.active[ownIndex]] : null;
-      const struggle = body.moveIndex === -1 && mon?.moves.every((move) => mon.disabled === move.name);
+      const switching = Number.isInteger(body.switchIndex);
+      const switchTo = switching ? duel?.teams[ownIndex]?.[body.switchIndex] : null;
+      const struggle = body.moveIndex === -1 && mon?.moves.every((move) => mon.disabled?.name === move.name);
       if (!duel || duel.id !== body.rivalId || duel.phase !== "active" || !mon ||
-          !Number.isInteger(body.moveIndex) || (!mon.moves[body.moveIndex] && !struggle) ||
-          mon.disabled === mon.moves[body.moveIndex]?.name ||
+          (switching
+            ? !switchTo || switchTo.hp <= 0 || body.switchIndex === duel.active[ownIndex] || mon.trap
+            : !Number.isInteger(body.moveIndex) || (!mon.moves[body.moveIndex] && !struggle) ||
+              mon.disabled?.name === mon.moves[body.moveIndex]?.name) ||
           duel.submissions.has(player.token)) {
         return respond(res, 409, { error: "That rival move is not available." });
       }
-      duel.submissions.set(player.token, body.moveIndex);
+      duel.submissions.set(player.token, switching
+        ? { kind: "switch", index: body.switchIndex }
+        : { kind: "move", index: body.moveIndex });
       if (duel.submissions.size === 2) resolveRivalRound(room);
     } else if (action === "end") {
       if (!room.rival || room.rival.id !== body.rivalId) return respond(res, 409, { error: "Rival battle not found." });

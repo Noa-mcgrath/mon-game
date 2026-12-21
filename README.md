@@ -4,9 +4,11 @@ Open `index.html` in a browser to play. In Adventure, meet Professor Narsturk an
 
 Routes, towns, the League, and the Heartroot are connected walkable screens. Interact with the west and east exits to travel, and with marked encounters or gym doors to battle. Complete the current challenge to unlock the way forward. Town nurseries restore your party, and completed wild encounters can be revisited. The campaign map below remains available for fast travel to unlocked locations. Progress and your position are saved in browser storage on this device.
 
+Your first party Mon follows you as your partner while you explore. Change the first slot to bring a different Mon; an empty party has no follower. Partners are currently visible only to their own player in multiplayer.
+
 Every town has a Monstore. Walk to its entrance and interact to buy Mon Orbs for 100 coins each. New and existing saves start with 300 coins and three orbs; Adventure victories earn more coins. During a wild battle, use an orb to attempt a catch: lowering the Mon's HP improves your chances. An unsuccessful throw consumes the orb and uses a turn. Captures add the Mon to your collection and count as victory; already-owned Mon cannot be caught again. Defeating a wild Mon normally does not recruit it, though certain story rewards still join automatically.
 
-Region screens use painted biome artwork on a shallow 2.5D stage, with a trail, layered lighting, and raised encounter landmarks. Aster flowers, the Gloam Accord’s shadowy energy veil, and the Heartroot sanctuary connect the elemental landscapes to Asterwild’s story.
+Exploration presents one interactive isometric map diorama at a time, with a raised, gridded board and compact Asterwild/biome labels. A shared distant panorama links volcanic ridges, snowy peaks, golden dunes, storm clouds and coastal water; local terrain adds lava seams, snow, surf, marsh mist and flower-rich meadows. Aster flowers, the Gloam Accord’s shadowy energy veil and the Heartroot sanctuary keep the landscape rooted in Asterwild. Town buildings, landmarks and interiors remain, as do the 10×6 movement grid, encounters and story interactions; the player, following Mon and multiplayer visitors share projected positions.
 
 ## Private rooms (early multiplayer)
 
@@ -14,7 +16,7 @@ With Node.js 20 or newer, run `npm start` and open `http://127.0.0.1:8080/` rath
 
 After both players choose their starters, either player can select **Sync journey**. Both must accept the invitation and be at the same story milestone, with neither in battle. Teams, XP, and individual battle results remain separate. Each player must win the current story challenge before either story advances. Revisited wild battles remain individual.
 
-Syncing a journey makes friends friendly rivals as well as allies against the Gloam Accord. Either player can offer an optional rival battle from the room controls. Each player uses their current party and levels; rival battles change no HP, XP, or story progress, so you can keep pursuing Director Veyra together.
+Syncing a journey makes friends friendly rivals as well as allies against the Gloam Accord. Either player can offer an optional rival battle from the room controls. Each player uses their current party and levels, can switch Mon, and can use damaging or status moves. Status conditions, stat changes, weather, hazards, and party abilities affect the duel; its battle log and team display update as turns resolve. Rival battles change no adventure HP, XP, or story progress, so you can keep pursuing Director Veyra together.
 
 While waiting, your victory is saved locally. If the room or server becomes unavailable, reconnect from the same browser and address. If reconnection is impossible, choose **End shared journey** to leave the room and apply your own saved victory to your solo adventure. Ending a shared journey does not copy or overwrite either player's team or save. Each player may need to end it on their own device.
 

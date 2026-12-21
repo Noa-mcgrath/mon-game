@@ -39,11 +39,12 @@ function freshBoosts() {
 }
 
 function typeEffectiveness(type, defendingTypes, moveName = null) {
+  if (moveName === "Autumn Blaze" && defendingTypes.includes("Ice") && defendingTypes.includes("Dragon")) return 2;
   return defendingTypes.reduce((result, defendingType) => {
     let multiplier = moveName === "Freeze-Dry" && defendingType === "Water" ? 2 : typeChart[type]?.[defendingType] ?? 1;
     if (moveName === "Rime Decree" && ["Poison", "Fairy"].includes(defendingType)) multiplier *= 2;
     return result * multiplier;
-  }, 1) * (moveName === "Autumn Blaze" && defendingTypes.includes("Ice") && defendingTypes.includes("Dragon") ? 2 : 1);
+  }, 1);
 }
 
 function createDuel(players, teams) {
@@ -129,6 +130,27 @@ function resolveRound(duel, random = Math.random) {
     const next = duel.teams[side].findIndex((mon) => mon.hp > 0);
     duel.active[side] = next;
     if (next >= 0) enter(side, monAt(side));
+  };
+  const switchMon = (side, index) => {
+    const previous = monAt(side);
+    const next = duel.teams[side][index];
+    if (!next || next.hp <= 0 || index === duel.active[side] || previous?.trap) return false;
+    if (previous.ability === "Natural Cure") previous.status = null;
+    previous.boosts = freshBoosts();
+    previous.disabled = null;
+    previous.flashFire = false;
+    previous.trap = null;
+    previous.confused = 0;
+    previous.infatuated = false;
+    previous.perish = 0;
+    previous.leechSeed = null;
+    previous.toxicTurns = 0;
+    previous.lastMoveFailed = false;
+    previous.roost = false;
+    duel.active[side] = index;
+    say(`${next.name} entered the battle.`);
+    enter(side, next);
+    return true;
   };
   const enter = (side, mon) => {
     if (duel.sides[side].rocks && mon.ability !== "Magic Guard") {
@@ -219,7 +241,7 @@ function resolveRound(duel, random = Math.random) {
     const move = attacker?.moves[moveIndex] ||
       (moveIndex === -1 ? { name: "Struggle", type: "Normal", category: "Physical", power: 12 } : null);
     if (!attacker || !defender || attacker.hp <= 0 || defender.hp <= 0 || !move) return;
-    if (attacker.disabled === move.name) { say(`${attacker.name} cannot use ${move.name} while disabled.`); return; }
+    if (attacker.disabled?.name === move.name) { say(`${attacker.name} cannot use ${move.name} while disabled.`); return; }
     if (!canAct(attacker)) return;
     attacker.acted = true;
     const selected = { ...move, previousMoveFailed: attacker.lastMoveFailed };
@@ -239,18 +261,22 @@ function resolveRound(duel, random = Math.random) {
       return;
     }
     let chance = moveAccuracy[selected.name] ?? 1;
+    const alwaysHits = attacker.ability === "Seismic Sense" || (selected.name === "Timberfrost Charge" && duel.weather === "snow") ||
+        ["Aerial Ace", "Disarming Voice", "Shock Wave"].includes(selected.name) ||
+        (selected.name === "Blizzard" && duel.weather === "snow") ||
+        (selected.name === "Hurricane" && duel.weather === "rain");
+    if (alwaysHits) chance = 1;
+    else {
+      chance *= stage(attacker.boosts.accuracy, true);
+      if (duel.sides[side].fog) chance *= .9;
+      if ((defender.ability === "Snow Cloak" && duel.weather === "snow") ||
+          (defender.ability === "Sand Veil" && duel.weather === "sand")) chance *= .8;
+    }
     if (selected.category === "Status") {
-      if (random() >= chance) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+      if (random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
       statusMove(side, attacker, defender, selected);
       return;
     }
-    if (attacker.ability === "Seismic Sense" || (selected.name === "Timberfrost Charge" && duel.weather === "snow") ||
-        ["Aerial Ace", "Disarming Voice", "Shock Wave"].includes(selected.name) ||
-        (selected.name === "Blizzard" && duel.weather === "snow") || (selected.name === "Hurricane" && duel.weather === "rain")) chance = 1;
-    chance *= stage(attacker.boosts.accuracy, true);
-    if (duel.sides[side].fog) chance *= .9;
-    if ((defender.ability === "Snow Cloak" && duel.weather === "snow") ||
-        (defender.ability === "Sand Veil" && duel.weather === "sand")) chance *= .8;
     if (random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
     if ((defender.ability === "Levitate" && selected.type === "Ground") ||
         (defender.ability === "Soundproof" && soundMoves.has(selected.name))) {
@@ -271,8 +297,7 @@ function resolveRound(duel, random = Math.random) {
     if (!effectiveness) { say(`${defender.name} was unaffected.`); attacker.lastMoveFailed = true; return; }
     const attackKey = selected.category === "Physical" ? (selected.name === "Body Press" ? "def" : "atk") : "spa";
     const defenseKey = selected.category === "Physical" ? "def" : "spd";
-    let modifier = effectiveness * (attacker.types.includes(selected.type) ? 1.5 : 1) *
-      stage(attacker.boosts[attackKey]) / stage(defender.boosts[defenseKey]);
+    let modifier = effectiveness * stage(attacker.boosts[attackKey]) / stage(defender.boosts[defenseKey]);
     if (selected.name === "Body Press") modifier *= attacker.def / Math.max(1, attacker.atk);
     if (attacker.status === "burn" && selected.category === "Physical" && selected.name !== "Facade") modifier *= .5;
     if (defender.ability === "Marvel Scale" && defender.status) modifier /= 1.5;
@@ -302,17 +327,24 @@ function resolveRound(duel, random = Math.random) {
       if (selected.name === "Drowned Haunt") modifier *= 1.3;
     }
     let damage = selected.name === "Night Shade" ? attacker.level : Math.max(1, Math.floor(selected.power * (.55 + attacker.level / 50) *
-      attacker[attackKey] / Math.max(1, defender[defenseKey]) * modifier * (.9 + random() * .2)));
+      (selected.category === "Physical" ? attacker.atk : attacker.spa) /
+      Math.max(1, defender[defenseKey]) * modifier * (.9 + random() * .2)));
     if (defender.ability === "Sturdy" && defender.hp === defender.maxHp && damage >= defender.hp && defender.hp > 1) {
       damage = defender.hp - 1; say(`${defender.name} endured the hit with Sturdy!`);
     }
     const dealt = Math.min(defender.hp, damage);
     defender.hp -= dealt;
     say(`${attacker.name} used ${selected.name} for ${dealt} damage${effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
+    if (selected.name === "Starfall Wish") heal(attacker, dealt / (4 * attacker.maxHp), "after Starfall Wish");
     if (["Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech"].includes(selected.name)) {
       heal(attacker, dealt * (selected.name === "Draining Kiss" ? .75 : .5) / attacker.maxHp, "after draining HP");
     }
     if (selected.name === "Tectonic Shift") { duel.sides[1 - side].rocks = true; say("Stealth Rock was set on the opposing side."); }
+    if (["Drowned Haunt", "Fire Spin", "Whirlpool", "Infestation", "Sand Tomb"].includes(selected.name) &&
+        defender.hp > 0) {
+      defender.trap = { turns: 4, source: attacker, name: selected.name };
+      say(`${defender.name} was trapped by ${selected.name}.`);
+    }
     if (defender.hp > 0 && defender.ability !== "Shield Dust") {
       if (selected.name === "Aurora Requiem" && random() < .2) boost(defender, "spe", -1, attacker);
       if (selected.name === "Timberfrost Charge" && random() < .2) setStatus(defender, "freeze");
@@ -360,21 +392,37 @@ function resolveRound(duel, random = Math.random) {
       defender.flinched = true;
     }
     if (defender.ability === "Cursed Body" && defender.hp > 0 && random() < .3) {
-      attacker.disabled = selected.name; say(`${defender.name}'s Cursed Body disabled ${selected.name}.`);
+      attacker.disabled = { name: selected.name, turns: 5 };
+      say(`${defender.name}'s Cursed Body disabled ${selected.name}.`);
     }
     if (selected.name === "Flame Charge") boost(attacker, "spe", 1);
     if (selected.name === "Charge Beam" && random() < .7) boost(attacker, "spa", 1);
     if (["Draco Meteor", "Leaf Storm", "Overheat"].includes(selected.name)) boost(attacker, "spa", -2);
     if (selected.name === "Close Combat") { boost(attacker, "def", -1); boost(attacker, "spd", -1); }
+    if (["Special Delivery", "U-turn"].includes(selected.name) && defender.hp > 0 && attacker.hp > 0 && !attacker.trap) {
+      const next = duel.teams[side].findIndex((mon, index) => index !== duel.active[side] && mon.hp > 0);
+      if (next >= 0) {
+        switchMon(side, next);
+        if (selected.name === "Special Delivery") boost(monAt(side), "spe", 1);
+      }
+    }
     if (defender.hp <= 0) nextLiving(1 - side);
     if (attacker.hp <= 0) nextLiving(side);
   };
 
+  const actions = [0, 1].map((side) => {
+    const submitted = duel.submissions.get(duel.players[side]);
+    return typeof submitted === "number" ? { kind: "move", index: submitted } : submitted;
+  });
+  const priority = (action, side) => action?.kind === "switch" ? 2
+    : ["Quick Attack", "Ice Shard", "Aqua Jet", "Shadow Sneak"].includes(monAt(side)?.moves[action?.index]?.name) ? 1 : 0;
   const currentSpeed = [0, 1].map((side) => speed(monAt(side), side));
-  const order = currentSpeed[0] === currentSpeed[1] ? [duel.turn % 2, 1 - (duel.turn % 2)]
-    : currentSpeed[0] > currentSpeed[1] ? [0, 1] : [1, 0];
+  const order = [0, 1].sort((a, b) => priority(actions[b], b) - priority(actions[a], a) ||
+    currentSpeed[b] - currentSpeed[a] || ((duel.turn % 2 ? a - b : b - a)));
   for (const side of order) {
-    if (monAt(side)?.hp > 0) useMove(side, duel.submissions.get(duel.players[side]));
+    if (monAt(side)?.hp <= 0) continue;
+    if (actions[side]?.kind === "switch") switchMon(side, actions[side].index);
+    else useMove(side, actions[side]?.index);
   }
   for (const side of [0, 1]) {
     const mon = monAt(side);
@@ -390,6 +438,15 @@ function resolveRound(duel, random = Math.random) {
     if (mon.hp > 0 && mon.trap && mon.ability !== "Magic Guard") {
       const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
       mon.hp -= damage; say(`${mon.name} took ${damage} damage from ${mon.trap.name}.`);
+      mon.trap.turns--;
+      if (!mon.trap.turns) mon.trap = null;
+    }
+    if (mon.hp > 0 && mon.leechSeed !== null && mon.ability !== "Magic Guard") {
+      const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
+      mon.hp -= damage;
+      const seededBy = monAt(mon.leechSeed);
+      if (seededBy?.hp > 0) heal(seededBy, damage / seededBy.maxHp, "from Leech Seed");
+      say(`Leech Seed drained ${damage} HP from ${mon.name}.`);
     }
     if (mon.hp > 0 && duel.weather === "sand" && !["Magic Guard", "Sand Rush", "Sand Veil"].includes(mon.ability) &&
         !mon.types.some((type) => ["Rock", "Ground", "Steel"].includes(type))) {
@@ -401,6 +458,18 @@ function resolveRound(duel, random = Math.random) {
     }
     if (mon.hp > 0 && mon.status && mon.ability === "Shed Skin" && random() < 1 / 3) {
       mon.status = null; say(`${mon.name} shed its status condition.`);
+    }
+    if (mon.hp > 0 && duel.sides[side].wish && --duel.sides[side].wish.turns <= 0) {
+      const wish = duel.sides[side].wish;
+      duel.sides[side].wish = null;
+      const recovered = Math.min(mon.maxHp - mon.hp, wish.heal);
+      mon.hp += recovered;
+      if (wish.cure && mon.status) { mon.status = null; mon.toxicTurns = 0; say(`${mon.name}'s status was cured by Wishgranter.`); }
+      say(`${mon.name} received ${recovered} HP from Wish.`);
+    }
+    if (mon.disabled) {
+      mon.disabled.turns--;
+      if (mon.disabled.turns <= 0) mon.disabled = null;
     }
     if (mon.hp > 0 && mon.perish && --mon.perish === 0) { mon.hp = 0; say(`${mon.name} fainted from Perish Song.`); }
     mon.flinched = false;

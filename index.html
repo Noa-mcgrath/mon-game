@@ -170,6 +170,10 @@
     .rival-team h4 { margin: 0 0 7px; color: var(--lime); font-size: 11px; }
     .rival-team p { margin: 4px 0; overflow-wrap: anywhere; font-size: 10px; }
     .rival-mon-active { color: var(--text); font-weight: 750; }
+    .rival-featured { display: flex; align-items: center; gap: 10px; min-height: 65px; margin: 7px 0; }
+    .rival-featured img { width: 58px; height: 58px; object-fit: contain; }
+    .rival-health { height: 6px; margin: 5px 0 8px; overflow: hidden; border-radius: 6px; background: #39413d; }
+    .rival-health span { display: block; height: 100%; background: var(--lime); transition: width .25s ease; }
     .rival-moves { display: flex; flex-wrap: wrap; gap: 7px; }
     .rival-moves button { min-height: 36px; }
     .rival-log { max-height: 130px; overflow: auto; margin: 10px 0 0; padding: 10px; border-radius: 8px; background: #111613; color: #c6d0c8; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
@@ -273,10 +277,13 @@
     .world-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
     .world-heading h2 { margin: 0; font-size: 17px; }
     .world-heading p, .world-help { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
-    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #9caa88; border-radius: 15px; background: #263b3b; box-shadow: 0 22px 40px #0008, inset 0 1px 0 #ffffff55; outline-offset: 3px; touch-action: manipulation; transform: perspective(1250px) rotateX(7deg); transform-origin: 50% 50%; }
-    .world-map > svg { display: block; width: 100%; height: 100%; }
+    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #859b79; border-radius: 15px; background: #263b3b; box-shadow: 0 22px 40px #0008, inset 0 1px 0 #ffffff55; outline-offset: 3px; touch-action: manipulation; }
+    .world-map > canvas { display: block; width: 100%; height: 100%; }
     .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
     .world-avatar svg { width: 72%; height: 90%; filter: drop-shadow(0 2px 2px #07110d99); }
+    .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
+    .world-partner img { width: 75%; height: 75%; object-fit: contain; }
+    .world-partner .creature-sprite { width: 65%; height: 80%; }
     .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
     .world-controls button { min-width: 46px; }
     .world-message { min-height: 3em; margin: 10px 0 0; color: #e4eedc; font-size: 13px; }
@@ -294,7 +301,7 @@
     .character-fields select, .character-fields input { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
     .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
     @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .world-avatar { transition: none; } .screen-fade { animation-duration: .01s; } }
+    @media (prefers-reduced-motion: reduce) { .world-avatar, .world-partner { transition: none; } .screen-fade { animation-duration: .01s; } }
     @media (max-width: 420px) { .character-layout { grid-template-columns: 90px 1fr; gap: 12px; } .world-screen { padding: 10px; } }
     .evolution-overlay[hidden] { display: none; }
     .evolution-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px; background: #080e0ddd; }
@@ -401,7 +408,7 @@
         <div class="onboarding-screen starter-selection" id="onboarding-starters" tabindex="-1" hidden>
           <div class="eyebrow">Your first companion</div>
           <h2>Choose your starter Mon</h2>
-          <p>You can choose one. The others will remain available in Quick Battle.</p>
+          <p>Professor Narsturk welcomes you to the lab. Choose one as your first companion; the others will remain available in Quick Battle.</p>
           <div class="starter-options" id="starter-options" role="group" aria-label="Choose one starter Mon"></div>
           <button class="starter-confirm" id="confirm-starter" type="button" disabled>CHOOSE YOUR STARTER</button>
         </div>
@@ -903,6 +910,7 @@
     let gameMode = "adventure";
     let selectedStarterId = null;
     let dialogueIndex = 0;
+    let partnerPosition = null;
     const introDialogue = [
       { label: "Asterwild Field Research Center", text: "Welcome to Asterwild! I’m Professor Narsturk, and this is my companion Chipling. Together we study the remarkable Mon who inhabit our region." },
       { label: "Meet Chipling", text: "Chipling is a curious little Mon who loves exploring ancient stonework. Like Chipling, every Mon in Asterwild has its own story, strengths, and personality." },
@@ -945,7 +953,12 @@
       const world = saved.world || starterCreatureId || (started && saved.introComplete)
         ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
         : null;
-      if (world && starterCreatureId && world.journeyStarted && world.scene !== "house") {
+      if (world?.returnPosition?.scene === "region" &&
+          !regionPlaces.some((place) => place.id === world.returnPosition.place && place.kind === "town")) {
+        world.returnPosition = null;
+      }
+      if (world && starterCreatureId && world.journeyStarted &&
+          !["house", "neighbor-house", "lab"].includes(world.scene)) {
         const savedPlace = regionPlaces.find((place) => place.id === world.place && place.eventIndex <= nextEventIndex);
         const migratedPlace = regionPlaces.find((place) => place.id === townId) ||
           regionPlaces[Math.min(nextEventIndex, regionPlaces.length - 1)];
@@ -1345,11 +1358,16 @@
 
     function renderWorld() {
       const world = progress.campaign.world;
+      const interior = ["house", "neighbor-house", "lab"].includes(world.scene);
       const house = world.scene === "house";
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      $("world-title").textContent = house ? "Your home · Fernlight Town" : place ? place.name : "Fernlight Town";
-      $("world-objective").textContent = house
-        ? "Walk to the door to go outside."
+      $("world-title").textContent = house ? "Your home · Fernlight Town"
+        : world.scene === "neighbor-house" ? "A neighbor's home"
+          : world.scene === "lab" ? "Professor Narsturk's Lab"
+            : place ? place.name : "Fernlight Town";
+      $("world-objective").textContent = interior
+        ? world.scene === "lab" ? "Talk to Professor Narsturk, or walk to the door to leave."
+          : "Walk to the door to go outside."
         : place ? place.kind === "town"
           ? place.eventIndex < progress.campaign.nextEventIndex
             ? "Visit the nursery or continue along the path."
@@ -1361,11 +1379,37 @@
           ? "Explore town, visit the nursery, or head east to Route 1."
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
       const map = $("world-map");
-      map.innerHTML = place ? fernlightWorld.regionSvg(place) : fernlightWorld.scenes[world.scene];
+      const canvas = document.createElement("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} low-polygon overworld scene`);
+      fernlightWorld.drawOverworld(canvas, world.scene, place);
+      map.replaceChildren(canvas);
+      const partner = state.team[0];
+      if (partner) {
+        if (!partnerPosition || partnerPosition.scene !== world.scene || partnerPosition.place !== world.place ||
+            partnerPosition.playerX !== world.x || partnerPosition.playerY !== world.y) {
+          const town = world.scene === "town" || (world.scene === "region" && place?.kind === "town");
+          const position = ["down", "left", "right", "up"]
+            .map((direction) => fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town))
+            .find(Boolean) || { x: world.x, y: world.y };
+          partnerPosition = { ...position, scene: world.scene, place: world.place, playerX: world.x, playerY: world.y };
+        }
+        const follower = document.createElement("div");
+        follower.className = "world-partner";
+        const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y);
+        follower.style.left = `${followerPosition.left}%`;
+        follower.style.top = `${followerPosition.top}%`;
+        follower.style.zIndex = partnerPosition.x + partnerPosition.y > world.x + world.y ? "3" : "1";
+        follower.append(creatureArtwork(formAtLevel(partner)));
+        map.append(follower);
+      } else {
+        partnerPosition = null;
+      }
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
-      avatar.style.left = `${world.x * 10}%`;
-      avatar.style.top = `${world.y * (100 / 6)}%`;
+      const position = fernlightWorld.avatarPosition(world.x, world.y);
+      avatar.style.left = `${position.left}%`;
+      avatar.style.top = `${position.top}%`;
       avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
       map.append(avatar);
       window.multiplayer?.draw();
@@ -1388,7 +1432,7 @@
           "region-nursery": place.kind === "town" ? "The nursery restores your party. Press interact to visit." : null,
           "region-gym": place.kind === "town" ? `${event.title}. Press interact to challenge the gym.` : null,
           monstore: place.kind === "town" ? "Monstore: press interact to buy Mon Orbs." : null,
-          neighbor: place.kind === "town" ? "A neighbor's house. Press interact to look around." : null,
+          neighbor: place.kind === "town" ? "A neighbor's front door. Press interact to enter." : null,
           encounter: place.kind !== "town" ? `${event.title}. Press interact to investigate.` : null
         };
         $("world-message").textContent = hints[action] || "Follow the path, or walk to a landmark and press interact.";
@@ -1396,15 +1440,19 @@
       }
       const hints = {
         "leave-house": "The door leads outside. Press interact to leave home.",
+        "leave-neighbor-house": "The door leads outside. Press interact to leave.",
+        "leave-lab": "The lab door leads outside. Press interact to leave.",
         "enter-house": "Your front door. Press interact to go inside.",
-        laboratory: "Professor Narsturk’s lab. Press interact to visit.",
+        "enter-lab": "Professor Narsturk’s lab. Press interact to enter.",
+        professor: "Professor Narsturk is ready to talk. Press interact.",
         nursery: "Fernlight Nursery. Press interact to restore your party.",
         monstore: "Monstore: press interact to buy Mon Orbs.",
-        neighbor: "A neighbor's house. Press interact to look around.",
+        neighbor: "A neighbor's front door. Press interact to enter.",
         route: "Route 1 lies east. Press interact to set out."
       };
       $("world-message").textContent = hints[action] || (world.scene === "house"
         ? "A new day is waiting outside."
+        : world.scene === "lab" ? "Professor Narsturk is here to talk."
         : "Follow the paths to your house, the lab, the nursery, or Route 1.");
     }
 
@@ -1415,11 +1463,23 @@
       const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town);
       if (!next) return;
       $("monstore").hidden = true;
+      if (partnerPosition) {
+        partnerPosition.x = world.x;
+        partnerPosition.y = world.y;
+        partnerPosition.playerX = next.x;
+        partnerPosition.playerY = next.y;
+        const follower = $("world-map").querySelector(".world-partner");
+        const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y);
+        follower.style.left = `${followerPosition.left}%`;
+        follower.style.top = `${followerPosition.top}%`;
+        follower.style.zIndex = partnerPosition.x + partnerPosition.y > next.x + next.y ? "3" : "1";
+      }
       world.x = next.x;
       world.y = next.y;
       const avatar = $("world-map").querySelector(".world-avatar");
-      avatar.style.left = `${world.x * 10}%`;
-      avatar.style.top = `${world.y * (100 / 6)}%`;
+      const avatarPosition = fernlightWorld.avatarPosition(world.x, world.y);
+      avatar.style.left = `${avatarPosition.left}%`;
+      avatar.style.top = `${avatarPosition.top}%`;
       saveProgress();
       worldHint();
     }
@@ -1437,15 +1497,33 @@
         (progress.coins >= ORB_PRICE && progress.orbs < Number.MAX_SAFE_INTEGER ? $("buy-orb") : $("close-monstore")).focus();
         return;
       } else if (action === "neighbor" && (world.scene === "town" || place?.kind === "town")) {
-        $("world-message").textContent = "A neighbor's home. The lights are on, but no one answers.";
-        return;
-      } else if (action === "leave-house") {
-        world.scene = "town"; world.x = 2; world.y = 2;
-        $("world-message").textContent = "Welcome to Fernlight Town!";
+        world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
+        world.scene = "neighbor-house"; world.x = 4; world.y = 4;
+        $("world-message").textContent = "You step inside your neighbor's home.";
+      } else if (action === "leave-house" || action === "leave-neighbor-house") {
+        const origin = world.returnPosition || (action === "leave-house"
+          ? { scene: "town", x: 2, y: 2 } : { scene: "town", x: 3, y: 5 });
+        world.scene = origin.scene; world.place = origin.scene === "region" ? origin.place : null;
+        if (origin.scene === "region") campaign.townId = origin.place;
+        world.returnPosition = null;
+        world.x = origin.x; world.y = origin.y;
+        $("world-message").textContent = action === "leave-house" ? "Welcome to Fernlight Town!" : "You step back outside.";
+      } else if (action === "leave-lab") {
+        const origin = world.returnPosition || { scene: "town", x: 5, y: 2 };
+        world.scene = origin.scene; world.place = origin.scene === "region" ? origin.place : null;
+        if (origin.scene === "region") campaign.townId = origin.place;
+        world.returnPosition = null;
+        world.x = origin.x; world.y = origin.y;
+        $("world-message").textContent = "You step back outside.";
       } else if (action === "enter-house") {
+        world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
         world.scene = "house"; world.x = 4; world.y = 4;
         $("world-message").textContent = "You are home.";
-      } else if (action === "laboratory") {
+      } else if (action === "enter-lab") {
+        world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
+        world.scene = "lab"; world.x = 4; world.y = 4;
+        $("world-message").textContent = "You enter Professor Narsturk's lab.";
+      } else if (action === "professor") {
         if (campaign.starterCreatureId) {
           $("world-message").textContent = "Professor Narsturk: Chipling and I are cheering you on!";
         } else {
@@ -1535,7 +1613,8 @@
     }
 
     function needsWorldMessage(action) {
-      return ["leave-house", "enter-house", "laboratory", "nursery"].includes(action);
+      return ["leave-house", "leave-neighbor-house", "leave-lab", "enter-house", "neighbor",
+        "enter-lab", "professor", "nursery"].includes(action);
     }
 
     function renderCampaignMap() {
@@ -1694,6 +1773,8 @@
     }
 
     function pendingConsentBlockReason() {
+      const rivalBlock = window.multiplayer?.rivalBattleBlockReason?.();
+      if (rivalBlock) return rivalBlock;
       const journey = progress.campaign.sharedJourney;
       return journey && journey.phase !== "active"
         ? "Finish or cancel the shared journey invitation before starting a battle." : "";

@@ -33,6 +33,23 @@ class Element {
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
   get innerHTML() { return this._innerHTML || ""; }
   setAttribute(name, value) { this[name] = value; }
+  getContext(type) {
+    if (type !== "2d") return null;
+    if (!this.context) {
+      this.context = {
+        fillCount: 0, labels: [], polygons: [], points: [],
+        setTransform() {}, clearRect() {}, fillRect() {}, beginPath() { this.points = []; },
+        moveTo(x, y) { this.points.push([x, y]); }, lineTo(x, y) { this.points.push([x, y]); }, closePath() {},
+        fill() {
+          this.fillCount++;
+          if (this.points.length >= 3) this.polygons.push({ color: this.fillStyle, points: this.points });
+        }, stroke() {}, arc() {}, ellipse() {},
+        createLinearGradient() { return { addColorStop() {} }; },
+        fillText(text) { this.labels.push(text); }
+      };
+    }
+    return this.context;
+  }
   addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); }
   dispatch(type, extra = {}) {
     for (const callback of this.listeners[type] || []) {
@@ -41,6 +58,7 @@ class Element {
   }
   querySelector(selector) {
     if (selector === ".world-avatar") return this.children.find((child) => child.className === "world-avatar");
+    if (selector === ".world-partner") return this.children.find((child) => child.className === "world-partner") || null;
     if (selector === ".friend-avatar") return this.children.find((child) => child.className?.includes("friend-avatar"));
     return new Element();
   }
@@ -122,10 +140,17 @@ test("the introduction leads through customization, home, lab and Route 1", () =
   g.get("character-hair").value = "silver";
   g.get("character-form").dispatch("submit");
   assert.equal(g.get("world-screen").hidden, false);
+  assert.equal(g.get("world-map").querySelector(".world-partner"), null);
   assert.equal(g.get("screen-fade").hidden, false);
   assert.deepEqual(g.saved().campaign.world.avatar, { style: "girl", age: 17, skin: "deep", hair: "silver" });
   assert.match(g.get("world-message").textContent, /wake up at home/i);
 
+  g.directions[2].dispatch("click");
+  g.directions[2].dispatch("click");
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "town");
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "house");
   g.directions[2].dispatch("click");
   g.directions[2].dispatch("click");
   g.get("world-interact").dispatch("click");
@@ -138,12 +163,23 @@ test("the introduction leads through customization, home, lab and Route 1", () =
   for (let i = 0; i < 4; i++) g.directions[1].dispatch("click");
   g.directions[0].dispatch("click");
   g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "lab");
+  assert.match(g.get("world-title").textContent, /Professor Narsturk's Lab/);
+  g.directions[0].dispatch("click");
+  g.directions[0].dispatch("click");
+  g.directions[3].dispatch("click");
+  g.get("world-interact").dispatch("click");
   assert.equal(g.get("onboarding-starters").hidden, false);
   g.get("starter-options").children[0].dispatch("click");
   g.get("confirm-starter").dispatch("click");
   assert.ok(g.saved().campaign.starterCreatureId);
   assert.equal(g.get("world-screen").hidden, false);
+  assert.ok(g.get("world-map").querySelector(".world-partner"));
 
+  g.directions[1].dispatch("click");
+  for (let i = 0; i < 3; i++) g.directions[2].dispatch("click");
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "town");
   g.directions[2].dispatch("click");
   for (let i = 0; i < 4; i++) g.directions[3].dispatch("click");
   g.get("world-interact").dispatch("click");
@@ -177,6 +213,53 @@ test("invalid ages do not start the journey", () => {
   g.get("character-form").dispatch("submit");
   assert.equal(g.run("progress.campaign.world.phase"), "setup");
   assert.match(g.get("character-age").validationMessage, /age/i);
+});
+
+test("neighbor homes and Professor Narsturk's lab can be entered, revisited, and exited", () => {
+  const g = game({ creatures: { "rime-drake": { level: 1, xp: 0 } }, campaign: {
+    started: true, introComplete: true, starterCreatureId: "rime-drake",
+    unlockedCreatureIds: ["rime-drake"], partyIds: ["rime-drake"], townId: "fernlight",
+    world: { phase: "explore", scene: "town", x: 3, y: 5, journeyStarted: true }
+  } });
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "neighbor-house");
+  g.directions[2].dispatch("click");
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "town");
+  assert.equal(g.saved().campaign.world.x, 3);
+  assert.equal(g.saved().campaign.world.y, 5);
+
+  g.run("progress.campaign.world.x = 5; progress.campaign.world.y = 2");
+  g.get("world-interact").dispatch("click");
+  assert.equal(g.saved().campaign.world.scene, "lab");
+  g.directions[0].dispatch("click");
+  g.directions[0].dispatch("click");
+  g.directions[3].dispatch("click");
+  g.get("world-interact").dispatch("click");
+  assert.match(g.get("world-message").textContent, /Professor Narsturk: Chipling/);
+
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.saved().campaign.world.scene, "lab");
+  reloaded.directions[1].dispatch("click");
+  for (let i = 0; i < 3; i++) reloaded.directions[2].dispatch("click");
+  reloaded.get("world-interact").dispatch("click");
+  assert.equal(reloaded.saved().campaign.world.scene, "town");
+  assert.equal(reloaded.saved().campaign.world.x, 5);
+  assert.equal(reloaded.saved().campaign.world.y, 2);
+
+  const regionalHouse = adventureAt("gym-town-1", 2, { townId: "gym-town-1",
+    world: { phase: "explore", scene: "region", place: "gym-town-1", x: 3, y: 5, journeyStarted: true } });
+  regionalHouse.get("world-interact").dispatch("click");
+  assert.equal(regionalHouse.saved().campaign.world.scene, "neighbor-house");
+  const regionalReload = game(regionalHouse.saved());
+  assert.equal(regionalReload.saved().campaign.world.returnPosition.scene, "region");
+  assert.equal(regionalReload.saved().campaign.world.returnPosition.place, "gym-town-1");
+  regionalReload.directions[2].dispatch("click");
+  regionalReload.get("world-interact").dispatch("click");
+  assert.equal(regionalReload.saved().campaign.world.scene, "region");
+  assert.equal(regionalReload.saved().campaign.world.place, "gym-town-1");
+  assert.equal(regionalReload.saved().campaign.world.x, 3);
+  assert.equal(regionalReload.saved().campaign.world.y, 5);
 });
 
 test("Monstores in Fernlight and gym towns sell orbs, persist balances, and reject failed saves", () => {
@@ -233,6 +316,55 @@ function adventureAt(place, nextEventIndex, extra = {}) {
     }
   });
 }
+
+test("the lead Mon follows successful steps and stays put when movement is blocked", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const follower = () => g.get("world-map").querySelector(".world-partner");
+  const assertFollowerAt = (x, y) => {
+    const position = g.run(`fernlightWorld.avatarPosition(${x}, ${y})`);
+    assert.equal(follower().style.left, `${position.left}%`);
+    assert.equal(follower().style.top, `${position.top}%`);
+  };
+  assert.equal(g.run("partnerPosition.x"), 5);
+  assert.equal(g.run("partnerPosition.y"), 4);
+  assert.equal(follower().children[0].alt, "Aurorawyrm");
+  assertFollowerAt(5, 4);
+
+  g.directions[3].dispatch("click");
+  assertFollowerAt(5, 3);
+  g.directions[0].dispatch("click");
+  assertFollowerAt(6, 3);
+  g.directions[0].dispatch("click");
+  assertFollowerAt(6, 3);
+
+  g.run("renderWorld()");
+  assertFollowerAt(6, 3);
+});
+
+test("partner changes, empty parties, and location changes update the follower", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const follower = () => g.get("world-map").querySelector(".world-partner");
+  const assertFollowerProjected = () => {
+    const position = g.run("fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y)");
+    assert.equal(follower().style.left, `${position.left}%`);
+    assert.equal(follower().style.top, `${position.top}%`);
+  };
+  g.run(`progress.campaign.unlockedCreatureIds.push("dunewing");
+    state.team.push(creatures.find((creature) => creature.id === "dunewing"));
+    renderSelection()`);
+  g.get("roster-list").children[g.run('creatures.findIndex((creature) => creature.id === "rime-drake")')].dispatch("click");
+  assert.equal(follower().children[0].alt, "Dunlet");
+  assert.equal(g.saved().campaign.partyIds[0], "dunewing");
+
+  g.run("travelToFernlight(); renderWorld()");
+  assertFollowerProjected();
+  g.run("interactInWorld()");
+  assert.equal(g.run("progress.campaign.world.scene"), "house");
+  assertFollowerProjected();
+
+  g.run("state.team = []; renderSelection()");
+  assert.equal(follower(), null);
+});
 
 test("a successful orb catch is saved and advances a wild story encounter", () => {
   const g = adventureAt("route-1-wild", 0);
@@ -509,32 +641,86 @@ test("region exits, encounters, and town facilities are reachable on foot", () =
   assert.equal(reachable, true);
 });
 
-test("region art carries Asterwild's elemental and Heartroot story motifs", () => {
+test("isometric overworld dioramas render each biome and keep story landmarks on projected tiles", () => {
   const g = game();
-  const woodland = g.run('fernlightWorld.regionSvg({id:"route-1-wild", kind:"wild", art:"forest"})');
-  const storm = g.run('fernlightWorld.regionSvg({id:"storm-crossing", kind:"story", art:"storm"})');
-  const sanctuary = g.run('fernlightWorld.regionSvg({id:"gloam-finale", kind:"villain", art:"bellvine"})');
-  for (const area of ["forest", "water", "frost", "cliffs", "bellvine", "storm", "mire", "caldera"]) {
-    const artwork = g.run(`fernlightWorld.regionSvg({id:"test-area", kind:"wild", art:"${area}"})`);
-    assert.ok(fs.existsSync(path.join(root, "art", "areas", `${area}.png`)));
-    assert.ok(artwork.includes(`<image href="art/areas/${area}.png"`));
+  for (const art of ["forest", "water", "frost", "cliffs", "bellvine", "storm", "mire", "caldera"]) {
+    const result = g.run(`(() => {
+      const canvas = document.createElement("canvas");
+      fernlightWorld.drawOverworld(canvas, "region", {id:"test-area", kind:"wild", art:"${art}", name:"${art}"});
+      return {width:canvas.width, height:canvas.height, fillCount:canvas.getContext("2d").fillCount};
+    })()`);
+    assert.equal(result.width, 1000);
+    assert.equal(result.height, 600);
+    assert.ok(result.fillCount > 80);
   }
 
-  assert.match(woodland, /ASTERWILD/);
-  assert.match(woodland, /FERNLIGHT WOODLAND/);
-  assert.match(storm, /THUNDERBLOOM RIDGE/);
-  assert.match(storm, /stroke="#b89ad6"/);
-  assert.match(sanctuary, /HEARTROOT/);
-  assert.match(sanctuary, /GLOAM ACCORD/);
+  const sanctuary = g.run(`(() => {
+    const canvas = document.createElement("canvas");
+    fernlightWorld.drawOverworld(canvas, "region", {
+      id:"gloam-finale", kind:"villain", art:"bellvine", name:"Heartroot Sanctuary"
+    });
+    return canvas.getContext("2d").labels;
+  })()`);
+  assert.ok(Array.from(sanctuary).some((label) => label.includes("ASTERWILD")));
+  assert.ok(Array.from(sanctuary).includes("HEARTROOT"));
+  assert.ok(Array.from(sanctuary).includes("GLOAM ACCORD"));
+  const position = g.run("fernlightWorld.avatarPosition(5, 3)");
+  assert.equal(position.left, 45);
+  assert.ok(Math.abs(position.top - 41.1666666667) < 0.001);
+
+  const presentation = g.run(`(() => {
+    const canvas = document.createElement("canvas");
+    fernlightWorld.drawOverworld(canvas, "region", {
+      id:"route-1-wild", kind:"wild", art:"forest", name:"Fernlight Woodland"
+    });
+    const context = canvas.getContext("2d");
+    return {labels:context.labels, frameColors:context.polygons.map((polygon) => polygon.color)};
+  })()`);
+  assert.ok(Array.from(presentation.labels).includes("ASTERWILD"));
+  assert.ok(Array.from(presentation.labels).includes("FERNLIGHT WOODLAND"));
+  assert.ok(Array.from(presentation.frameColors).includes("#1c302a"));
+  assert.ok(Array.from(presentation.frameColors).includes("#304537"));
+});
+
+test("elemental routes share a panorama while their local surfaces remain distinct", () => {
+  const g = game();
+  const render = (art, scene = "region") => JSON.parse(g.run(`(() => {
+    const canvas = document.createElement("canvas");
+    fernlightWorld.drawOverworld(canvas, ${JSON.stringify(scene)},
+      {id:"test-area", kind:"wild", art:${JSON.stringify(art)}, name:"Test"});
+    return JSON.stringify(canvas.getContext("2d").polygons);
+  })()`));
+  const arts = ["forest", "water", "frost", "cliffs", "bellvine", "storm", "mire", "caldera"];
+  const scenes = Object.fromEntries(arts.map((art) => [art, render(art)]));
+  const contains = (polygons, color) => polygons.some((polygon) => polygon.color === color);
+
+  // The golden dune and the storm bank are visible beyond every local board.
+  for (const art of arts) {
+    assert.ok(contains(scenes[art], "#f0c77b"), `${art} has distant dunes`);
+    assert.ok(contains(scenes[art], "#aab9bd"), `${art} has a distant cloud bank`);
+  }
+  assert.ok(contains(scenes.caldera, "#ffd16c"), "lava glows through volcanic ground");
+  assert.ok(contains(scenes.frost, "#e7f2eb"), "snow caps the local evergreens");
+  assert.ok(contains(scenes.cliffs, "#f3d48b"), "golden sand facets cross the cliffs");
+  assert.ok(contains(scenes.water, "#b9f1e8"), "coastal surf reaches beyond the board");
+  assert.ok(contains(scenes.storm, "#ffe59b"), "lightning breaks through the storm");
+  assert.ok(contains(scenes.mire, "#c5b5c680"), "mist hangs over the marsh");
+  assert.ok(scenes.bellvine.filter((polygon) => polygon.color === "#f39ab0").length > 5,
+    "flowers spread across the meadow rather than forming one isolated prop");
+  assert.deepEqual(render("caldera"), scenes.caldera, "scenery is stable between redraws");
+  assert.equal(contains(render("caldera", "house"), "#ffd16c"), false, "interiors stay indoors");
 });
 
 test("world bounds, reachable destinations and legacy saves are valid", () => {
   const g = game();
   assert.equal(g.run('fernlightWorld.nextPosition("house", 4, 3, "left").x'), 3);
   assert.equal(g.run('fernlightWorld.nextPosition("house", 2, 3, "up")'), null);
-  assert.equal(g.run('fernlightWorld.actionAt("town", 5, 2)'), "laboratory");
+  assert.equal(g.run('fernlightWorld.actionAt("town", 5, 2)'), "enter-lab");
   assert.equal(g.run('fernlightWorld.actionAt("town", 7, 2)'), "nursery");
   assert.equal(g.run('fernlightWorld.actionAt("town", 9, 3)'), "route");
+  assert.equal(g.run('fernlightWorld.actionAt("lab", 5, 2)'), "professor");
+  assert.equal(g.run('fernlightWorld.actionAt("neighbor-house", 4, 5)'), "leave-neighbor-house");
+  assert.equal(g.run('fernlightWorld.normalizeWorld({scene:"lab", x:5, y:2, returnPosition:{x:5, y:2}}, true).returnPosition.x'), 5);
   assert.equal(g.run('fernlightWorld.normalizeWorld(null, true).avatar.style'), "boy");
   assert.equal(g.run('fernlightWorld.normalizeAvatar({style:"girl", age:121, skin:"tan", hair:"brown"})'), null);
 });
