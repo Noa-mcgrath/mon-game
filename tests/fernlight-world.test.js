@@ -1531,6 +1531,31 @@ test("live events require a starter and recheck the server window at claim time"
   assert.equal(offline.get("claim-live-event").disabled, true);
 });
 
+test("GitHub Pages checks and claims live gifts through the local server", async () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`location.origin = "https://noa-mcgrath.github.io";
+    globalThis.requests = [];
+    fetch = async (url, options) => {
+      requests.push({url, method: options.method});
+      return {ok: true, headers: {get: () => "application/json"}, json: async () => ({
+        id: "winter-mythicals-2026", title: "Winter Mythical Gift",
+        startsAt: "2026-12-21T00:00:00-05:00", endsAt: "2027-01-01T00:00:00-05:00",
+        status: "active", rewards: [{id:"luminieve",level:50}, {id:"twinkindle",level:50}]
+      })};
+    }`);
+  await g.run("openLiveEvent()");
+  await g.run("claimLiveEvent()");
+  assert.deepEqual(JSON.parse(JSON.stringify(g.run("requests"))), [
+    { url: "http://127.0.0.1:8080/api/live-event", method: "GET" },
+    { url: "http://127.0.0.1:8080/api/live-event/claim", method: "POST" }
+  ]);
+  assert.deepEqual(g.saved().campaign.partyIds, ["rime-drake", "luminieve", "twinkindle"]);
+  const offline = adventureAt("route-1-wild", 0);
+  offline.run('location.origin = "https://noa-mcgrath.github.io"; fetch = async () => { throw new TypeError("Failed to fetch"); }');
+  await offline.run("openLiveEvent()");
+  assert.match(offline.get("live-event-message").textContent, /Run npm start on this computer/);
+});
+
 function walkIntoWildGrass(g) {
   g.run(`{
     const patch = currentRegionPlace().grassPatches[0];

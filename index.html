@@ -3034,13 +3034,21 @@
 
     async function requestLiveEvent(claiming = false) {
       if (location.protocol === "file:") throw new Error("Live events require the game server. Run npm start and open its web address.");
-      const response = await fetch(claiming ? "/api/live-event/claim" : "/api/live-event", {
-        method: claiming ? "POST" : "GET",
-        ...(claiming ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}),
-        cache: "no-store", signal: AbortSignal.timeout(10000)
-      });
+      const onGitHubPages = location.origin === "https://noa-mcgrath.github.io";
+      const base = onGitHubPages ? "http://127.0.0.1:8080" : "";
+      let response;
+      try {
+        response = await fetch(`${base}${claiming ? "/api/live-event/claim" : "/api/live-event"}`, {
+          method: claiming ? "POST" : "GET",
+          ...(claiming ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}),
+          cache: "no-store", signal: AbortSignal.timeout(10000)
+        });
+      } catch (error) {
+        if (!onGitHubPages) throw error;
+        throw new Error("Cannot connect to the local event server. Run npm start on this computer, then allow local network access if your browser asks.", { cause: error });
+      }
       if (!(response.headers.get("content-type") || "").includes("application/json")) {
-        throw new Error("This server does not support live events. Restart the updated game server with npm start.");
+        throw new Error("This server does not support live events. Restart the updated game server with npm start on port 8080.");
       }
       const event = await response.json();
       if (!response.ok) throw new Error(event.error || "The live event server rejected this request.");
