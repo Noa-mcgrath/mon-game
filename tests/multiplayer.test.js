@@ -1,0 +1,234 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { server } = require("../multiplayer-server.js");
+
+test("private rooms share presence without sharing saves", async () => {
+  const instance = server();
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${instance.address().port}`;
+  const state = {
+    scene: "town", place: null, x: 2, y: 3, visible: true,
+    avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" }
+  };
+  async function post(action, body) {
+    const response = await fetch(`${base}/api/room/${action}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+
+    return { status: response.status, body: await response.json() };
+  }
+  try {
+    const host = (await post("create", { state })).body;
+    assert.match(host.code, /^[A-F0-9]{12}$/);
+    assert.equal((await post("join", { code: "BAD", state })).status, 404);
+    const guest = (await post("join", { code: host.code, state: { ...state, x: 4 } })).body;
+    assert.equal((await post("join", { code: host.code, state })).status, 409);
+    const result = await post("update", { ...host, state });
+    assert.equal(result.body.friend.x, 4);
+    assert.equal(result.body.friend.scene, "town");
+    assert.equal((await post("update", { ...host, token: guest.token + "x", state })).status, 404);
+    assert.equal((await post("update", { ...guest, state: { ...state, x: 99 } })).status, 400);
+    assert.equal((await post("leave", guest)).status, 200);
+    assert.equal((await post("update", { ...host, state })).body.friend, null);
+    assert.equal((await post("leave", host)).status, 200);
+    assert.equal((await post("join", { code: host.code, state })).status, 404);
+    assert.equal((await fetch(`${base}/`)).status, 200);
+    assert.equal((await fetch(`${base}/.git/config`)).status, 404);
+  } finally {
+    await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("two clients share presence and require both victories to advance", async () => {
+  const instance = server();
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${instance.address().port}`;
+  const source = fs.readFileSync(path.join(__dirname, "..", "multiplayer.js"), "utf8");
+  function client() {
+    const elements = new Map();
+    function element(id) {
+      if (!elements.has(id)) elements.set(id, {
+        value: "", hidden: false, open: false, textContent: "", style: {}, listeners: {},
+        addEventListener(type, handler) { this.listeners[type] = handler; },
+        showModal() { this.open = true; },
+        close() { this.open = false; },
+        setAttribute() {},
+        querySelector() { return this.friend || null; },
+        append(child) { this.friend = child; child.remove = () => { this.friend = null; }; }
+      });
+      return elements.get(id);
+    }
+    let tick;
+    const world = { scene: "town", place: null, x: 2, y: 3,
+      avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" } };
+    const progress = { campaign: { world, nextEventIndex: 0, starterCreatureId: "rime-drake", sharedJourney: null } };
+    const context = {
+      document: { getElementById: element, createElement: () => ({ style: {}, setAttribute() {} }) },
+      $: element, progress, state: { active: false }, campaignEvents: [{}, {}],
+      fernlightWorld: { avatarSvg: () => "<svg></svg>" },
+      renderSelection() {}, saveProgress: () => true,
+      settleSharedJourney(end = false) {
+        const journey = progress.campaign.sharedJourney;
+        if (journey.wonEvent !== null) progress.campaign.nextEventIndex++;
+        if (end) progress.campaign.sharedJourney = null;
+        else journey.wonEvent = null;
+        return true;
+      },
+      location: { protocol: "http:" }, window: { confirm: () => true }, console, AbortSignal,
+      fetch: (url, options) => fetch(base + url, options),
+      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      setInterval: (callback) => { tick = callback; }
+    };
+    vm.runInNewContext(source, context);
+    return { element, world, progress, tick: () => tick() };
+  }
+  try {
+    const host = client(), guest = client();
+    await host.element("online-create").listeners.click();
+    guest.element("online-code").value = host.element("online-code").value;
+    await guest.element("online-join").listeners.click();
+    await host.tick();
+    await guest.tick();
+    assert.ok(host.element("world-map").friend);
+    assert.ok(guest.element("world-map").friend);
+    guest.world.x = 5;
+    await guest.tick();
+    await host.tick();
+    assert.equal(host.element("world-map").friend.style.left, "50%");
+
+    await host.element("online-sync").listeners.click();
+    assert.equal(host.element("online-consent").open, true);
+    await host.element("online-consent-accept").listeners.click();
+    await guest.tick();
+    assert.equal(guest.element("online-consent").open, true);
+    assert.equal(host.progress.campaign.sharedJourney.phase, "inviting");
+    await guest.element("online-consent-accept").listeners.click();
+    await host.tick();
+    assert.equal(host.progress.campaign.sharedJourney.phase, "active");
+    assert.equal(guest.progress.campaign.sharedJourney.phase, "active");
+
+    host.progress.campaign.sharedJourney.wonEvent = 0;
+    await host.tick();
+    await guest.tick();
+    assert.equal(host.progress.campaign.nextEventIndex, 0);
+    assert.equal(guest.progress.campaign.nextEventIndex, 0);
+    assert.match(guest.element("online-message").textContent, /friend won/i);
+    guest.progress.campaign.sharedJourney.wonEvent = 0;
+    await guest.tick();
+    await host.tick();
+    assert.equal(host.progress.campaign.nextEventIndex, 1);
+    assert.equal(guest.progress.campaign.nextEventIndex, 1);
+    assert.equal(host.progress.campaign.sharedJourney.wonEvent, null);
+    await guest.element("online-leave").listeners.click();
+    await host.tick();
+    assert.equal(host.element("world-map").friend, null);
+    assert.match(host.element("online-message").textContent, /ended/i);
+  } finally {
+    await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("shared journeys require matching progress and explicit consent; victory reports are idempotent", async () => {
+  const instance = server();
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${instance.address().port}`;
+  const state = { scene: "town", place: null, x: 2, y: 3, visible: true,
+    avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" } };
+  const adventure = (milestone, pending = null) => ({ milestone, pending, ready: true, battling: false });
+  async function post(action, body) {
+    const response = await fetch(`${base}/api/room/${action}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  try {
+    const host = (await post("create", { state, adventure: adventure(0) })).body;
+    const guest = (await post("join", { code: host.code, state, adventure: adventure(1) })).body;
+    const call = (player, journeyId, milestone, pending = null) =>
+      ({ ...player, state, adventure: adventure(milestone, pending), journeyId });
+    const id = "journey-first-123";
+    assert.equal((await post("sync/invite", call(host, id, 0))).status, 409);
+    await post("update", call(guest, id, 0));
+    assert.equal((await post("sync/invite", call(host, id, 0))).status, 200);
+    assert.equal((await post("sync/accept", call(host, id, 0))).status, 409);
+    assert.equal((await post("sync/decline", call(guest, id, 0))).status, 200);
+    assert.equal((await post("update", call(host, id, 0))).body.outcome, "declined");
+    assert.equal((await post("sync/invite", call(host, id, 0))).status, 409);
+
+    const staleId = "journey-stale-123";
+    assert.equal((await post("sync/invite", call(host, staleId, 0))).status, 200);
+    await post("update", call(guest, staleId, 1));
+    assert.equal((await post("update", call(host, staleId, 0))).body.outcome, "expired");
+    await post("update", call(guest, staleId, 0));
+
+    const nextId = "journey-second-456";
+    assert.equal((await post("sync/invite", call(host, nextId, 0))).status, 200);
+    assert.equal((await post("sync/accept", call(guest, nextId, 0))).status, 200);
+    assert.equal((await post("update", call(host, nextId, 0, 0))).body.shared.milestone, 0);
+    assert.equal((await post("update", call(host, nextId, 0, 0))).body.shared.milestone, 0);
+    assert.equal((await post("update", call(guest, "wrong-id", 0, 0))).body.shared.milestone, 0);
+    assert.equal((await post("update", call(guest, nextId, 0, 0))).body.shared.milestone, 1);
+    assert.equal((await post("update", call(guest, nextId, 0, 0))).body.shared.milestone, 1);
+    await post("leave", host);
+    assert.equal((await post("update", call(guest, nextId, 1))).body.outcome, "ended");
+  } finally {
+    await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+test("synced friends can battle as rivals without advancing their shared story", async () => {
+  const instance = server();
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${instance.address().port}`;
+  const state = { scene: "town", place: null, x: 2, y: 3, visible: true,
+    avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" } };
+  const mon = (id, name, hp, atk, power) => ({
+    id, name, level: 8, hp, maxHp: hp, types: ["Normal"], atk, def: 30, spa: atk, spd: 30,
+    moves: [{ name: "Tackle", type: "Normal", category: "Physical", power }]
+  });
+  const hostAdventure = { milestone: 0, pending: null, ready: true, battling: false,
+    party: [mon("frostlet", "Frostlet", 100, 100, 100)] };
+  const guestAdventure = { milestone: 0, pending: null, ready: true, battling: false,
+    party: [mon("sporkin", "Sporkin", 50, 1, 1)] };
+  async function post(action, body) {
+    const response = await fetch(`${base}/api/room/${action}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  try {
+    const host = (await post("create", { state, adventure: hostAdventure })).body;
+    const guest = (await post("join", { code: host.code, state, adventure: guestAdventure })).body;
+    const hostPayload = { ...host, state, adventure: hostAdventure };
+    const guestPayload = { ...guest, state, adventure: guestAdventure };
+    await post("update", hostPayload);
+    await post("update", guestPayload);
+
+    const journeyId = "rival-journey-123";
+    assert.equal((await post("sync/invite", { ...hostPayload, journeyId })).status, 200);
+    assert.equal((await post("sync/accept", { ...guestPayload, journeyId })).status, 200);
+    const challenge = await post("rival/challenge", { ...hostPayload, journeyId });
+    assert.equal(challenge.status, 200);
+    assert.equal(challenge.body.rival.phase, "inviting");
+    const rivalId = challenge.body.rival.id;
+    const accepted = await post("rival/accept", { ...guestPayload, journeyId, rivalId });
+    assert.equal(accepted.body.rival.phase, "active");
+
+    const hostMove = await post("rival/move", { ...hostPayload, journeyId, rivalId, moveIndex: 0 });
+    assert.equal(hostMove.body.rival.yourSubmitted, true);
+    assert.equal(hostMove.body.rival.phase, "active");
+    const guestMove = await post("rival/move", { ...guestPayload, journeyId, rivalId, moveIndex: 0 });
+    assert.equal(guestMove.body.rival.phase, "complete");
+    assert.equal(guestMove.body.rival.winner, "friend");
+
+    const unchangedStory = await post("update", hostPayload);
+    assert.equal(unchangedStory.body.shared.milestone, 0);
+    assert.equal(unchangedStory.body.rival.phase, "complete");
+    assert.equal((await post("rival/end", { ...hostPayload, journeyId, rivalId })).body.rival, null);
+  } finally {
+    await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
+  }
+});

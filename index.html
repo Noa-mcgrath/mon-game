@@ -110,7 +110,7 @@
     .move-button strong { display: block; font-size: 13px; }
     .move-button small { color: var(--muted); font-size: 10px; }
     .move-power { color: var(--lime); font-size: 11px; font-weight: 700; }
-    .battle-footer { display: flex; justify-content: space-between; gap: 12px; padding: 0 20px 17px; }
+    .battle-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 0 20px 17px; }
     .text-button { padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 12px; }
     .text-button:hover { color: var(--text); }
 
@@ -157,6 +157,26 @@
     .online-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 11px; background: #202724; }
     .online-card strong { display: block; font-size: 12px; }
     .online-card small { color: var(--muted); font-size: 10px; }
+    .online-room { margin: 0 0 18px; padding: 18px; }
+    .online-room h2 { margin: 0 0 8px; font-size: 16px; }
+    .online-room p { color: var(--muted); font-size: 12px; }
+    .online-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .online-actions input { max-width: 160px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: #202724; color: white; text-transform: uppercase; }
+    .rival-battle[hidden] { display: none; }
+    .rival-battle { margin-top: 16px; padding: 14px; border: 1px solid #536449; border-radius: 12px; background: #1d2721; }
+    .rival-battle h3 { margin: 0 0 6px; font-size: 14px; }
+    .rival-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+    .rival-team { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: #171d1a; }
+    .rival-team h4 { margin: 0 0 7px; color: var(--lime); font-size: 11px; }
+    .rival-team p { margin: 4px 0; overflow-wrap: anywhere; font-size: 10px; }
+    .rival-mon-active { color: var(--text); font-weight: 750; }
+    .rival-moves { display: flex; flex-wrap: wrap; gap: 7px; }
+    .rival-moves button { min-height: 36px; }
+    .online-dialog { max-width: 440px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #202724; color: #f0f3ef; }
+    .online-dialog::backdrop { background: #000a; }
+    .online-dialog p { line-height: 1.5; color: var(--muted); }
+    .friend-avatar { z-index: 2; }
+    .friend-avatar::after { position: absolute; top: -1em; color: white; font-size: 11px; font-weight: bold; text-shadow: 0 1px 3px black; content: "Friend"; }
     .coming-soon { padding: 4px 7px; border: 1px solid #516141; border-radius: 99px; color: var(--lime); font-size: 9px; font-weight: 700; letter-spacing: .05em; }
     .profile-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .profile-stat { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #1e2421; }
@@ -252,13 +272,18 @@
     .world-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
     .world-heading h2 { margin: 0; font-size: 17px; }
     .world-heading p, .world-help { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
-    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #799073; border-radius: 15px; background: #527d52; outline-offset: 3px; touch-action: manipulation; }
+    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #9caa88; border-radius: 15px; background: #263b3b; box-shadow: 0 22px 40px #0008, inset 0 1px 0 #ffffff55; outline-offset: 3px; touch-action: manipulation; transform: perspective(1250px) rotateX(7deg); transform-origin: 50% 50%; }
     .world-map > svg { display: block; width: 100%; height: 100%; }
-    .world-avatar { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 3px 2px #0006); pointer-events: none; }
-    .world-avatar svg { width: 72%; height: 90%; }
+    .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
+    .world-avatar svg { width: 72%; height: 90%; filter: drop-shadow(0 2px 2px #07110d99); }
     .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
     .world-controls button { min-width: 46px; }
     .world-message { min-height: 3em; margin: 10px 0 0; color: #e4eedc; font-size: 13px; }
+    .monstore[hidden] { display: none; }
+    .monstore { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #202b23; }
+    .monstore h3, .monstore p { margin: 0; }
+    .monstore h3 { font-size: 14px; color: var(--lime); }
+    .monstore p { flex: 1 1 240px; color: var(--text); font-size: 12px; }
     .character-setup { max-width: 680px; margin: auto; }
     .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
     .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: #344c36; }
@@ -339,7 +364,7 @@
           <div class="brand-sub">Creature Arena</div>
         </div>
       </div>
-      <div class="online-status">Creature RPG · Local play</div>
+      <div class="online-status" id="connection-status">Creature RPG · Local play</div>
     </header>
 
     <main>
@@ -381,8 +406,8 @@
         </div>
         <div class="onboarding-screen character-setup" id="character-setup" hidden>
           <div class="eyebrow">A new day in Fernlight Town</div>
-          <h2>Make your character</h2>
-          <p>Choose your appearance before waking up at home.</p>
+          <h2 id="character-title">Make your character</h2>
+          <p id="character-description">Choose your appearance before waking up at home.</p>
           <form id="character-form" class="character-layout">
             <div class="character-preview" id="character-preview" role="img" aria-label="Character preview"></div>
             <div class="character-fields">
@@ -398,7 +423,7 @@
               <label>Hair color
                 <select id="character-hair"><option value="brown">Brown</option><option value="black">Black</option><option value="blond">Blond</option><option value="auburn">Auburn</option><option value="silver">Silver</option></select>
               </label>
-              <button class="onboarding-primary" type="submit">WAKE UP IN FERNLIGHT</button>
+              <button class="onboarding-primary" id="character-submit" type="submit">WAKE UP IN FERNLIGHT</button>
             </div>
           </form>
         </div>
@@ -410,7 +435,7 @@
           <button class="text-button" id="edit-character" type="button">Change character</button>
         </div>
         <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Use arrow keys or WASD to move, Enter or Space to interact."></div>
-        <p class="world-help">Move with arrow keys or WASD. Press Enter or Space to interact, or use the controls below.</p>
+        <p class="world-help">Focus the map to move with arrow keys or WASD and interact with Enter or Space, or use the controls below.</p>
         <div class="world-controls" aria-label="Map controls">
           <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
           <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
@@ -419,7 +444,45 @@
           <button class="onboarding-primary" id="world-interact" type="button">INTERACT</button>
         </div>
         <p class="world-message" id="world-message" role="status"></p>
+        <div class="monstore" id="monstore" aria-label="Monstore" hidden>
+          <h3>Monstore</h3>
+          <p id="monstore-stock" role="status"></p>
+          <button class="onboarding-primary" id="buy-orb" type="button">BUY MON ORB · 100 COINS</button>
+          <button class="onboarding-secondary" id="close-monstore" type="button">LEAVE STORE</button>
+        </div>
       </section>
+      <section class="panel online-room" aria-labelledby="online-heading">
+        <h2 id="online-heading">Adventure with a friend</h2>
+        <p>Share a private room to see each other. Sync your stories to become friendly rivals: challenge each other in optional party battles, then work together to stop the Gloam Accord and Director Veyra.</p>
+        <div class="online-actions">
+          <button class="onboarding-primary" id="online-create" type="button">CREATE ROOM</button>
+          <label for="online-code">Room code</label>
+          <input id="online-code" autocomplete="off" maxlength="12" placeholder="Enter code">
+          <button class="onboarding-secondary" id="online-join" type="button">JOIN ROOM</button>
+          <button class="onboarding-secondary" id="online-sync" type="button" hidden>SYNC JOURNEY</button>
+          <button class="onboarding-secondary" id="online-end-sync" type="button" hidden>END SHARED JOURNEY</button>
+          <button class="onboarding-secondary" id="online-rival-challenge" type="button" hidden>CHALLENGE RIVAL</button>
+          <button class="onboarding-primary" id="online-rival-accept" type="button" hidden>ACCEPT RIVAL BATTLE</button>
+          <button class="onboarding-secondary" id="online-rival-decline" type="button" hidden>DECLINE</button>
+          <button class="onboarding-secondary" id="online-rival-end" type="button" hidden>END RIVAL BATTLE</button>
+          <button class="onboarding-secondary" id="online-leave" type="button" hidden>LEAVE ROOM</button>
+        </div>
+        <p id="online-message" role="status">Create your character, then start the game through the multiplayer server to play online.</p>
+        <section class="rival-battle" id="online-rival-battle" aria-labelledby="online-rival-title" hidden>
+          <h3 id="online-rival-title">Friendly Rival Battle</h3>
+          <p id="online-rival-message" role="status"></p>
+          <div class="rival-teams" id="online-rival-teams"></div>
+          <div class="rival-moves" id="online-rival-moves"></div>
+        </section>
+      </section>
+      <dialog class="online-dialog" id="online-consent" aria-labelledby="online-consent-title" aria-describedby="online-consent-description">
+        <h2 id="online-consent-title">Start a shared journey?</h2>
+        <p id="online-consent-description">Both players must be at the same story milestone. You will each keep your own team and must each win the current challenge before the story advances. You’ll also become friendly rivals with optional battles; the Gloam Accord remains your common threat.</p>
+        <div class="online-actions">
+          <button class="onboarding-primary" id="online-consent-accept" type="button">I AGREE</button>
+          <button class="onboarding-secondary" id="online-consent-decline" type="button">NOT NOW</button>
+        </div>
+      </dialog>
       <div class="screen-fade" id="screen-fade" aria-hidden="true" hidden></div>
       <div id="game-content" hidden>
       <section class="intro">
@@ -460,7 +523,7 @@
         <div class="main-column">
           <section class="panel" aria-labelledby="battle-heading">
             <div class="panel-heading">
-              <h2 id="battle-heading">ARENA BATTLE</h2>
+              <h2 id="battle-heading" tabindex="-1">ARENA BATTLE</h2>
               <span class="match-label" id="match-label">No active match</span>
             </div>
             <p class="battle-terrain" id="battle-terrain"></p>
@@ -502,7 +565,9 @@
             <div class="battle-footer">
               <button class="text-button" id="forfeit-button" disabled>Forfeit match</button>
               <button class="text-button" id="use-tonic" disabled>Use Tonic (0)</button>
+              <button class="text-button" id="use-orb" type="button" disabled>Use Mon Orb (0)</button>
               <button class="text-button" id="reset-button">Reset battle</button>
+              <button class="text-button" id="return-to-map" type="button" hidden>Return to map</button>
             </div>
           </section>
 
@@ -512,7 +577,7 @@
               <span class="small-label">Your notes · 17 evolution lines</span>
             </div>
             <div class="roster-list" id="roster-list"></div>
-            <p class="roster-tip">Choose one starter to begin your adventure; certain route victories recruit more Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.</p>
+            <p class="roster-tip">Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.</p>
           </section>
         </div>
 
@@ -541,13 +606,6 @@
             <ul class="activity" id="battle-log" aria-live="polite">
               <li class="muted">Your battle updates will show up here.</li>
             </ul>
-          </section>
-          <section class="side-section">
-            <h2>Online play</h2>
-            <div class="online-card">
-              <div><strong>Player vs. player</strong><small>Matchmaking and private rooms</small></div>
-              <span class="coming-soon">NEXT</span>
-            </div>
           </section>
         </aside>
       </div>
@@ -743,7 +801,7 @@
         id: `route-${chapterNumber}-wild`, type: "wild", title: chapter.route, location: chapter.route,
         level: chapter.wildLevel, rewardCreatureId: chapter.wildReward, terrain: chapter.terrain, newWildPool: newWildHabitats[index],
         description: chapterNumber === 1
-          ? "Your first route is full of curious wild creatures. Win the encounter and the Mon can join your collection."
+          ? "Your first route is full of curious wild creatures. Catch them with Mon Orbs or win the encounter to continue."
           : "Explore the route, battle a wild Mon, and keep an eye out for signs of the region-wide disturbance."
       });
       campaignEvents.push({
@@ -801,6 +859,12 @@
         gym: chapter.gym, gymIndex: campaignEvents.findIndex((event) => event.id === `gym-${index + 1}`)
       }))
     ];
+    const regionPlaces = campaignEvents.map((event, eventIndex) => {
+      const town = towns.find((entry) => entry.gymIndex === eventIndex);
+      return town
+        ? { id: town.id, name: town.name, kind: "town", art: town.art, eventIndex }
+        : { id: event.id, name: event.location, kind: event.type, art: event.terrain?.art || "cliffs", eventIndex };
+    });
 
     const typeChart = {
       Normal: { Rock: 0.5, Steel: 0.5, Ghost: 0 },
@@ -826,6 +890,9 @@
     const SAVE_KEY = "wildbound-rpg-save-v1";
     const MAX_LEVEL = 80;
     const MAX_PARTY = 6;
+    const ORB_PRICE = 100;
+    const STARTING_COINS = 300;
+    const STARTING_ORBS = 3;
     const state = { team: [], playerIndex: 0, enemy: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
     const $ = (id) => document.getElementById(id);
     const teamList = $("team-list");
@@ -870,9 +937,35 @@
       const partyIds = Array.isArray(saved.partyIds)
         ? [...new Set(saved.partyIds.filter((id) => unlockedIds.includes(id)))].slice(0, MAX_PARTY)
         : starterCreatureId ? [starterCreatureId] : [];
-      const townId = saved.townId === null ? null : towns.some((town) =>
+      let townId = saved.townId === null ? null : towns.some((town) =>
         town.id === saved.townId && (town.gymIndex === null || town.gymIndex <= nextEventIndex))
         ? saved.townId : nextEventIndex === 0 ? "fernlight" : null;
+      const world = saved.world || starterCreatureId || (started && saved.introComplete)
+        ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
+        : null;
+      if (world && starterCreatureId && world.journeyStarted && world.scene !== "house") {
+        const savedPlace = regionPlaces.find((place) => place.id === world.place && place.eventIndex <= nextEventIndex);
+        const migratedPlace = regionPlaces.find((place) => place.id === townId) ||
+          regionPlaces[Math.min(nextEventIndex, regionPlaces.length - 1)];
+        if (world.scene === "region" && savedPlace) {
+          world.place = savedPlace.id;
+          townId = savedPlace.kind === "town" ? savedPlace.id : null;
+        } else if (townId !== "fernlight") {
+          world.scene = "region";
+          world.place = migratedPlace.id;
+          world.x = 2;
+          world.y = 3;
+        } else {
+          world.scene = "town";
+          world.place = null;
+        }
+      }
+      if (world && (world.scene === "town" ||
+          (world.scene === "region" && regionPlaces.some((place) => place.id === world.place && place.kind === "town"))) &&
+          fernlightWorld.isBlocked(world.scene, world.x, world.y, true)) {
+        world.x = 2;
+        world.y = 3;
+      }
       return {
         nextEventIndex,
         badges: Number.isInteger(saved.badges) ? Math.max(0, Math.min(8, saved.badges)) : 0,
@@ -881,15 +974,13 @@
         introComplete: started && (saved.introComplete === true || legacyAdventure),
         starterCreatureId,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
-        world: saved.world || starterCreatureId || (started && saved.introComplete)
-          ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
-          : null,
+        world, sharedJourney: saved.sharedJourney ?? null,
         complete: saved.complete === true
       };
     }
 
     function emptyProgress() {
-      return { creatures: {}, wins: 0, trainerXp: 0, tonics: 0, campaign: emptyCampaign() };
+      return { creatures: {}, wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, campaign: emptyCampaign() };
     }
 
     function loadProgress() {
@@ -901,6 +992,8 @@
           wins: Number.isSafeInteger(saved.wins) && saved.wins >= 0 ? saved.wins : 0,
           trainerXp: Number.isSafeInteger(saved.trainerXp) && saved.trainerXp >= 0 ? saved.trainerXp : 0,
           tonics: Number.isSafeInteger(saved.tonics) && saved.tonics >= 0 ? saved.tonics : 0,
+          coins: Number.isSafeInteger(saved.coins) && saved.coins >= 0 ? saved.coins : STARTING_COINS,
+          orbs: Number.isSafeInteger(saved.orbs) && saved.orbs >= 0 ? saved.orbs : STARTING_ORBS,
           campaign: normalizeCampaign(saved.campaign)
         };
       } catch (error) {
@@ -910,7 +1003,8 @@
     }
 
     let progress = loadProgress();
-    state.selectedEventIndex = progress.campaign.nextEventIndex;
+    state.selectedEventIndex = regionPlaces.find((place) => place.id === progress.campaign.world?.place)?.eventIndex
+      ?? progress.campaign.nextEventIndex;
     state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
 
     function creatureProgress(creature) {
@@ -990,9 +1084,11 @@
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
         $("save-state").textContent = "Progress saved on this device";
+        return true;
       } catch (error) {
         console.error("Could not save the RPG progress.", error);
         $("save-state").textContent = "Save failed — browser storage is unavailable";
+        return false;
       }
     }
 
@@ -1129,18 +1225,26 @@
       const phase = campaign.world?.phase;
       const showSetup = adventure && campaign.introComplete && phase === "setup";
       const showStarter = adventure && needsStarter && campaign.introComplete && phase === "starter";
-      const showMap = adventure && !state.active && campaign.introComplete && phase === "explore" &&
-        (needsStarter || campaign.townId === "fernlight");
+      const showMap = adventure && !state.active && campaign.introComplete && phase === "explore";
       const showIntro = adventure && needsStarter && !campaign.introComplete;
       $("adventure-onboarding").hidden = !(showIntro || showSetup || showStarter);
       $("game-content").hidden = adventure && (needsStarter || showSetup || (campaign.world && !campaign.world.journeyStarted));
       $("world-screen").hidden = !showMap;
-      if (showMap) renderWorld();
+      if (showMap) {
+        renderWorld();
+        if (!$("world-message").textContent) worldHint();
+      }
       $("onboarding-start").hidden = !showIntro || campaign.started;
       $("onboarding-professor").hidden = !showIntro || !campaign.started;
       $("onboarding-starters").hidden = !showStarter;
       $("character-setup").hidden = !showSetup;
-      if (showSetup) renderCharacterPreview();
+      if (showSetup) {
+        const editing = Boolean(campaign.world.avatar);
+        $("character-title").textContent = editing ? "Change your character" : "Make your character";
+        $("character-description").textContent = editing ? "Update your appearance before returning to the map." : "Choose your appearance before waking up at home.";
+        $("character-submit").textContent = editing ? "RETURN TO THE MAP" : "WAKE UP IN FERNLIGHT";
+        renderCharacterPreview();
+      }
       if (!adventure || (!showIntro && !showStarter)) return;
       if (!campaign.introComplete) {
         renderDialogue();
@@ -1201,33 +1305,100 @@
       $("character-preview").innerHTML = fernlightWorld.avatarSvg(candidate);
     }
 
+    function fadeScreen() {
+      const fade = $("screen-fade");
+      fade.hidden = true;
+      void fade.offsetWidth;
+      fade.hidden = false;
+      fade.addEventListener("animationend", () => { fade.hidden = true; }, { once: true });
+    }
+
+    function currentRegionPlace() {
+      return regionPlaces.find((place) => place.id === progress.campaign.world.place);
+    }
+
+    function travelToPlace(place, fromEast = false) {
+      $("monstore").hidden = true;
+      const campaign = progress.campaign;
+      const world = campaign.world;
+      world.scene = "region";
+      world.place = place.id;
+      world.x = fromEast ? 8 : 1;
+      world.y = 3;
+      campaign.townId = place.kind === "town" ? place.id : null;
+      state.selectedEventIndex = place.eventIndex;
+      $("world-message").textContent = `You arrived at ${place.name}.`;
+    }
+
+    function travelToFernlight(fromEast = false) {
+      $("monstore").hidden = true;
+      const campaign = progress.campaign;
+      campaign.world.scene = "town";
+      campaign.world.place = null;
+      campaign.world.x = fromEast ? 8 : 2;
+      campaign.world.y = fromEast ? 3 : 2;
+      campaign.townId = "fernlight";
+      $("world-message").textContent = "Welcome to Fernlight Town!";
+    }
+
     function renderWorld() {
       const world = progress.campaign.world;
       const house = world.scene === "house";
-      $("world-title").textContent = house ? "Your home · Fernlight Town" : "Fernlight Town";
+      const place = world.scene === "region" ? currentRegionPlace() : null;
+      $("world-title").textContent = house ? "Your home · Fernlight Town" : place ? place.name : "Fernlight Town";
       $("world-objective").textContent = house
-        ? "You wake up at home. Walk to the door to go outside."
+        ? "Walk to the door to go outside."
+        : place ? place.kind === "town"
+          ? place.eventIndex < progress.campaign.nextEventIndex
+            ? "Visit the nursery or continue along the path."
+            : "Visit the nursery or gym, then follow the path east."
+          : place.eventIndex < progress.campaign.nextEventIndex
+            ? "This challenge is complete. Follow the path, or revisit wild encounters."
+            : `${campaignEvents[place.eventIndex].title} · Walk to the marked spot and interact.`
         : progress.campaign.starterCreatureId
           ? "Explore town, visit the nursery, or head east to Route 1."
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
       const map = $("world-map");
-      map.innerHTML = fernlightWorld.scenes[world.scene];
+      map.innerHTML = place ? fernlightWorld.regionSvg(place) : fernlightWorld.scenes[world.scene];
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
       avatar.style.left = `${world.x * 10}%`;
       avatar.style.top = `${world.y * (100 / 6)}%`;
       avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
       map.append(avatar);
+      window.multiplayer?.draw();
+    }
+
+    function renderMonstore() {
+      $("monstore-stock").textContent = `You have ${progress.coins} coins and ${progress.orbs} Mon Orbs. Each orb costs ${ORB_PRICE} coins.`;
+      $("buy-orb").disabled = progress.coins < ORB_PRICE || progress.orbs >= Number.MAX_SAFE_INTEGER;
     }
 
     function worldHint() {
       const world = progress.campaign.world;
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
+      const place = world.scene === "region" ? currentRegionPlace() : null;
+      if (place) {
+        const event = campaignEvents[place.eventIndex];
+        const hints = {
+          west: "Press interact to travel west.",
+          east: "Press interact to travel east.",
+          "region-nursery": place.kind === "town" ? "The nursery restores your party. Press interact to visit." : null,
+          "region-gym": place.kind === "town" ? `${event.title}. Press interact to challenge the gym.` : null,
+          monstore: place.kind === "town" ? "Monstore: press interact to buy Mon Orbs." : null,
+          neighbor: place.kind === "town" ? "A neighbor's house. Press interact to look around." : null,
+          encounter: place.kind !== "town" ? `${event.title}. Press interact to investigate.` : null
+        };
+        $("world-message").textContent = hints[action] || "Follow the path, or walk to a landmark and press interact.";
+        return;
+      }
       const hints = {
         "leave-house": "The door leads outside. Press interact to leave home.",
         "enter-house": "Your front door. Press interact to go inside.",
         laboratory: "Professor Narsturk’s lab. Press interact to visit.",
         nursery: "Fernlight Nursery. Press interact to restore your party.",
+        monstore: "Monstore: press interact to buy Mon Orbs.",
+        neighbor: "A neighbor's house. Press interact to look around.",
         route: "Route 1 lies east. Press interact to set out."
       };
       $("world-message").textContent = hints[action] || (world.scene === "house"
@@ -1238,8 +1409,10 @@
     function moveInWorld(direction) {
       if ($("world-screen").hidden || state.active) return;
       const world = progress.campaign.world;
-      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction);
+      const town = world.scene === "town" || (world.scene === "region" && currentRegionPlace()?.kind === "town");
+      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town);
       if (!next) return;
+      $("monstore").hidden = true;
       world.x = next.x;
       world.y = next.y;
       const avatar = $("world-map").querySelector(".world-avatar");
@@ -1254,7 +1427,17 @@
       const campaign = progress.campaign;
       const world = campaign.world;
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
-      if (action === "leave-house") {
+      const place = world.scene === "region" ? currentRegionPlace() : null;
+      if (action === "monstore" && (world.scene === "town" || place?.kind === "town")) {
+        $("monstore").hidden = false;
+        renderMonstore();
+        $("world-message").textContent = "Welcome to the Monstore!";
+        (progress.coins >= ORB_PRICE && progress.orbs < Number.MAX_SAFE_INTEGER ? $("buy-orb") : $("close-monstore")).focus();
+        return;
+      } else if (action === "neighbor" && (world.scene === "town" || place?.kind === "town")) {
+        $("world-message").textContent = "A neighbor's home. The lights are on, but no one answers.";
+        return;
+      } else if (action === "leave-house") {
         world.scene = "town"; world.x = 2; world.y = 2;
         $("world-message").textContent = "Welcome to Fernlight Town!";
       } else if (action === "enter-house") {
@@ -1282,11 +1465,63 @@
           return;
         }
         world.journeyStarted = true;
-        campaign.townId = null;
-        state.selectedEventIndex = campaign.nextEventIndex;
+        travelToPlace(regionPlaces[0]);
         saveProgress();
         renderSelection();
-        $("start-button").focus();
+        $("world-map").focus();
+        return;
+      } else if (place && (action === "west" || action === "east")) {
+        const index = regionPlaces.indexOf(place);
+        if (action === "east" && place.eventIndex >= campaign.nextEventIndex) {
+          $("world-message").textContent = place.kind === "town"
+            ? "Challenge the gym before continuing east."
+            : "Complete this challenge before continuing east.";
+          return;
+        }
+        const next = regionPlaces[index + (action === "east" ? 1 : -1)];
+        if (!next) {
+          if (action === "west") travelToFernlight(true);
+          else {
+            $("world-message").textContent = "You have reached the end of the path.";
+            return;
+          }
+        } else travelToPlace(next, action === "west");
+        saveProgress();
+        renderSelection();
+        $("world-map").focus();
+        return;
+      } else if (place && action === "region-nursery" && place.kind === "town") {
+        if (!state.team.length) $("world-message").textContent = "Add a Mon to your party before visiting the nursery.";
+        else {
+          state.team.forEach((creature) => { creatureProgress(creature).hp = creatureStats(creature).maxHp; });
+          $("world-message").textContent = `${place.name} Nursery restored your party to full health.`;
+        }
+      } else if (place && ((action === "region-gym" && place.kind === "town") ||
+          (action === "encounter" && place.kind !== "town"))) {
+        const event = campaignEvents[place.eventIndex];
+        if (place.eventIndex < campaign.nextEventIndex && event.type !== "wild") {
+          $("world-message").textContent = "You have already completed this challenge.";
+          return;
+        }
+        if (place.eventIndex > campaign.nextEventIndex) {
+          $("world-message").textContent = "This challenge is not yet available.";
+          return;
+        }
+        if (!state.team.some((creature) => adventureHp(creature) > 0)) {
+          $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
+          return;
+        }
+        const blocked = pendingConsentBlockReason() ||
+          (place.eventIndex === campaign.nextEventIndex ? sharedStoryBlockReason() : "");
+        if (blocked) {
+          $("world-message").textContent = blocked;
+          return;
+        }
+        campaign.townId = null;
+        state.selectedEventIndex = place.eventIndex;
+        saveProgress();
+        startMatch();
+        $("battle-heading").focus();
         return;
       } else {
         $("world-message").textContent = "There is nothing to interact with here.";
@@ -1294,7 +1529,7 @@
       }
       saveProgress();
       renderWorld();
-      if (!needsWorldMessage(action)) worldHint();
+      if (!needsWorldMessage(action) && action !== "region-nursery") worldHint();
     }
 
     function needsWorldMessage(action) {
@@ -1337,7 +1572,8 @@
         details.textContent = unlocked ? town.gym ? `Nursery · ${town.gym}` : "Nursery · Home" : "Not yet reached";
         stop.append(kind, name, details);
         stop.addEventListener("click", () => {
-          campaign.townId = town.id;
+          if (town.id === "fernlight") travelToFernlight();
+          else travelToPlace(regionPlaces.find((place) => place.id === town.id));
           $("town-notice").textContent = "";
           saveProgress();
           renderSelection();
@@ -1371,12 +1607,11 @@
         terrain.textContent = `${event.terrain ? `${event.terrain.types.join(" / ")} +20%` : "Neutral arena"}${replayable ? " · Revisit" : ""}`;
         stop.append(kind, name, terrain);
         stop.addEventListener("click", () => {
-          state.selectedEventIndex = index;
-          campaign.townId = event.type === "gym" ? towns.find((entry) => entry.gymIndex === index).id : null;
+          travelToPlace(regionPlaces[index]);
           $("town-notice").textContent = "";
           saveProgress();
           renderSelection();
-          (campaign.townId ? $("visit-gym") : $("start-button")).focus();
+          $("world-map").focus();
         });
         map.append(stop);
       });
@@ -1449,6 +1684,46 @@
         });
       }
       return rewards.join(" ");
+    }
+
+    function sharedStoryBlockReason() {
+      return window.multiplayer?.storyBlockReason() ?? (progress.campaign.sharedJourney
+        ? "Your shared journey is unavailable. Reconnect or end it before continuing the story." : "");
+    }
+
+    function pendingConsentBlockReason() {
+      const journey = progress.campaign.sharedJourney;
+      return journey && journey.phase !== "active"
+        ? "Finish or cancel the shared journey invitation before starting a battle." : "";
+    }
+
+    function settleSharedJourney(endJourney = false) {
+      const journey = progress.campaign.sharedJourney;
+      if (!journey || state.active) return false;
+      const pending = journey.wonEvent;
+      if (pending !== null && (!Number.isInteger(pending) || pending !== progress.campaign.nextEventIndex || !campaignEvents[pending])) {
+        $("online-message").textContent = "The saved shared victory is invalid. Your progress was not changed.";
+        return false;
+      }
+      const snapshot = JSON.stringify(progress);
+      let rewards = "";
+      if (pending !== null) rewards = completeCampaignEvent(campaignEvents[pending]);
+      if (endJourney) progress.campaign.sharedJourney = null;
+      else journey.wonEvent = null;
+      if (!saveProgress()) {
+        progress = JSON.parse(snapshot);
+        $("online-message").textContent = "Could not save your shared journey. Restore browser storage and try again.";
+        return false;
+      }
+      if (pending !== null && state.selectedEventIndex === pending) state.selectedEventIndex = progress.campaign.nextEventIndex;
+      if (pending !== null) {
+        $("world-message").textContent = endJourney
+          ? "Your victory was saved to your solo adventure."
+          : "You and your friend both won! Your shared story can continue.";
+        $("battle-message").textContent = `${$("world-message").textContent}${rewards ? ` ${rewards}` : ""}`;
+      }
+      renderSelection();
+      return true;
     }
 
     function renderSelection() {
@@ -1595,7 +1870,10 @@
       const startLabels = { wild: "START WILD ENCOUNTER", trainer: "BATTLE TRAINER", gym: "CHALLENGE GYM", story: "CONFRONT THE ACCORD", elite: "CHALLENGE ELITE FOUR", champion: "CHALLENGE THE CHAMPION", villain: "FINAL BATTLE" };
       const teamReady = state.team.length >= 1;
       const healthy = gameMode !== "adventure" || state.team.some((creature) => adventureHp(creature) > 0);
-      $("start-button").disabled = !teamReady || !healthy || state.active || (gameMode === "adventure" && !nextEvent);
+      const sharedBlock = pendingConsentBlockReason() ||
+        (gameMode === "adventure" && state.selectedEventIndex === progress.campaign.nextEventIndex
+          ? sharedStoryBlockReason() : "");
+      $("start-button").disabled = !teamReady || !healthy || state.active || Boolean(sharedBlock) || (gameMode === "adventure" && !nextEvent);
       $("start-button").textContent = gameMode === "quick"
         ? "START QUICK BATTLE"
         : progress.campaign.townId ? "IN TOWN"
@@ -1611,6 +1889,7 @@
         : "A standalone computer battle. No XP or campaign progress changes.";
       $("queue-note").textContent = state.active
         ? "Match in progress. Choose moves to battle."
+        : sharedBlock ? sharedBlock
         : !teamReady ? "Choose at least one Mon for your party."
           : !healthy ? "Your party has fainted. Visit a town nursery to restore it."
             : gameMode === "adventure" ? "Adventure HP carries between battles. Restore your party at a town nursery."
@@ -1633,6 +1912,7 @@
       $("battle-terrain").textContent = `${state.active ? "Battle area" : "Next battle"} · ${terrainDescription(terrainEvent?.terrain)}`;
       renderProfile();
       renderOnboarding();
+      $("return-to-map").hidden = $("world-screen").hidden;
     }
 
     function addLog(message, muted = false) {
@@ -1683,12 +1963,27 @@
 
     function startMatch() {
       if (state.team.length < 1 || state.team.length > MAX_PARTY || state.active) return;
+      const consentBlocked = pendingConsentBlockReason();
+      if (consentBlocked) {
+        $("world-message").textContent = consentBlocked;
+        $("battle-message").textContent = consentBlocked;
+        return;
+      }
       const selectedEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
       if (gameMode === "adventure" && !selectedEvent) return;
+      if (selectedEvent && state.selectedEventIndex === progress.campaign.nextEventIndex) {
+        const blocked = sharedStoryBlockReason();
+        if (blocked) {
+          $("world-message").textContent = blocked;
+          $("battle-message").textContent = blocked;
+          return;
+        }
+      }
       const firstHealthy = gameMode === "adventure" ? state.team.findIndex((creature) => adventureHp(creature) > 0) : 0;
       if (firstHealthy < 0) return;
       const event = selectedEvent ? { ...selectedEvent, replay: state.selectedEventIndex < progress.campaign.nextEventIndex } : null;
       state.match++;
+      state.caught = false;
       state.playerIndex = firstHealthy;
       state.currentEvent = event;
       const wild = event?.type === "wild" ? wildCreatureForEvent(event) : null;
@@ -1760,20 +2055,36 @@
           });
           if (levelUps.length) addLog(`${levelUps.join(", ")} leveled up!`);
           evolutions.forEach((evolution) => addLog(evolution + "!"));
-          const recruited = state.currentEvent?.type === "wild" && newCreatures.includes(state.enemy)
-            ? unlockCampaignCreature(state.enemy.id, state.enemyLevel)
-            : "";
-          const campaignSummary = [recruited, state.currentEvent ? completeCampaignEvent(state.currentEvent) : ""].filter(Boolean).join(" ");
+          const recruited = state.caught ? unlockCampaignCreature(state.enemy.id, state.enemyLevel) : "";
+          const coins = 50 + state.enemyLevel * 10;
+          progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + coins);
+          const sharedVictory = state.currentEvent && !state.currentEvent.replay &&
+            progress.campaign.sharedJourney?.phase === "active";
+          if (sharedVictory) progress.campaign.sharedJourney.wonEvent = progress.campaign.nextEventIndex;
+          let campaignSummary = [recruited, sharedVictory
+            ? "Waiting for your friend to win this challenge too."
+            : state.currentEvent ? completeCampaignEvent(state.currentEvent) : ""].filter(Boolean).join(" ");
           if (!state.currentEvent?.replay) {
             state.selectedEventIndex = progress.campaign.nextEventIndex;
-            const nextTown = towns.find((town) => town.gymIndex === progress.campaign.nextEventIndex);
-            if (nextTown) progress.campaign.townId = nextTown.id;
           }
-          saveProgress();
-          $("battle-message").textContent = `Victory! Your team earned ${reward} XP.${levelUps.length ? ` ${levelUps.join(", ")} leveled up!` : ""}${evolutions.length ? ` ${evolutions.join("; ")}!` : ""}${campaignSummary ? ` ${campaignSummary}` : ""}`;
+          const place = progress.campaign.world?.scene === "region" ? currentRegionPlace() : null;
+          if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
+          $("world-message").textContent = sharedVictory
+            ? "Victory! Wait for your friend to win this challenge too."
+            : "Victory! Continue exploring, or visit a nursery to restore your party.";
+          const victorySaved = saveProgress();
+          if (!victorySaved) {
+            $("world-message").textContent = "Your victory could not be saved. Keep this tab open and restore browser storage.";
+            campaignSummary = [campaignSummary, $("world-message").textContent].filter(Boolean).join(" ");
+          }
+          $("battle-message").textContent = `${state.caught ? "Caught!" : "Victory!"} Your team earned ${reward} XP and ${coins} coins.${levelUps.length ? ` ${levelUps.join(", ")} leveled up!` : ""}${evolutions.length ? ` ${evolutions.join("; ")}!` : ""}${campaignSummary ? ` ${campaignSummary}` : ""}`;
           showEvolutions(evolutionEvents);
         } else {
           $("battle-message").textContent = "Your team was defeated. Visit a town nursery to restore your party.";
+          const place = progress.campaign.world?.scene === "region" ? currentRegionPlace() : null;
+          if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
+          $("world-message").textContent = "Your team was defeated. Walk back to a nursery to restore your party.";
+          saveProgress();
         }
       } else {
         $("battle-message").textContent = playerWon ? "Quick battle won! No XP or campaign progress changed." : "Quick battle lost. No XP or campaign progress changed.";
@@ -1907,10 +2218,9 @@
       progress.campaign.world = fernlightWorld.normalizeWorld(null, false);
       saveProgress();
       fillCharacterForm(null);
-      const fade = $("screen-fade");
-      fade.hidden = false;
-      fade.addEventListener("animationend", () => { fade.hidden = true; }, { once: true });
+      fadeScreen();
       renderOnboarding();
+      $("character-style").focus();
     });
     $("confirm-starter").addEventListener("click", () => {
       if (!starterCreatureIds.includes(selectedStarterId)) return;
@@ -1941,10 +2251,14 @@
         return;
       }
       $("character-age").setCustomValidity("");
+      const firstWake = !progress.campaign.world.avatar;
       progress.campaign.world.avatar = avatar;
       progress.campaign.world.phase = "explore";
-      $("world-message").textContent = "You wake up at home in Fernlight Town. A new adventure awaits.";
+      $("world-message").textContent = firstWake
+        ? "You wake up at home in Fernlight Town. A new adventure awaits."
+        : "Your character has been updated.";
       saveProgress();
+      if (firstWake) fadeScreen();
       renderSelection();
       $("world-map").focus();
     });
@@ -1961,11 +2275,29 @@
       button.addEventListener("click", () => moveInWorld(button.dataset.direction));
     });
     $("world-interact").addEventListener("click", interactInWorld);
+    $("buy-orb").addEventListener("click", () => {
+      if ($("monstore").hidden || progress.coins < ORB_PRICE || progress.orbs >= Number.MAX_SAFE_INTEGER) return;
+      progress.coins -= ORB_PRICE;
+      progress.orbs++;
+      if (!saveProgress()) {
+        progress.coins += ORB_PRICE;
+        progress.orbs--;
+        $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
+      } else {
+        $("world-message").textContent = "You bought a Mon Orb!";
+      }
+      renderMonstore();
+    });
+    $("close-monstore").addEventListener("click", () => {
+      $("monstore").hidden = true;
+      $("world-map").focus();
+      worldHint();
+    });
     document.addEventListener("keydown", (event) => {
-      if ($("world-screen").hidden || event.altKey || event.ctrlKey || event.metaKey ||
+      if ($("world-screen").hidden || !$("world-screen").contains(event.target) || event.altKey || event.ctrlKey || event.metaKey ||
           /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
-      const direction = { ArrowUp: "up", w: "up", ArrowDown: "down", s: "down",
-        ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" }[event.key];
+      const direction = { arrowup: "up", w: "up", arrowdown: "down", s: "down",
+        arrowleft: "left", a: "left", arrowright: "right", d: "right" }[event.key.toLowerCase()];
       if (direction) {
         event.preventDefault();
         moveInWorld(direction);
@@ -1989,6 +2321,7 @@
       const town = towns.find((entry) => entry.id === progress.campaign.townId);
       if (gameMode !== "adventure" || state.active || !town?.gym || town.gymIndex !== progress.campaign.nextEventIndex) return;
       state.selectedEventIndex = town.gymIndex;
+      travelToPlace(regionPlaces[town.gymIndex]);
       progress.campaign.townId = null;
       $("town-notice").textContent = "";
       saveProgress();
@@ -2003,7 +2336,7 @@
         return;
       }
       state.selectedEventIndex = progress.campaign.nextEventIndex;
-      progress.campaign.townId = null;
+      travelToPlace(regionPlaces[progress.campaign.nextEventIndex]);
       $("town-notice").textContent = "";
       saveProgress();
       renderSelection();
@@ -2011,13 +2344,30 @@
     });
     $("start-button").addEventListener("click", startMatch);
     $("reset-button").addEventListener("click", resetBattle);
+    $("return-to-map").addEventListener("click", () => $("world-map").focus());
     $("forfeit-button").addEventListener("click", () => finishMatch(false));
     document.querySelectorAll(".move-button").forEach((button) => {
       button.addEventListener("click", () => playerMove(Number(button.dataset.move)));
     });
 
+    window.rivalPartySnapshot = () => state.team.map((creature) => {
+      const level = creatureProgress(creature).level;
+      const stats = creatureStats(creature, level);
+      const abilities = [...(stats.form.abilities || [])];
+      const selectedAbility = abilities.includes(creatureProgress(creature).ability)
+        ? creatureProgress(creature).ability : abilities[0] || null;
+      return {
+        id: creature.id, name: stats.form.name, level, hp: stats.maxHp, maxHp: stats.maxHp,
+        types: [...stats.form.types], atk: stats.form.atk, def: stats.form.def, spa: stats.form.spa,
+        spd: stats.form.spd, spe: stats.form.spe, ability: selectedAbility, abilities,
+        moves: stats.moves.map(({ name, type, category, power }) => ({ name, type, category, power }))
+      };
+    });
+
+    if (progress.campaign.world?.phase === "setup") fillCharacterForm(progress.campaign.world.avatar);
     renderSelection();
     renderMoves();
   </script>
+  <script src="multiplayer.js"></script>
 </body>
 </html>

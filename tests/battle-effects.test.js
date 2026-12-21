@@ -19,10 +19,13 @@ function creature(name, ability, moves, types = ["Normal"]) {
 
 function element() {
   const children = new Map();
+  const listeners = new Map();
   return {
     textContent: "", disabled: false,
     classList: { add() {}, remove() {} },
-    replaceChildren() {}, append() {}, addEventListener() {},
+    replaceChildren() {}, append() {},
+    addEventListener(type, callback) { listeners.set(type, callback); },
+    click() { if (!this.disabled) listeners.get("click")?.(); },
     querySelector(selector) {
       if (!children.has(selector)) children.set(selector, element());
       return children.get(selector);
@@ -40,13 +43,14 @@ function battle(player, enemy, options = {}) {
   ]);
   let saves = 0;
   const state = {
-    team: [player], playerIndex: 0, enemy, enemyLevel: 50, currentEvent: null,
+    team: [player], playerIndex: 0, enemy, enemyLevel: 50, currentEvent: options.currentEvent || null,
     active: false, waiting: false, match: 0
   };
   const random = Object.create(Math);
   random.random = () => options.random ?? .5;
   const context = {
-    state, Math: random, gameMode: options.gameMode || "quick", progress: { tonics: 0 },
+    state, Math: random, gameMode: options.gameMode || "quick",
+    progress: { tonics: 0, orbs: options.orbs ?? 0, campaign: { unlockedCreatureIds: options.owned || [] } },
     document: { querySelectorAll: () => buttons, createElement: element },
     window: { setTimeout: (callback) => { callback(); return 1; } },
     $: (id) => {
@@ -65,7 +69,7 @@ function battle(player, enemy, options = {}) {
     finishMatch() { state.active = false; state.waiting = false; },
     resetBattle() { state.active = false; },
     renderMoves() {}, renderSelection() {}, playerMove() {},
-    updateHealth() {}, setCreature() {}, animateAttack() {}, saveProgress() { saves++; },
+    updateHealth() {}, setCreature() {}, animateAttack() {}, saveProgress() { saves++; return true; },
     activeMatchLabel: (turn) => `Turn ${turn}`,
     addLog: (message) => logs.push(message)
   };
@@ -82,6 +86,40 @@ function battle(player, enemy, options = {}) {
     }
   };
 }
+
+test("orb catch chance increases with lower wild HP and failed throws use a turn", async () => {
+  const g = battle(creature("player", "Keen Eye", [move("Tackle", "Normal", "Physical")]),
+    creature("enemy", "Keen Eye", [move("Growl")]),
+    { gameMode: "adventure", currentEvent: { type: "wild" }, orbs: 2, random: .4 });
+  g.elements.get("use-orb").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(g.state.active, true);
+  assert.equal(g.context.progress.orbs, 1);
+  assert.ok(g.logs.some((entry) => entry.includes("broke free")));
+  assert.ok(g.logs.some((entry) => entry.includes("player's Attack fell")));
+  await g.turn();
+  assert.ok(g.state.enemyHp < 77);
+  g.elements.get("use-orb").click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(g.state.active, false);
+  assert.equal(g.state.caught, true);
+  assert.equal(g.context.progress.orbs, 0);
+});
+
+test("orbs are unavailable in trainer battles, quick battles, and for owned Mon", () => {
+  for (const options of [
+    { gameMode: "adventure", currentEvent: { type: "trainer" }, orbs: 3 },
+    { gameMode: "quick", currentEvent: { type: "wild" }, orbs: 3 },
+    { gameMode: "adventure", currentEvent: { type: "wild" }, orbs: 3, owned: ["enemy"] },
+    { gameMode: "adventure", currentEvent: { type: "wild" }, orbs: 0 }
+  ]) {
+    const g = battle(creature("player", "Keen Eye", [move("Tackle", "Normal", "Physical")]),
+      creature("enemy", "Keen Eye", [move("Growl")]), options);
+    assert.equal(g.elements.get("use-orb").disabled, true);
+    g.elements.get("use-orb").click();
+    assert.equal(g.context.progress.orbs, options.orbs);
+  }
+});
 
 test("Refrigerate changes Normal attacks to Ice and boosts damage", async () => {
   const game = battle(creature("player", "Refrigerate", [move("Tackle", "Normal", "Physical")]),

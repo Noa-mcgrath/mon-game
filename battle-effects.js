@@ -213,6 +213,11 @@ function installBattleEffects() {
     switches.replaceChildren();
     $("use-tonic").textContent = `Use Tonic (${progress.tonics})`;
     $("use-tonic").disabled = !state.active || !battle || state.waiting || gameMode !== "adventure" || progress.tonics < 1 || player().hp >= player().maxHp;
+    const wild = gameMode === "adventure" && state.currentEvent?.type === "wild";
+    const owned = wild && progress.campaign.unlockedCreatureIds.includes(state.enemy.id);
+    $("use-orb").textContent = `Use Mon Orb (${progress.orbs ?? 0})`;
+    $("use-orb").disabled = !state.active || !battle || state.waiting || !wild || owned || progress.orbs < 1 || Boolean(battle.switchChoice);
+    $("use-orb").title = owned ? "This Mon is already in your collection." : "Catch chance improves as the wild Mon's HP decreases.";
     if (!state.active || !battle) {
       $("battle-conditions").textContent = "";
       return;
@@ -731,6 +736,24 @@ function installBattleEffects() {
           progress.tonics--;
           saveProgress();
           addLog(`A Tonic restored ${amount} HP to ${label(player())}.`);
+        } else if (action.kind === "orb") {
+          progress.orbs--;
+          const chance = .25 + .65 * (1 - enemy.hp / enemy.maxHp);
+          if (Math.random() < chance) {
+            state.caught = true;
+            addLog(`You caught ${label(enemy)} with a Mon Orb!`);
+            finishMatch(true);
+            return;
+          }
+          if (!saveProgress()) {
+            progress.orbs++;
+            state.waiting = false;
+            $("battle-message").textContent = "Could not save your Mon Orb. Restore browser storage and try again.";
+            renderMoves();
+            return;
+          }
+          $("battle-message").textContent = `${label(enemy)} broke free!`;
+          addLog(`${label(enemy)} broke free from the Mon Orb!`);
         } else await useMove("player", playerAtStart, action.move);
       } else {
         if (enemy.hp <= 0) continue;
@@ -806,6 +829,13 @@ function installBattleEffects() {
   $("use-tonic").addEventListener("click", () => {
     if (battle && state.active && !state.waiting && gameMode === "adventure" && progress.tonics > 0 && player().hp < player().maxHp) {
       takeTurn({ kind: "tonic" });
+    }
+  });
+  $("use-orb").addEventListener("click", () => {
+    if (battle && state.active && !state.waiting && !battle.switchChoice && gameMode === "adventure" &&
+        state.currentEvent?.type === "wild" && progress.orbs > 0 &&
+        !progress.campaign.unlockedCreatureIds.includes(state.enemy.id)) {
+      takeTurn({ kind: "orb" });
     }
   });
 }
