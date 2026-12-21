@@ -4,7 +4,7 @@ const typeChart = {
   Water: { Fire: 2, Water: .5, Grass: .5, Ground: 2, Rock: 2, Dragon: .5 },
   Electric: { Water: 2, Electric: .5, Grass: .5, Ground: 0, Flying: 2, Dragon: .5 },
   Grass: { Fire: .5, Water: 2, Grass: .5, Poison: .5, Ground: 2, Flying: .5, Bug: .5, Rock: 2, Dragon: .5, Steel: .5 },
-  Ice: { Fire: .5, Water: .5, Grass: 2, Ice: .5, Ground: 2, Flying: 2, Dragon: 2, Steel: .5 },
+  Ice: { Fire: .5, Water: .5, Grass: 2, Ice: .5, Ground: 2, Flying: 2, Dragon: 2, Steel: .5, Light: 2 },
   Fighting: { Normal: 2, Ice: 2, Poison: .5, Flying: .5, Psychic: .5, Bug: .5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: .5 },
   Poison: { Grass: 2, Poison: .5, Ground: .5, Rock: .5, Ghost: .5, Steel: 0, Fairy: 2 },
   Ground: { Fire: 2, Electric: 2, Grass: .5, Poison: 2, Flying: 0, Bug: .5, Rock: 2, Steel: 2 },
@@ -15,11 +15,12 @@ const typeChart = {
   Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: .5 },
   Dragon: { Dragon: 2, Steel: .5, Fairy: 0 },
   Dark: { Fighting: .5, Psychic: 2, Ghost: 2, Dark: .5, Fairy: .5 },
-  Steel: { Fire: .5, Water: .5, Electric: .5, Ice: 2, Rock: 2, Steel: .5, Fairy: 2 },
-  Fairy: { Fire: .5, Fighting: 2, Poison: .5, Dragon: 2, Dark: 2, Steel: .5 }
+  Steel: { Fire: .5, Water: .5, Electric: .5, Ice: 2, Rock: 2, Steel: .5, Fairy: 2, Light: 2 },
+  Fairy: { Fire: .5, Fighting: 2, Poison: .5, Dragon: 2, Dark: 2, Steel: .5 },
+  Light: { Ice: .5, Fighting: 2, Ghost: 2, Dark: 2, Steel: .5 }
 };
 
-const soundMoves = new Set(["Aurora Requiem", "Hyper Voice", "Bug Buzz", "Disarming Voice", "Perish Song", "Growl"]);
+const soundMoves = new Set(["Aurora Requiem", "Hyper Voice", "Bug Buzz", "Disarming Voice", "Perish Song", "Growl", "Suncrest Roar"]);
 const contactMoves = new Set([
   "Tackle", "Scratch", "Peck", "Quick Attack", "Wing Attack", "Aerial Ace", "Brave Bird", "Special Delivery",
   "Dig", "Flame Wheel", "Ice Fang", "Wood Hammer", "Timberfrost Charge", "Astonish", "Vine Whip", "Flame Charge",
@@ -27,7 +28,7 @@ const contactMoves = new Set([
   "Drain Punch", "Liquidation", "Wave Crash", "Close Combat", "Drill Peck", "Dune Talon", "Shadow Claw",
   "Midnight Dive", "Phantom Force", "Pursuit Dive", "Double-Edge", "U-turn", "Facade", "Stomping Tantrum",
   "Head Smash", "Body Press", "Horn Leech", "Glacier Press", "Wrap", "Dragon Tail", "Dragon Rush", "Outrage",
-  "Skitter Smack", "Razor Shell", "Lunge", "Leech Life"
+  "Skitter Smack", "Razor Shell", "Lunge", "Leech Life", "Prism Lance", "Eclipse Feint", "Cathedral Break"
 ]);
 const moveAccuracy = {
   Toxic: .9, "Poison Gas": .9, "Will-O-Wisp": .85, "Leech Seed": .9, "Fire Spin": .85, Whirlpool: .85,
@@ -98,7 +99,7 @@ function resolveRound(duel, random = Math.random) {
       boost(source, key, amount, mon, true);
       return;
     }
-    if (amount < 0 && source !== mon && (mon.ability === "White Smoke" || (duel.sides[side].mist && source.ability !== "Infiltrator") ||
+    if (amount < 0 && source !== mon && (["White Smoke", "Clear Body"].includes(mon.ability) || (duel.sides[side].mist && source.ability !== "Infiltrator") ||
         (key === "def" && mon.ability === "Big Pecks") || (key === "accuracy" && mon.ability === "Keen Eye"))) {
       say(`${mon.name}'s ${duel.sides[side].mist ? "Mist" : mon.ability} prevented the stat drop.`);
       return;
@@ -121,7 +122,7 @@ function resolveRound(duel, random = Math.random) {
     if ((status === "burn" && (mon.types.includes("Fire") || ["Water Veil", "Water Bubble"].includes(mon.ability))) ||
         (status === "freeze" && mon.types.includes("Ice")) ||
         (status === "paralysis" && mon.types.includes("Electric")) ||
-        (["poison", "toxic"].includes(status) &&
+        (["poison", "toxic"].includes(status) && source?.ability !== "Corrosion" &&
           (mon.types.includes("Steel") || (mon.types.includes("Poison") && mon.ability !== "Poison Heal")))) return false;
     mon.status = status;
     mon.toxicTurns = 0;
@@ -217,16 +218,18 @@ function resolveRound(duel, random = Math.random) {
     const boosts = {
       Agility: { spe: 2 }, "Rock Polish": { spe: 2 }, Harden: { def: 1 }, Withdraw: { def: 1 }, "Defense Curl": { def: 1 },
       "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 }, "Calm Mind": { spa: 1, spd: 1 },
-      "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }, Coil: { atk: 1, def: 1, accuracy: 1 }
+      "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }, Coil: { atk: 1, def: 1, accuracy: 1 },
+      "Quiver Dance": { spa: 1, spd: 1, spe: 1 }, "Hone Claws": { atk: 1, accuracy: 1 }, Howl: { atk: 1 }, Charge: { spd: 1 }
     };
     if (boosts[move.name]) Object.entries(boosts[move.name]).forEach(([key, amount]) => boost(attacker, key, amount));
-    else if (["Roost", "Recover", "Slack Off", "Synthesis", "Moonlight"].includes(move.name)) {
-      heal(attacker, ["Synthesis", "Moonlight"].includes(move.name) && duel.weather ? .25 : .5, `with ${move.name}`);
+    else if (["Roost", "Recover", "Slack Off", "Synthesis", "Moonlight", "Morning Sun"].includes(move.name)) {
+      heal(attacker, ["Synthesis", "Moonlight", "Morning Sun"].includes(move.name) && duel.weather
+        ? duel.weather === "sun" ? 2 / 3 : .25 : .5, `with ${move.name}`);
       if (move.name === "Roost") attacker.roost = true;
-    } else if (["Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish"].includes(move.name)) {
-      const fraction = ["Life Dew", "Haven Veil", "Wishfoam"].includes(move.name) ? .25 : move.name === "Heal Pulse" ? .5 : 1;
+    } else if (["Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish", "Dawn Mend", "Promise Glow"].includes(move.name)) {
+      const fraction = ["Life Dew", "Haven Veil", "Wishfoam", "Dawn Mend", "Promise Glow"].includes(move.name) ? .25 : move.name === "Heal Pulse" ? .5 : 1;
       heal(attacker, fraction, `with ${move.name}`);
-      if (["Haven Veil", "Wishfoam"].includes(move.name)) attacker.confused = 0;
+      if (["Haven Veil", "Wishfoam", "Promise Glow"].includes(move.name)) attacker.confused = 0;
     } else if (move.name === "Aqua Ring") { attacker.aquaRing = true; say(`${attacker.name} surrounded itself with an Aqua Ring.`); }
     else if (move.name === "Safeguard") { own.safeguard = 5; say(`${attacker.name} protected its side with Safeguard.`); }
     else if (move.name === "Rest") {
@@ -278,16 +281,18 @@ function resolveRound(duel, random = Math.random) {
     if (!canAct(attacker)) return;
     if (move.name === "Outrage" && !attacker.outrageTurns) attacker.outrageTurns = 2 + Math.floor(random() * 2);
     attacker.acted = true;
-    lastMoves.push({ side, id: attacker.id, name: attacker.name });
     const selected = { ...move, previousMoveFailed: attacker.lastMoveFailed };
     attacker.lastMoveFailed = false;
     if (attacker.ability === "Refrigerate" && selected.type === "Normal" && selected.category !== "Status") {
       selected.type = "Ice"; selected.refrigerated = true;
     }
-    if (["Hail", "Snowscape", "Rain Dance", "Sandstorm"].includes(selected.name)) {
-      duel.weather = ["Hail", "Snowscape"].includes(selected.name) ? "snow" : selected.name === "Sandstorm" ? "sand" : "rain";
+    const playback = { side, id: attacker.id, name: attacker.name,
+      move: { name: selected.name, type: selected.type, category: selected.category }, missed: false };
+    lastMoves.push(playback);
+    if (["Hail", "Snowscape", "Rain Dance", "Sandstorm", "Sunny Day"].includes(selected.name)) {
+      duel.weather = selected.name === "Sunny Day" ? "sun" : ["Hail", "Snowscape"].includes(selected.name) ? "snow" : selected.name === "Sandstorm" ? "sand" : "rain";
       duel.weatherTurns = 5;
-      say(`${duel.weather === "snow" ? "Snow" : duel.weather === "rain" ? "Rain" : "A sandstorm"} began.`);
+      say(`${duel.weather === "sun" ? "Harsh sunlight" : duel.weather === "snow" ? "Snow" : duel.weather === "rain" ? "Rain" : "A sandstorm"} began.`);
       return;
     }
     if (selected.name === "Wish") {
@@ -303,16 +308,17 @@ function resolveRound(duel, random = Math.random) {
     if (alwaysHits) chance = 1;
     else {
       chance *= stage(attacker.boosts.accuracy, true);
+      if (attacker.ability === "Compound Eyes") chance *= 1.3;
       if (duel.sides[side].fog) chance *= .9;
       if ((defender.ability === "Snow Cloak" && duel.weather === "snow") ||
           (defender.ability === "Sand Veil" && duel.weather === "sand")) chance *= .8;
     }
     if (selected.category === "Status") {
-      if (selected.name !== "Wishfoam" && random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+      if (!["Wishfoam", "Dawn Mend", "Promise Glow"].includes(selected.name) && random() >= Math.min(1, chance)) { playback.missed = true; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
       statusMove(side, attacker, defender, selected);
       return;
     }
-    if (random() >= Math.min(1, chance)) { if (selected.name === "Outrage") attacker.outrageTurns = 0; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+    if (random() >= Math.min(1, chance)) { playback.missed = true; if (selected.name === "Outrage") attacker.outrageTurns = 0; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
     if ((defender.ability === "Levitate" && selected.type === "Ground") ||
         (defender.ability === "Soundproof" && soundMoves.has(selected.name))) {
       say(`${defender.name} blocked ${selected.name} with ${defender.ability}.`); attacker.lastMoveFailed = true; return;
@@ -343,6 +349,8 @@ function resolveRound(duel, random = Math.random) {
     if (attacker.ability === "Torrent" && attacker.hp <= attacker.maxHp / 3 && selected.type === "Water") modifier *= 1.5;
     if (attacker.ability === "Swarm" && attacker.hp <= attacker.maxHp / 3 && selected.type === "Bug") modifier *= 1.5;
     if (attacker.ability === "Water Bubble" && selected.type === "Water") modifier *= 2;
+    if (attacker.ability === "Tinted Lens" && effectiveness > 0 && effectiveness < 1) modifier *= 2;
+    if (attacker.ability === "Solar Power" && duel.weather === "sun" && selected.category === "Special") modifier *= 1.5;
     if (attacker.ability === "Ember Bloom" && ["Grass", "Fire"].includes(selected.type)) modifier *= 1.2;
     if (attacker.ability === "Lantern Lure" && selected.type === "Ghost") modifier *= 1.2;
     if (selected.refrigerated) modifier *= 1.2;
@@ -365,6 +373,10 @@ function resolveRound(duel, random = Math.random) {
       if (selected.type === "Fire") modifier *= .5;
       if (selected.name === "Drowned Haunt") modifier *= 1.3;
     }
+    if (duel.weather === "sun") {
+      if (selected.type === "Fire") modifier *= 1.5;
+      if (selected.type === "Water") modifier *= .5;
+    }
     let damage = selected.name === "Night Shade" ? attacker.level : Math.max(1, Math.floor(selected.power * (.55 + attacker.level / 50) *
       (selected.category === "Physical" ? attacker.atk : attacker.spa) /
       Math.max(1, defender[defenseKey]) * modifier * (.9 + random() * .2)));
@@ -385,6 +397,13 @@ function resolveRound(duel, random = Math.random) {
       say(`${defender.name} was trapped by ${selected.name}.`);
     }
     if (defender.hp > 0 && defender.ability !== "Shield Dust") {
+      if (selected.name === "Suncrest Roar" && random() < .2) boost(defender, "spd", -1, attacker);
+      if (selected.name === "Aurora Cascade" && random() < .3) boost(defender, "spa", -1, attacker);
+      if (selected.name === "Cathedral Break" && random() < .2) boost(defender, "def", -1, attacker);
+      if (selected.name === "Sunlace" && random() < .3) boost(defender, "spe", -1, attacker);
+      if (selected.name === "Caustic Gleam" && random() < .2) setStatus(defender, "poison", attacker);
+      if (selected.name === "Vigil Flame" && random() < .2) setStatus(defender, "burn", attacker);
+      if (selected.name === "Acid Spray") boost(defender, "spd", -2, attacker);
       if (selected.name === "Sovereign Current" && random() < .2) boost(defender, "def", -1, attacker);
       if (selected.name === "Undertow Thread" && random() < .3) boost(defender, "spe", -1, attacker);
       if (selected.name === "Skitter Smack") boost(defender, "spa", -1, attacker);
@@ -464,7 +483,8 @@ function resolveRound(duel, random = Math.random) {
         .filter(({ mon, index }) => index !== duel.active[1 - side] && mon.hp > 0);
       if (candidates.length) switchMon(1 - side, candidates[Math.floor(random() * candidates.length)].index, true);
     }
-    if (["Special Delivery", "U-turn"].includes(selected.name) && defender.hp > 0 && attacker.hp > 0 && !attacker.trap) {
+    if (["Special Delivery", "U-turn", "Trailflash", "Volt Switch"].includes(selected.name) &&
+        (defender.hp > 0 || ["Trailflash", "Volt Switch"].includes(selected.name)) && attacker.hp > 0 && !attacker.trap) {
       const next = duel.teams[side].findIndex((mon, index) => index !== duel.active[side] && mon.hp > 0);
       if (next >= 0) {
         switchMon(side, next);
@@ -532,6 +552,11 @@ function resolveRound(duel, random = Math.random) {
     }
     if (mon.hp > 0 && mon.status && mon.ability === "Shed Skin" && random() < 1 / 3) {
       mon.status = null; say(`${mon.name} shed its status condition.`);
+    }
+    if (mon.hp > 0 && mon.ability === "Solar Power" && duel.weather === "sun") {
+      const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
+      mon.hp -= damage;
+      say(`${mon.name} took ${damage} damage from Solar Power.`);
     }
     if (mon.hp > 0 && duel.sides[side].wish && --duel.sides[side].wish.turns <= 0) {
       const wish = duel.sides[side].wish;

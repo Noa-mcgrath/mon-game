@@ -50,12 +50,67 @@
     .save-dialog::backdrop { background: #080e0ddd; }
     .save-dialog h2 { margin: 0 0 8px; }
     .save-dialog p { color: var(--muted); font-size: 12px; }
+    .type-chart-dialog { width: min(1200px, calc(100% - 24px)); max-height: 90vh; overflow: auto; padding: 22px; border: 1px solid #799073; border-radius: 16px; background: #19221c; color: var(--text); }
+    .type-chart-dialog::backdrop { background: #080e0ddd; }
+    .type-chart-dialog h2 { margin: 0 0 8px; }
+    .type-chart-intro { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+    .type-chart-download { margin: -4px 0 14px; font-size: 12px; }
+    .type-chart-download a { color: var(--lime); }
+    .type-chart-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+    .type-chart-legend span { white-space: nowrap; }
+    .type-chart-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+    .type-chart-table { width: 100%; min-width: 1080px; border-spacing: 2px; background: #141917; font-size: 11px; text-align: center; }
+    .type-chart-table th, .type-chart-table td { min-width: 48px; height: 34px; padding: 5px; border-radius: 5px; background: #202724; }
+    .type-chart-table thead th { position: sticky; top: 0; z-index: 1; background: #303b33; }
+    .type-chart-table th:first-child { position: sticky; left: 0; z-index: 2; min-width: 90px; background: #303b33; text-align: left; }
+    .type-chart-table thead th:first-child { z-index: 3; }
+    .type-chart-table td.effect-super { background: #355d3b; color: #d7ffc3; font-weight: 750; }
+    .type-chart-table td.effect-resisted { background: #594338; color: #ffcfad; }
+    .type-chart-table td.effect-none { background: #49304d; color: #efcaff; font-weight: 750; }
+    .type-chart-table td.effect-neutral { color: #9aa8a0; }
+    .type-chart-close { margin-top: 14px; }
     .save-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #202724; }
     .save-slot-info { flex: 1 1 180px; }
     .save-slot-info strong, .save-slot-info span { display: block; }
     .save-slot-info span { color: var(--muted); font-size: 12px; }
     .save-slot button { white-space: nowrap; }
     .online-status::before { width: 8px; height: 8px; content: ""; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c6f36b80; }
+    [hidden] { display: none !important; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+    .home-screen { max-width: 1000px; margin: 0 auto; }
+    .home-hero { padding: clamp(24px, 5vw, 56px); border: 1px solid #485442; border-radius: 24px; background: linear-gradient(90deg, #16231cf5, #16231c88), url("art/areas/forest.png") center / cover; }
+    .home-hero h1 { max-width: 540px; margin: 14px 0; font-size: clamp(36px, 5vw, 58px); }
+    .home-hero p { max-width: 470px; margin: 0; color: #c3d0c3; }
+    .home-section-title { margin: 30px 0 14px; color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .home-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .home-option { display: grid; grid-template-columns: 44px 1fr 20px; align-items: start; gap: 16px; min-height: 150px; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+    .home-option:hover:not(:disabled) { border-color: #819875; background: #232d25; }
+    .home-option:disabled { opacity: .5; cursor: not-allowed; }
+    .home-option.featured { border-color: #7a9e4c; background: #253220; }
+    .home-option-icon { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #ffffff20; border-radius: 13px; color: var(--lime); font-size: 23px; }
+    .home-option strong { display: block; margin: 1px 0 7px; font-size: 19px; font-weight: 650; }
+    .home-option small { display: block; max-width: 300px; color: #b0bdb3; font-size: 13px; line-height: 1.6; }
+    .home-option-arrow { margin-top: 6px; color: var(--muted); }
+    .home-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding: 22px 4px; color: var(--muted); font-size: 12px; }
+    .page-navigation { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .catalogue-tools { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px 18px 0; }
+    .catalogue-tools label { display: grid; flex: 1 1 180px; gap: 6px; color: var(--muted); font-size: 12px; }
+    .catalogue-tools label:last-child { flex: 0 1 160px; }
+    .catalogue-tools input, .catalogue-tools select { width: 100%; min-height: 42px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; }
+    .quick-builder .roster-card { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
+    .quick-builder .roster-emoji { flex-basis: 76px; width: 76px; height: 76px; align-self: center; }
+    .quick-builder .roster-card-info { min-width: 0; width: 100%; }
+    .quick-builder .roster-card strong { font-size: 14px; }
+    .quick-builder .roster-card small { margin-top: 4px; font-size: 11px; }
+    .quick-builder .roster-card .evolution-line { color: #c5d5ba; font-size: 10px; }
+    .quick-builder .side-section:not(:first-child), .quick-builder .mode-switch { display: none; }
+    .quick-builder .side-panel { max-height: calc(100dvh - 40px); overflow-y: auto; }
+    .team-editor > summary { margin-bottom: 13px; cursor: pointer; }
+    .team-editor > summary h2 { display: inline; }
+    .team-slot > div { min-width: 0; }
+    .team-slot label.small-label { display: block; margin-top: 9px; }
+    .team-composition { margin: 14px 0 0; color: #c5d5ba; font-size: 12px; line-height: 1.7; }
+    .catalogue-empty { padding: 20px; color: var(--muted); }
 
     .intro { margin-bottom: 28px; }
     .eyebrow { color: var(--lime); font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
@@ -132,6 +187,9 @@
     .health-text { color: #d3dbd4; font-size: 11px; font-variant-numeric: tabular-nums; }
     .element { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 8px; border: 1px solid #ffffff18; border-radius: 99px; color: #dae1d9; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
     .battle-message { position: absolute; z-index: 2; right: 0; bottom: 13px; left: 0; text-align: center; color: #bac5bc; font-size: 12px; }
+    .move-effects { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .battle-stage .battle-message { z-index: 4; }
+    .rival-teams { position: relative; }
     .battle-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 17px 20px 20px; border-top: 1px solid var(--line); }
     .move-button {
       display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px;
@@ -255,7 +313,7 @@
     .battle-switches:empty { display: none; }
     .quick-builder .battle-panel { display: none; }
     .arena-open { max-width: 1500px; }
-    .arena-open > .topbar, .arena-open #online-room, .arena-open #resume-adventure,
+    .arena-open > .topbar, .arena-open #online-room, .arena-open #page-navigation,
     .arena-open #game-content > .intro, .arena-open #campaign-panel,
     .arena-open .roster-panel, .arena-open .side-section:not(.arena-log),
     .arena-open .footer-note { display: none; }
@@ -445,6 +503,7 @@
       .online-status { font-size: 11px; }
       .layout { grid-template-columns: 1fr; }
       .side-panel { position: static; grid-row: 1; }
+      .quick-builder .side-panel { max-height: none; }
       .battle-stage { min-height: 310px; }
       .combatant { width: 88%; }
       .campaign-map { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 12px; padding-left: 12px; }
@@ -484,6 +543,14 @@
       .starter-option { grid-template-columns: 58px 1fr; justify-items: start; min-height: 0; text-align: left; }
       .starter-art { grid-row: span 2; width: 52px; height: 52px; font-size: 31px; }
     }
+    @media (max-width: 600px) {
+      .home-options { grid-template-columns: 1fr; gap: 12px; }
+      .home-option { min-height: 120px; padding: 20px; gap: 12px; }
+      .home-hero { padding: 28px 22px; }
+      .quick-builder .roster-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quick-builder .roster-card { padding: 12px; }
+      .online-status { flex-wrap: wrap; }
+    }
   </style>
 </head>
 <body>
@@ -501,8 +568,48 @@
 
     <main>
       <p id="save-load-error" role="alert" hidden>Could not read the current save. Progress will not be overwritten. Open Save Files to choose or delete a save.</p>
-      <button class="onboarding-primary" id="resume-adventure" type="button" hidden>RESUME ADVENTURE</button>
-      <section class="panel onboarding-panel" id="adventure-onboarding" aria-live="polite">
+      <section class="home-screen" id="home-screen" aria-labelledby="home-title">
+        <div class="home-hero">
+          <div class="eyebrow">Mon-Game / Asterwild</div>
+          <h1 id="home-title" tabindex="-1">A world to explore.<br>A team to call yours.</h1>
+          <p>Find your next companion, shape your team, and take the journey at your own pace.</p>
+        </div>
+        <h2 class="home-section-title">Where will you go?</h2>
+        <nav class="home-options" aria-label="Choose how to play">
+          <button class="home-option" id="home-start" type="button">
+            <span class="home-option-icon" aria-hidden="true">+</span>
+            <span><strong>Start Journey</strong><small>Meet your first partner and discover the world of Asterwild.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-continue" type="button" disabled>
+            <span class="home-option-icon" aria-hidden="true">&#9655;</span>
+            <span><strong>Continue Journey</strong><small id="home-save-summary">Start a journey to continue your adventure here.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-quick" type="button">
+            <span class="home-option-icon" aria-hidden="true">&#9889;</span>
+            <span><strong>Quick Battle</strong><small>Take your saved team into a level 100 battle, or choose a team first.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-team" type="button">
+            <span class="home-option-icon" aria-hidden="true">&#10023;</span>
+            <span><strong>Team Building</strong><small>Browse every Mon. Try evolutions, abilities, and moves to find your favorite lineup.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+        </nav>
+        <div class="home-footer">
+          <span id="home-save-note" role="status">Your progress stays on this device.</span>
+          <button class="text-button" id="journey-dashboard" type="button" hidden>Journey overview &amp; party &rarr;</button>
+          <button class="text-button" id="home-friends" type="button">Play with a friend &rarr;</button>
+          <button class="text-button" id="type-chart-home" type="button">Type chart</button>
+        </div>
+      </section>
+      <nav class="page-navigation" id="page-navigation" aria-label="Game navigation" hidden>
+        <button class="onboarding-secondary" id="back-home" type="button">&larr; Home</button>
+        <button class="onboarding-primary" id="resume-adventure" type="button" hidden>RESUME ADVENTURE</button>
+        <button class="onboarding-secondary" id="type-chart-nav" type="button">TYPE CHART</button>
+      </nav>
+      <section class="panel onboarding-panel" id="adventure-onboarding" aria-live="polite" hidden>
         <div class="onboarding-screen onboarding-start" id="onboarding-start">
           <div class="eyebrow">A new journey awaits</div>
           <h1 id="onboarding-title">Welcome to Asterwild.</h1>
@@ -573,6 +680,7 @@
           <div class="world-heading-actions">
             <button class="onboarding-secondary" id="edit-character" type="button">Change character</button>
             <button class="onboarding-secondary" id="world-saves" type="button">Save files</button>
+            <button class="onboarding-secondary" id="type-chart-world" type="button">Type chart</button>
             <button class="onboarding-secondary" id="world-menu" type="button">MENU</button>
           </div>
         </div>
@@ -595,12 +703,13 @@
             <button class="onboarding-primary" id="buy-dusk-stone" type="button">BUY DUSK STONE · 500 COINS</button>
             <button class="onboarding-secondary" id="use-leaf-stone" type="button">USE LEAF STONE ON REEDRAFTER</button>
             <button class="onboarding-secondary" id="use-dusk-stone" type="button">USE DUSK STONE ON REEDRAFTER AT NIGHT</button>
+            <div id="light-evolution-items"></div>
             <button class="onboarding-secondary" id="close-monstore" type="button">LEAVE STORE</button>
           </div>
         </div>
       </section>
-      <section class="panel online-room" id="online-room" aria-labelledby="online-heading">
-        <h2 id="online-heading">Adventure with a friend</h2>
+      <section class="panel online-room" id="online-room" aria-labelledby="online-heading" hidden>
+        <h2 id="online-heading" tabindex="-1">Adventure with a friend</h2>
         <p>Share a private room to see each other. Sync your stories to become friendly rivals: challenge each other in optional party battles, then work together to stop the Gloam Accord and Director Veyra.</p>
         <div class="online-actions">
           <button class="onboarding-primary" id="online-create" type="button">CREATE ROOM</button>
@@ -637,7 +746,7 @@
       <div id="game-content" hidden>
       <section class="intro">
         <div class="eyebrow" id="intro-eyebrow">Explore the region. Earn your place.</div>
-        <h1 id="intro-heading">Your journey starts here.</h1>
+        <h1 id="intro-heading" tabindex="-1">Your journey starts here.</h1>
         <p id="intro-description">Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.</p>
       </section>
 
@@ -678,7 +787,7 @@
             </div>
             <p class="battle-terrain" id="battle-terrain"></p>
             <p class="battle-conditions" id="battle-conditions" aria-live="polite"></p>
-            <div class="battle-stage" aria-live="polite">
+            <div class="battle-stage" id="battle-stage" aria-live="polite">
               <div class="combatant enemy" id="enemy-card">
                 <div class="creature-art" id="enemy-art" style="--tint:#78a9c8">🦉</div>
                 <div class="combatant-info">
@@ -713,6 +822,7 @@
             </div>
             <div class="battle-switches" id="battle-switches" aria-label="Switch Mon"></div>
             <div class="battle-footer">
+              <button class="text-button" id="type-chart-battle" type="button">Type chart</button>
               <button class="text-button" id="forfeit-button" disabled>Forfeit match</button>
               <button class="text-button" id="use-tonic" disabled>Use Tonic (0)</button>
               <button class="text-button" id="use-orb" type="button" disabled>Use Mon Orb (0)</button>
@@ -727,9 +837,14 @@
 
           <section class="panel roster-panel">
             <div class="panel-heading">
-              <h2>CREATURE INDEX</h2>
+              <h2 id="roster-heading">CREATURE INDEX</h2>
               <span class="small-label" id="roster-count"></span>
             </div>
+            <div class="catalogue-tools" id="catalogue-tools" hidden>
+              <label>Find a Mon<input id="mon-search" type="search" placeholder="Search Mon or evolution" autocomplete="off"></label>
+              <label>Type<select id="mon-type"><option value="">All types</option></select></label>
+            </div>
+            <p class="catalogue-empty" id="catalogue-empty" role="status" hidden>No Mon match your search. Try another name or type.</p>
             <div class="roster-list" id="roster-list"></div>
             <p class="roster-tip" id="roster-tip"></p>
           </section>
@@ -737,8 +852,10 @@
 
         <aside class="panel side-panel">
           <section class="side-section">
-            <h2>Your team <span class="team-count" id="team-count">0 / 6</span></h2>
+            <details class="team-editor" id="team-editor" open>
+            <summary><h2>Your team <span class="team-count" id="team-count">0 / 6</span></h2></summary>
             <div class="team-list" id="team-list"></div>
+            <p class="team-composition" id="team-composition" hidden></p>
             <div class="mode-switch" role="group" aria-label="Battle mode">
               <button class="mode-button active" id="adventure-mode" type="button" aria-pressed="true">Adventure</button>
               <button class="mode-button" id="quick-mode" type="button" aria-pressed="false">Quick battle</button>
@@ -748,6 +865,7 @@
             <p class="queue-note" id="quick-team-status" role="status" hidden></p>
             <button class="start-button" id="start-button" disabled>START ADVENTURE</button>
             <p class="queue-note" id="queue-note">Choose up to six Mon to enter the arena.</p>
+            </details>
           </section>
           <section class="side-section">
             <h2>Trainer profile</h2>
@@ -777,6 +895,19 @@
     <p id="save-dialog-message" role="status"></p>
     <button class="onboarding-secondary" id="close-save-dialog" type="button">CLOSE</button>
   </dialog>
+  <dialog class="type-chart-dialog" id="type-chart-dialog" aria-labelledby="type-chart-title" aria-describedby="type-chart-description">
+    <h2 id="type-chart-title">Type matchup chart</h2>
+    <p class="type-chart-intro" id="type-chart-description">Rows are attacking move types; columns are defending Mon types. For dual types, combine both matchup values. Move-specific effects and abilities can change damage.</p>
+    <p class="type-chart-download"><a href="art/type-chart.svg" target="_blank" rel="noopener">Open full-size SVG chart</a></p>
+    <div class="type-chart-legend" aria-label="Effectiveness legend">
+      <span>2x: super effective</span>
+      <span>1x: normal damage</span>
+      <span>1/2x: not very effective</span>
+      <span>0x: no effect</span>
+    </div>
+    <div class="type-chart-scroll" id="type-chart-content" role="region" aria-label="Scrollable type matchup table" tabindex="0"></div>
+    <button class="onboarding-secondary type-chart-close" id="close-type-chart" type="button" autofocus>CLOSE</button>
+  </dialog>
   <div class="evolution-overlay" id="evolution-overlay" hidden>
     <div class="evolution-dialog" role="dialog" aria-modal="true" aria-labelledby="evolution-heading" aria-describedby="evolution-description">
       <h2 id="evolution-heading">Evolution!</h2>
@@ -790,6 +921,7 @@
     </div>
   </div>
   <script src="new-mons.js"></script>
+  <script src="move-animations.js"></script>
   <script src="battle-effects.js"></script>
   <script src="fernlight-world.js"></script>
   <script>
@@ -887,6 +1019,14 @@
     ];
 
     creatures.push(...newCreatures);
+    const spriteSheetLines = new Set([
+      "rime-drake", "venom-court", "autumn-flame", "chiming-court", "lantern-moth",
+      "river-champion", "dunewing", "midnight-watch", "storm-phantom", "living-caldera",
+      "wind-courier", "frost-swan", "deep-miner", "wishing-star", "sulfur-spring",
+      "winter-grove", "sunken-voyage"
+    ]);
+    const spriteSheetForms = new Set(creatures.filter((creature) => spriteSheetLines.has(creature.id))
+      .flatMap((creature) => creature.stages.map((form) => form.name)));
     const creatureSizes = new Map();
     const smallCreatureLines = new Set(["tidewish", "current-weaver", "wind-courier", "masked-raven", "falseleaf-line"]);
     const largeCreatureLines = new Set(["rime-drake", "living-caldera", "river-sovereign", "glacier-sentinel", "deep-miner", "winter-grove", "sunken-voyage"]);
@@ -963,14 +1103,14 @@
       }
     ];
     const newWildHabitats = [
-      [{ id: "wind-courier" }, { id: "winter-grove" }],
+      [{ id: "wind-courier" }, { id: "winter-grove" }, { id: "sunlace-line" }],
       [{ id: "sunken-voyage" }, { id: "drifting-garden" }, { id: "tidewish" }, { id: "river-sovereign" }, { id: "current-weaver" }],
-      [{ id: "frost-swan" }, { id: "glacier-sentinel" }],
-      [{ id: "deep-miner" }],
-      [{ id: "winter-grove" }, { id: "wishing-star", minLevel: 30 }],
-      [{ id: "wind-courier" }],
-      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }],
-      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }]
+      [{ id: "frost-swan" }, { id: "glacier-sentinel" }, { id: "prismantler-line" }],
+      [{ id: "deep-miner" }, { id: "eclipse-panther" }, { id: "cathedral-beetle" }],
+      [{ id: "winter-grove" }, { id: "wishing-star", minLevel: 30 }, { id: "wishhare-line" }],
+      [{ id: "wind-courier" }, { id: "flashrunner-line" }],
+      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }, { id: "glowglass-line" }, { id: "vigil-lantern" }],
+      [{ id: "sulfur-spring" }, { id: "sunken-voyage" }, { id: "suncrest-line" }]
     ];
     const campaignEvents = [];
     chapters.forEach((chapter, index) => {
@@ -1048,7 +1188,7 @@
       Water: { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
       Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
       Grass: { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
-      Ice: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+      Ice: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5, Light: 2 },
       Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
       Poison: { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
       Ground: { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
@@ -1059,8 +1199,9 @@
       Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
       Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
       Dark: { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
-      Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
-      Fairy: { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 }
+      Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2, Light: 2 },
+      Fairy: { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 },
+      Light: { Ice: 0.5, Fighting: 2, Ghost: 2, Dark: 2, Steel: 0.5 }
     };
 
     const SAVE_KEY = "wildbound-rpg-save-v1";
@@ -1093,6 +1234,10 @@
     let gameMode = "adventure";
     let quickArenaOpen = false;
     let worldMenuOpen = false;
+    let homeOpen = true;
+    let friendsOpen = false;
+    let catalogueQuery = "";
+    let catalogueType = "";
     let selectedStarterId = null;
     let dialogueIndex = 0;
     let partnerPosition = null;
@@ -1191,8 +1336,11 @@
       };
     }
 
+    const evolutionItems = { suncrest: "Suncrest Shard", lumen: "Lumen Catalyst", sun: "Sun Stone" };
+
     function emptyProgress() {
-      return { creatures: {}, quickTeam: [], wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, stones: { leaf: 0, dusk: 0 }, campaign: emptyCampaign() };
+      return { creatures: {}, quickTeam: [], wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, stones: { leaf: 0, dusk: 0 },
+        evolutionItems: { suncrest: 0, lumen: 0, sun: 0 }, campaign: emptyCampaign() };
     }
 
     function loadProgress() {
@@ -1210,6 +1358,8 @@
           orbs: Number.isSafeInteger(saved.orbs) && saved.orbs >= 0 ? saved.orbs : STARTING_ORBS,
           stones: Object.fromEntries(["leaf", "dusk"].map((kind) =>
             [kind, Number.isSafeInteger(saved.stones?.[kind]) && saved.stones[kind] >= 0 ? saved.stones[kind] : 0])),
+          evolutionItems: Object.fromEntries(Object.keys(evolutionItems).map((kind) =>
+            [kind, Number.isSafeInteger(saved.evolutionItems?.[kind]) && saved.evolutionItems[kind] >= 0 ? saved.evolutionItems[kind] : 0])),
           campaign: normalizeCampaign(saved.campaign),
           quickTeam: normalizeQuickTeam(saved.quickTeam)
         };
@@ -1243,6 +1393,10 @@
     }
 
     function quickMoveRows(creature, form) {
+      if (creature.stageMovePools) {
+        return [...creature.stageMovePools.slice(0, creature.stages.indexOf(form) + 1).flat(), ...creature.extraMoves]
+          .filter((move, index, rows) => rows.findIndex((other) => other[1] === move[1]) === index);
+      }
       const branch = Object.entries(creature.branches || {}).find(([, stage]) => stage === form)?.[0];
       const stageIndex = creature.stages.indexOf(form);
       const reachedStage = branch ? creature.stages.length : stageIndex;
@@ -1290,6 +1444,10 @@
         return quickStages(creature).find((stage) => stage.name === quickBuild(creature)?.form) || creature.stages.at(-1);
       }
       const saved = creatureProgress(creature);
+      if (creature.evolutionRules) {
+        const stage = Number.isInteger(saved.evolutionStage) ? Math.max(0, Math.min(2, saved.evolutionStage)) : 0;
+        return creature.stages[stage];
+      }
       if (creature.branches && creature.branches[saved.branch] && level >= creature.stages.at(-1).level) {
         return creature.branches[saved.branch];
       }
@@ -1308,6 +1466,9 @@
       let rows;
       if (useQuick) {
         rows = quickMoveRows(creature, formAtLevel(creature, level, true));
+      } else if (creature.stageMovePools) {
+        const stage = creature.stages.indexOf(formAtLevel(creature, level, false));
+        rows = creature.stageMovePools.slice(0, stage + 1).flat().filter(([learnLevel]) => learnLevel <= level);
       } else {
         const saved = creatureProgress(creature);
         const branchMoves = creature.branches && formAtLevel(creature, level, false) === creature.branches[saved.branch]
@@ -1351,6 +1512,54 @@
 
     function typeEffectiveness(moveType, defenderTypes) {
       return defenderTypes.reduce((multiplier, type) => multiplier * (typeChart[moveType]?.[type] ?? 1), 1);
+    }
+
+    function openTypeChart() {
+      const content = $("type-chart-content");
+      if (!content.children.length) {
+        const types = Object.keys(typeChart);
+        const table = document.createElement("table");
+        table.className = "type-chart-table";
+        table.setAttribute("aria-label", "Attack type by defending type effectiveness");
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        const corner = document.createElement("th");
+        corner.textContent = "Attack / Defend";
+        headerRow.append(corner);
+        types.forEach((type) => {
+          const header = document.createElement("th");
+          header.setAttribute("scope", "col");
+          header.textContent = type;
+          header.title = type;
+          headerRow.append(header);
+        });
+        head.append(headerRow);
+        const body = document.createElement("tbody");
+        types.forEach((attackType) => {
+          const row = document.createElement("tr");
+          const rowHeader = document.createElement("th");
+          rowHeader.setAttribute("scope", "row");
+          rowHeader.textContent = attackType;
+          row.append(rowHeader);
+          types.forEach((defendType) => {
+            const multiplier = typeEffectiveness(attackType, [defendType]);
+            const cell = document.createElement("td");
+            const effect = multiplier === 0 ? "no effect" : multiplier > 1 ? "super effective" :
+              multiplier < 1 ? "not very effective" : "normal damage";
+            cell.textContent = multiplier === 0 ? "0x" : multiplier === 2 ? "2x" :
+              multiplier === 0.5 ? "1/2x" : "1x";
+            cell.className = multiplier === 0 ? "effect-none" : multiplier > 1 ? "effect-super" :
+              multiplier < 1 ? "effect-resisted" : "effect-neutral";
+            cell.setAttribute("aria-label", `${attackType} against ${defendType}: ${effect} (${cell.textContent})`);
+            cell.title = `${attackType} against ${defendType}: ${effect}`;
+            row.append(cell);
+          });
+          body.append(row);
+        });
+        table.append(head, body);
+        content.append(table);
+      }
+      $("type-chart-dialog").showModal();
     }
 
     function calculateDamage(attacker, attackerLevel, defender, defenderLevel, move, terrain = null, defenderTypes = null) {
@@ -1522,10 +1731,7 @@
       image.alt = form.name;
       image.addEventListener("error", showFallback, { once: true });
 
-      if (["glimlet", "orbitelle", "orraculon", "hushkit", "havenna", "sprigpup", "reedrafter", "bloomarsh", "mourndrift", "chillusk", "tuskerry", "borealrus", "bubblush", "frillune", "nudilune",
-        "rillisk", "torrasil", "cataragon", "dewskiff", "rillweave", "skimmerach",
-        "wispurr", "penumbral", "eclipsynx", "rooklet", "masquill", "corvoracle",
-        "viplit", "mesmobra", "oracobra", "niphide", "veilnymph", "gloamantis"].includes(filename)) return image;
+      if (!spriteSheetForms.has(form.name)) return image;
 
       const sheet = new Image();
       sheet.addEventListener("load", () => {
@@ -1556,9 +1762,11 @@
       }, 600));
     }
 
-    function animateAttack(side) {
+    function animateAttack(side, move, options) {
       const artwork = $(`${side}-art`).firstElementChild;
       if (artwork) animateMonAttack(artwork);
+      if (move) return moveAnimations.play($("battle-stage"), $(`${side}-art`),
+        $(`${side === "player" ? "enemy" : "player"}-art`), move, options);
     }
 
     let evolutionQueue = [];
@@ -1630,7 +1838,7 @@
       event.newWildPool.forEach(({ id, minLevel }) => {
         const creature = creatures.find((entry) => entry.id === id);
         const level = Math.max(event.level, minLevel || 1);
-        if (formAtLevel(creature, level).types.some((type) => event.terrain.types.includes(type))) {
+        if (creature.evolutionRules || formAtLevel(creature, level).types.some((type) => event.terrain.types.includes(type))) {
           localCreatures.push({ creature, level });
         }
       });
@@ -1661,7 +1869,7 @@
 
     function renderOnboarding() {
       const campaign = progress.campaign;
-      const adventure = gameMode === "adventure";
+      const adventure = gameMode === "adventure" && !homeOpen && !friendsOpen;
       const needsStarter = !campaign.starterCreatureId;
       const phase = campaign.world?.phase;
       const showSetup = adventure && campaign.introComplete && phase === "setup";
@@ -1671,9 +1879,24 @@
       const showIntro = adventure && needsStarter && !campaign.introComplete;
       $("adventure-onboarding").hidden = !(showIntro || showSetup || showStarter);
       $("game-content").hidden = adventure && (needsStarter || showSetup || (campaign.world && !campaign.world.journeyStarted));
+      if (homeOpen || friendsOpen) $("game-content").hidden = true;
       $("world-screen").hidden = !showMap;
       $("resume-adventure").hidden = !canShowMap || !worldMenuOpen;
-      ["topbar", "adventure-onboarding", "online-room", "game-content", "resume-adventure"].forEach((id) => {
+      $("home-screen").hidden = !homeOpen;
+      $("page-navigation").hidden = homeOpen || showMap || state.active;
+      $("online-room").hidden = !friendsOpen;
+      $("journey-dashboard").hidden = !campaign.starterCreatureId;
+      $("home-continue").disabled = !campaign.started || saveReadError;
+      $("home-start").disabled = saveReadError;
+      $("home-start").classList.toggle("featured", !campaign.started);
+      $("home-continue").classList.toggle("featured", campaign.started);
+      $("home-save-summary").textContent = campaign.started
+        ? `Save ${activeSaveSlot} · ${campaign.badges} / 8 badges · Pick up where you left off.`
+        : "Start a journey to continue your adventure here.";
+      $("home-save-note").textContent = saveReadError ? "Save unavailable. Open Save Files to choose another slot."
+        : saveWriteError ? "Saving failed. Check browser storage before continuing."
+          : `Save ${activeSaveSlot} selected. Your progress stays on this device.`;
+      ["topbar", "home-screen", "page-navigation", "adventure-onboarding", "online-room", "game-content"].forEach((id) => {
         $(id).inert = showMap;
       });
       if (showMap) {
@@ -1926,11 +2149,121 @@
         $(`buy-${kind}-stone`).disabled = progress.coins < 500 || progress.stones[kind] >= Number.MAX_SAFE_INTEGER;
         $(`use-${kind}-stone`).disabled = !eligible || !progress.stones[kind] || (kind === "dusk" && !isNight());
       }
+      const stock = $("light-evolution-items");
+      stock.replaceChildren();
+      Object.entries(evolutionItems).forEach(([kind, name]) => {
+        const buy = document.createElement("button");
+        buy.type = "button";
+        buy.className = "onboarding-primary";
+        buy.textContent = `BUY ${name.toUpperCase()} · 500 COINS (${progress.evolutionItems[kind]} owned)`;
+        buy.disabled = progress.coins < 500 || progress.evolutionItems[kind] >= Number.MAX_SAFE_INTEGER;
+        buy.addEventListener("click", () => purchaseEvolutionItem(kind));
+        stock.append(buy);
+      });
+      lightCreatures.filter((creature) => progress.campaign.unlockedCreatureIds.includes(creature.id)).forEach((creature) => {
+        const saved = creatureProgress(creature);
+        const form = formAtLevel(creature);
+        const rule = creature.evolutionRules[creature.stages.indexOf(form)];
+        if (!rule || (!rule.item && !rule.heldItem)) return;
+        const kind = rule.item || rule.heldItem;
+        const use = document.createElement("button");
+        use.type = "button";
+        use.className = "onboarding-secondary";
+        use.textContent = rule.heldItem
+          ? `${saved.heldItem === kind ? "TAKE" : "GIVE"} ${evolutionItems[kind].toUpperCase()} ${saved.heldItem === kind ? "FROM" : "TO"} ${form.name.toUpperCase()}`
+          : `USE ${evolutionItems[kind].toUpperCase()} ON ${form.name.toUpperCase()}${rule.moves ? ` (equip ${rule.moves.join(" / ")})` : ""}`;
+        use.disabled = saved.heldItem !== kind && !progress.evolutionItems[kind];
+        use.addEventListener("click", () => useEvolutionItem(creature, kind));
+        stock.append(use);
+      });
+    }
+
+    function purchaseEvolutionItem(kind) {
+      if ($("monstore").hidden || !Object.hasOwn(evolutionItems, kind) ||
+          progress.coins < 500 || progress.evolutionItems[kind] >= Number.MAX_SAFE_INTEGER) return;
+      progress.coins -= 500;
+      progress.evolutionItems[kind]++;
+      if (!saveProgress()) {
+        progress.coins += 500;
+        progress.evolutionItems[kind]--;
+        $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
+      } else $("world-message").textContent = `You bought a ${evolutionItems[kind]}!`;
+      renderMonstore();
+    }
+
+    function useEvolutionItem(creature, kind) {
+      if ($("monstore").hidden || !progress.campaign.unlockedCreatureIds.includes(creature.id)) return;
+      const saved = creatureProgress(creature);
+      const rule = creature.evolutionRules?.[creature.stages.indexOf(formAtLevel(creature))];
+      if (!rule || (rule.item !== kind && rule.heldItem !== kind)) return;
+      const previous = { ...saved, moves: saved.moves?.slice() };
+      const inventory = { ...progress.evolutionItems };
+      const before = formAtLevel(creature);
+      const hp = creatureStats(creature).maxHp;
+      let evolved = false;
+      if (rule.heldItem && saved.heldItem === kind) {
+        if (progress.evolutionItems[kind] >= Number.MAX_SAFE_INTEGER) return;
+        saved.heldItem = null;
+        progress.evolutionItems[kind]++;
+      } else {
+        if (!progress.evolutionItems[kind]) return;
+        if (rule.item) {
+          evolved = evolveConditional(creature, "item", kind);
+          if (!evolved) {
+            $("world-message").textContent = `${before.name} needs ${rule.moves?.join(" and ") || "its evolution requirements"} equipped first.`;
+            return;
+          }
+        } else saved.heldItem = kind;
+        progress.evolutionItems[kind]--;
+      }
+      if (evolved && Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - hp;
+      if (!saveProgress()) {
+        progress.creatures[creature.id] = previous;
+        progress.evolutionItems = inventory;
+        $("world-message").textContent = "Could not save the item change. Restore browser storage and try again.";
+      } else if (evolved) {
+        const after = formAtLevel(creature);
+        $("world-message").textContent = `${before.name} evolved into ${after.name}!`;
+        showEvolutions([{ from: before, to: after }]);
+        renderSelection();
+      } else $("world-message").textContent = saved.heldItem
+        ? `${before.name} is holding a ${evolutionItems[kind]}.`
+        : `You took back the ${evolutionItems[kind]}.`;
+      renderMonstore();
     }
 
     function isNight() {
       const hour = new Date().getHours();
       return hour >= 18 || hour < 6;
+    }
+
+    function atEvolutionSite(id) {
+      const world = progress.campaign.world;
+      return world?.scene === "region" && currentRegionPlace()?.evolutionSites?.some((site) =>
+        site.id === id && Math.abs(world.x - site.x) + Math.abs(world.y - site.y) <= 2);
+    }
+
+    function evolveConditional(creature, trigger = "level", item = null) {
+      const saved = creatureProgress(creature);
+      const before = formAtLevel(creature, saved.level, false);
+      const stage = creature.stages.indexOf(before);
+      const rule = creature.evolutionRules?.[stage];
+      if (!rule || (rule.item ? trigger !== "item" || rule.item !== item : trigger !== "level")) return false;
+      const hour = new Date().getHours();
+      const selected = creatureStats(creature, saved.level, true, false).moves.map((move) => move.name);
+      if ((rule.level && saved.level < rule.level) ||
+          (rule.friendship && saved.friendship < rule.friendship) ||
+          (rule.steps && (!Number.isSafeInteger(saved.companionSteps) || saved.companionSteps < rule.steps)) ||
+          (rule.moves && !rule.moves.every((name) => selected.includes(name))) ||
+          (rule.heldItem && saved.heldItem !== rule.heldItem) ||
+          (rule.time === "sunrise" && hour !== 6) ||
+          (rule.time === "twilight" && hour !== 5 && hour !== 17) ||
+          (rule.time === "night" && !isNight()) ||
+          (rule.location && !atEvolutionSite(rule.location))) return false;
+      saved.evolutionStage = stage + 1;
+      if (rule.heldItem) saved.heldItem = null;
+      equipEvolutionMove(creature, selected, creature.stageEvolutionMoves[creature.stages[stage + 1].name]);
+      return true;
     }
 
     function equipEvolutionMove(creature, selected, name) {
@@ -1945,6 +2278,11 @@
       const world = progress.campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
+      if (action === "evolution-site") {
+        const site = place.evolutionSites.find((entry) => entry.x === world.x && entry.y === world.y);
+        $("world-message").textContent = `${site.name}: ${site.hint} Press interact for a wild battle here.`;
+        return;
+      }
       if (place) {
         const landmark = fernlightWorld.landmarkAt(place, world.x, world.y);
         const hints = {
@@ -2037,6 +2375,12 @@
       }
       world.x = next.x;
       world.y = next.y;
+      const companion = state.team[0];
+      if (companion?.id === "flashrunner-line" && formAtLevel(companion).name === "Voltrail") {
+        const saved = creatureProgress(companion);
+        saved.companionSteps = Math.min(1500, (Number.isSafeInteger(saved.companionSteps) && saved.companionSteps >= 0
+          ? saved.companionSteps : 0) + 1);
+      }
       if (fernlightWorld.exitAt(world.scene, world.x, world.y)) {
         interactInWorld(true);
         renderWorld();
@@ -2180,7 +2524,11 @@
       const world = campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
-      if (action === "shop-counter") {
+      if (action === "evolution-site") {
+        const wild = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
+        startWorldEncounter(wild);
+        return;
+      } else if (action === "shop-counter") {
         $("monstore").hidden = false;
         renderMonstore();
         $("world-message").textContent = "Welcome to the Monstore!";
@@ -2512,13 +2860,20 @@
       $("game-content").classList.toggle("quick-builder", gameMode === "quick" && !quickArenaOpen);
       $("arena-actions").hidden = gameMode !== "quick" || !quickArenaOpen;
       $("arena-rematch").hidden = state.active;
-      $("intro-eyebrow").textContent = gameMode === "quick" ? "Quick battle · Team builder" : "Explore the region. Earn your place.";
-      $("intro-heading").textContent = gameMode === "quick" ? "Build your arena team." : "Your journey starts here.";
+      $("intro-eyebrow").textContent = gameMode === "quick" ? "Team Building / Mon catalogue" : "Your adventure / Overview";
+      $("intro-heading").textContent = gameMode === "quick" ? "Find your next great team." : "Your journey through Asterwild.";
       $("intro-description").textContent = gameMode === "quick"
-        ? "Choose your Mon and customize their builds. When you're ready, enter the arena to face a challenger."
+        ? "Explore every evolution line, mix your favorites, and customize their abilities and moves. Your arena team saves separately from your journey."
         : "Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.";
       rosterList.replaceChildren();
+      let visibleCreatures = 0;
       creatures.forEach((creature) => {
+        const stages = quickStages(creature);
+        const matches = gameMode !== "quick" || (
+          stages.some((stage) => stage.name.toLowerCase().includes(catalogueQuery)) &&
+          (!catalogueType || stages.some((stage) => stage.types.includes(catalogueType))));
+        if (!matches) return;
+        visibleCreatures++;
         const saved = gameMode === "adventure" ? creatureProgress(creature) : null;
         const level = saved ? saved.level : QUICK_BATTLE_LEVEL;
         const form = gameMode === "quick" && !quickBuild(creature)
@@ -2530,7 +2885,7 @@
         card.className = `roster-card${selected ? " selected" : ""}${unlocked ? "" : " locked"}`;
         card.disabled = state.active || !unlocked;
         card.setAttribute("aria-pressed", String(selected));
-        card.title = `${form.description || creature.description} ${unlocked ? "" : `Not yet found in Adventure. ${creature.unlock ? `${creature.unlock}.` : ""}`}`;
+        card.title = `${form.description || creature.description} ${creature.evolutionHint || ""} ${unlocked ? "" : `Not yet found in Adventure. ${creature.unlock ? `${creature.unlock}.` : ""}`}`;
         card.addEventListener("click", () => {
           if (state.active) return;
           const selectedIndex = state.team.findIndex((member) => member.id === creature.id);
@@ -2560,6 +2915,9 @@
         detail.textContent = `${form.types.join("/")} · Lv. ${level}`;
         const ability = document.createElement("small");
         ability.textContent = unlocked ? form.ability : "Not yet found in Adventure";
+        const evolutionLine = document.createElement("small");
+        evolutionLine.className = "evolution-line";
+        evolutionLine.textContent = stages.map((stage) => stage.name).join(" / ");
         const xpTrack = document.createElement("span");
         xpTrack.className = "creature-xp";
         const xpFill = document.createElement("span");
@@ -2568,6 +2926,7 @@
           xpTrack.append(xpFill);
         }
         info.append(name, detail, ability);
+        if (gameMode === "quick") info.append(evolutionLine);
         if (saved) info.append(xpTrack);
         card.append(emoji, info);
         emoji.style.setProperty("--tint", form.tint);
@@ -2591,6 +2950,12 @@
           const stats = creatureStats(creature);
           type.textContent = `${form.types.join("/")} · Lv. ${currentLevel(creature)}${gameMode === "adventure" ? ` · HP ${adventureHp(creature)}/${stats.maxHp}` : ""}`;
           info.append(name, type);
+          if (gameMode === "adventure" && creature.evolutionHint) {
+            const hint = document.createElement("small");
+            hint.textContent = creature.evolutionHint + (form.name === "Voltrail"
+              ? ` Walking: ${creatureProgress(creature).companionSteps || 0}/1,500.` : "");
+            info.append(hint);
+          }
           if (gameMode === "quick") {
             const label = document.createElement("label");
             label.className = "small-label";
@@ -2699,7 +3064,19 @@
       }
 
       $("team-count").textContent = `${state.team.length} / ${MAX_PARTY}`;
-      $("roster-count").textContent = `Your notes · ${creatures.length} evolution lines`;
+      $("roster-heading").textContent = gameMode === "quick" ? "MON CATALOGUE" : "CREATURE INDEX";
+      $("catalogue-tools").hidden = gameMode !== "quick";
+      $("catalogue-empty").hidden = gameMode !== "quick" || visibleCreatures > 0;
+      $("roster-count").textContent = gameMode === "quick"
+        ? `${visibleCreatures} / ${creatures.length} evolution lines`
+        : `Your notes · ${creatures.length} evolution lines`;
+      $("team-composition").hidden = gameMode !== "quick";
+      const teamTypes = new Map();
+      state.team.forEach((creature) => formAtLevel(creature).types.forEach((type) =>
+        teamTypes.set(type, (teamTypes.get(type) || 0) + 1)));
+      $("team-composition").textContent = teamTypes.size
+        ? `Your team's types: ${[...teamTypes].map(([type, count]) => `${type} (${count})`).join(" / ")}`
+        : "Mix up to six Mon to explore different team combinations.";
       $("roster-tip").textContent = gameMode === "quick"
         ? "Choose a Mon line, then select its evolution stage, ability and up to four moves in Your team."
         : "Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.";
@@ -2829,6 +3206,7 @@
       }
       const firstHealthy = gameMode === "adventure" ? state.team.findIndex((creature) => adventureHp(creature) > 0) : 0;
       if (firstHealthy < 0) return;
+      moveAnimations.clear($("battle-stage"));
       const event = selectedEvent ? { ...selectedEvent, replay: state.selectedEventIndex < progress.campaign.nextEventIndex } : null;
       if (gameMode === "quick") quickArenaOpen = true;
       state.match++;
@@ -2884,7 +3262,7 @@
           const evolutionEvents = [];
           state.team.forEach((creature) => {
             const saved = creatureProgress(creature);
-            if (creature.friendshipEvolution) {
+            if (creature.friendshipEvolution || creature.evolutionRules?.some((rule) => rule.friendship)) {
               const before = saved.friendship;
               saved.friendship = Math.min(255, (before || 0) + 12);
             }
@@ -2896,6 +3274,7 @@
               const previousMoves = creature.stageEvolutionMoves ? creatureStats(creature, saved.level).moves.map((move) => move.name) : [];
               saved.xp -= xpForNextLevel(saved.level);
               saved.level++;
+              if (creature.evolutionRules) evolveConditional(creature);
               if (creature.friendshipFinalLevel && !saved.friendshipEvolved &&
                   saved.level >= creature.friendshipFinalLevel && saved.friendship >= 255) {
                 const selected = creatureStats(creature, saved.level).moves.map((move) => move.name);
@@ -2903,7 +3282,7 @@
                 equipEvolutionMove(creature, selected, creature.evolutionMoves[0][1]);
               }
               const nextForm = formAtLevel(creature, saved.level);
-              if (nextForm !== previousForm && creature.stageEvolutionMoves?.[nextForm.name]) {
+              if (nextForm !== previousForm && !creature.evolutionRules && creature.stageEvolutionMoves?.[nextForm.name]) {
                 equipEvolutionMove(creature, previousMoves, creature.stageEvolutionMoves[nextForm.name]);
               }
               const leveledForm = nextForm.name;
@@ -3028,6 +3407,7 @@
     }
 
     function resetBattle() {
+      moveAnimations.clear($("battle-stage"));
       state.active = false;
       state.waiting = false;
       state.match = 0;
@@ -3050,6 +3430,8 @@
 
     function setGameMode(mode) {
       if (state.active || !["adventure", "quick"].includes(mode)) return;
+      homeOpen = false;
+      friendsOpen = false;
       gameMode = mode;
       quickArenaOpen = false;
       const ids = mode === "adventure" ? progress.campaign.partyIds : progress.quickTeam.map((entry) => entry.id);
@@ -3061,6 +3443,95 @@
     }
 
     installBattleEffects();
+
+    const compactTeamLayout = window.matchMedia?.("(max-width: 700px)");
+    if (compactTeamLayout) {
+      const updateTeamLayout = () => { $("team-editor").open = !compactTeamLayout.matches; };
+      updateTeamLayout();
+      compactTeamLayout.addEventListener("change", updateTeamLayout);
+    }
+
+    function openHome() {
+      if (state.active) return;
+      stopWorldWalking();
+      homeOpen = true;
+      friendsOpen = false;
+      quickArenaOpen = false;
+      $("monstore").hidden = true;
+      renderSelection();
+      $("home-title").focus();
+    }
+
+    function continueJourney() {
+      if (!progress.campaign.started || saveReadError || state.active) return;
+      worldMenuOpen = false;
+      setGameMode("adventure");
+      if (!$("world-screen").hidden) $("world-map").focus();
+      else if (!$("character-setup").hidden) $("character-style").focus();
+      else if (!$("onboarding-starters").hidden) $("onboarding-starters").focus();
+      else $("continue-to-starters").focus();
+    }
+
+    $("back-home").addEventListener("click", openHome);
+    ["type-chart-home", "type-chart-nav", "type-chart-world", "type-chart-battle"].forEach((id) => {
+      $(id).addEventListener("click", openTypeChart);
+    });
+    $("close-type-chart").addEventListener("click", () => $("type-chart-dialog").close());
+    $("home-start").addEventListener("click", () => {
+      if (saveReadError) return;
+      if (progress.campaign.started) {
+        openSaveDialog();
+        $("save-dialog-message").textContent = "Choose NEW GAME in an empty slot to start another journey. Your current journey will not be overwritten.";
+        return;
+      }
+      worldMenuOpen = false;
+      progress.campaign.started = true;
+      if (!saveProgress()) {
+        progress.campaign.started = false;
+        renderOnboarding();
+        return;
+      }
+      setGameMode("adventure");
+      $("continue-to-starters").focus();
+    });
+    $("home-continue").addEventListener("click", continueJourney);
+    $("home-team").addEventListener("click", () => {
+      setGameMode("quick");
+      $("intro-heading").focus();
+    });
+    $("home-quick").addEventListener("click", () => {
+      setGameMode("quick");
+      if (state.team.length) startMatch();
+      if (!state.active) $("intro-heading").focus();
+    });
+    $("home-friends").addEventListener("click", () => {
+      stopWorldWalking();
+      homeOpen = false;
+      friendsOpen = true;
+      renderSelection();
+      $("online-heading").focus();
+    });
+    $("journey-dashboard").addEventListener("click", () => {
+      worldMenuOpen = true;
+      setGameMode("adventure");
+      $("intro-heading").focus();
+    });
+    const catalogueTypes = [...new Set([...Object.keys(typeChart),
+      ...creatures.flatMap((creature) => quickStages(creature).flatMap((stage) => stage.types))])].sort();
+    catalogueTypes.forEach((type) => {
+      const option = document.createElement("option");
+      option.value = type;
+      option.textContent = type;
+      $("mon-type").append(option);
+    });
+    $("mon-search").addEventListener("input", () => {
+      catalogueQuery = $("mon-search").value.trim().toLowerCase();
+      renderSelection();
+    });
+    $("mon-type").addEventListener("change", () => {
+      catalogueType = $("mon-type").value;
+      renderSelection();
+    });
 
     $("import-adventure-team").addEventListener("click", () => {
       if (gameMode !== "quick" || state.active || !progress.campaign.complete || !progress.campaign.partyIds.length) return;
@@ -3172,11 +3643,11 @@
     });
     $("world-menu").addEventListener("click", () => {
       worldMenuOpen = true;
-      $("monstore").hidden = true;
-      renderSelection();
-      $("resume-adventure").focus();
+      openHome();
     });
     function resumeAdventure() {
+      homeOpen = false;
+      friendsOpen = false;
       worldMenuOpen = false;
       renderSelection();
       $("world-map").focus();

@@ -183,6 +183,32 @@ const newCreatures = [
       { level: 38, name: "Phantomast", types: ["Ghost", "Water"], ability: "Cursed Body / Swift Swim · HA Phantom Fog", abilities: ["Cursed Body", "Swift Swim", "Phantom Fog"], hp: 95, atk: 60, def: 85, spa: 115, spd: 100, spe: 75, emoji: "🦈", tint: "#4b9d99" }
     ],
     moves: [[1, "Astonish", "Ghost", 15, "Physical"], [1, "Water Gun", "Water", 16, "Special"], [10, "Bubble", "Water", 14, "Special"], [20, "Hex", "Ghost", 21, "Special"], [24, "Water Pulse", "Water", 19, "Special"], [30, "Rain Dance", "Water", 0, "Status"], [32, "Shadow Ball", "Ghost", 25, "Special"], [36, "Hydro Pump", "Water", 29, "Special"], [38, "Drowned Haunt", "Ghost", 25, "Special", 90]]
+  },
+  {
+    id: "living-furnace", unlock: "Volcanic routes", description: "A banked ember creature grows into a pressure furnace and then a furnace colossus.",
+    stages: [
+      { level: 1, name: "Cindlet", types: ["Fire"], ability: "Flash Fire · HA Steam Engine", abilities: ["Flash Fire", "Steam Engine"], hp: 45, atk: 50, def: 55, spa: 55, spd: 45, spe: 35, emoji: "🔥", tint: "#a94d34" },
+      { level: 18, name: "Embervault", types: ["Fire"], ability: "Flash Fire · HA Steam Engine", abilities: ["Flash Fire", "Steam Engine"], hp: 70, atk: 82, def: 78, spa: 60, spd: 65, spe: 48, emoji: "🔥", tint: "#893d2e" },
+      { level: 38, name: "Furnarok", types: ["Fire"], ability: "Flash Fire / White Smoke · HA Steam Engine", abilities: ["Flash Fire", "White Smoke", "Steam Engine"], hp: 95, atk: 120, def: 100, spa: 55, spd: 80, spe: 65, emoji: "🔥", tint: "#6d3127" }
+    ],
+    moves: [[1, "Ember", "Fire", 15, "Special"], [1, "Tackle", "Normal", 12, "Physical"], [6, "Smokescreen", "Normal", 0, "Status"], [12, "Fire Punch", "Fire", 21, "Physical"], [18, "Flame Charge", "Fire", 18, "Physical"], [24, "Slam", "Normal", 22, "Physical"], [30, "Bulk Up", "Fighting", 0, "Status"], [38, "Furnace Rush", "Fire", 27, "Physical", 90], [42, "Flare Blitz", "Fire", 29, "Physical"], [46, "Body Press", "Fighting", 22, "Physical"], [50, "Double-Edge", "Normal", 29, "Physical"]]
+  },
+  {
+    id: "buried-kiln", unlock: "Volcanic routes", description: "A rolling spiral of clay tends a hidden ember and becomes an earthen kiln.",
+    stages: [
+      { level: 1, name: "Scoroll", types: ["Fire", "Ground"], ability: "Magma Armor · HA Sand Stream", abilities: ["Magma Armor", "Sand Stream"], hp: 65, atk: 65, def: 70, spa: 40, spd: 55, spe: 30, emoji: "🟠", tint: "#b86d4a" },
+      { level: 18, name: "Magmantle", types: ["Fire", "Ground"], ability: "Magma Armor / Sand Stream · HA Earth Eater", abilities: ["Magma Armor", "Sand Stream", "Earth Eater"], hp: 100, atk: 110, def: 120, spa: 45, spd: 80, spe: 35, emoji: "🟠", tint: "#9c5941" }
+    ],
+    moves: [[1, "Mud-Slap", "Ground", 16, "Special"], [1, "Ember", "Fire", 15, "Special"], [8, "Rollout", "Rock", 18, "Physical"], [14, "Flame Wheel", "Fire", 19, "Physical"], [18, "Heat Crash", "Fire", 24, "Physical"], [24, "Dig", "Ground", 22, "Physical"], [30, "Bulldoze", "Ground", 20, "Physical"], [36, "Drill Run", "Ground", 23, "Physical"], [42, "Kilncoil", "Fire", 24, "Physical", 80], [46, "Earthquake", "Ground", 28, "Physical"], [50, "Iron Defense", "Steel", 0, "Status"]]
+  },
+  {
+    id: "frostfire-quills", unlock: "Snowy forests", description: "A warm-furred, frozen-quilled creature carries winter fire through the forest.",
+    stages: [
+      { level: 1, name: "Kindlquill", types: ["Fire", "Ice"], ability: "Blaze · HA Snow Cloak", abilities: ["Blaze", "Snow Cloak"], hp: 48, atk: 58, def: 45, spa: 52, spd: 43, spe: 55, emoji: "🦔", tint: "#9e9a91" },
+      { level: 18, name: "Rimepyre", types: ["Fire", "Ice"], ability: "Blaze · HA Snow Cloak", abilities: ["Blaze", "Snow Cloak"], hp: 70, atk: 82, def: 68, spa: 72, spd: 62, spe: 72, emoji: "🦔", tint: "#8b958f" },
+      { level: 38, name: "Sylvaburn", types: ["Fire", "Ice"], ability: "Blaze / Snow Warning · HA Flash Fire", abilities: ["Blaze", "Snow Warning", "Flash Fire"], hp: 92, atk: 112, def: 88, spa: 98, spd: 82, spe: 90, emoji: "🦔", tint: "#7c8b87" }
+    ],
+    moves: [[1, "Ember", "Fire", 15, "Special"], [1, "Powder Snow", "Ice", 14, "Special"], [6, "Defense Curl", "Normal", 0, "Status"], [12, "Quick Attack", "Normal", 15, "Physical"], [18, "Ice Shard", "Ice", 15, "Physical"], [24, "Flame Charge", "Fire", 18, "Physical"], [30, "Icicle Crash", "Ice", 24, "Physical"], [38, "Sylvan Frostfire", "Fire", 26, "Special", 90], [42, "Flare Blitz", "Fire", 29, "Physical"], [46, "Blizzard", "Ice", 28, "Special"], [50, "Swords Dance", "Normal", 0, "Status"]]
   }
 ];
 
@@ -192,6 +218,9 @@ const additionalMoves = {
   "drifting-garden": [],
   "glacier-sentinel": [],
   "tidewish": [],
+  "living-furnace": [],
+  "buried-kiln": [],
+  "frostfire-quills": [],
   "wind-courier": [
     [3, "Growl", "Normal", 0, "Status"], [19, "Pursuit Dive", "Flying", 20, "Physical", 60],
     [20, "Feather Dance", "Flying", 0, "Status"], [24, "Agility", "Psychic", 0, "Status"],
@@ -292,6 +321,14 @@ const additionalMoves = {
 };
 
 const newStageDescriptions = {
+  Cindlet: "A quiet banked ember that settles among cold ashes until a narrow opening brightens.",
+  Embervault: "A pressure furnace that closes its protective shutters before gathering heat for a heavy strike.",
+  Furnarok: "A towering furnace colossus that releases heat in carefully timed bursts between heavy blows.",
+  Scoroll: "A terracotta clay coil that repairs damaged sections with fresh soil and its central ember.",
+  Magmantle: "A massive earthen kiln that rebuilds its mantle from local soil and mineral-rich clay.",
+  Kindlquill: "A warm-furred creature whose frozen quills protect it in the coldest forest paths.",
+  Rimepyre: "A frostfire quill beast that curls beneath its glowing fur to conserve warmth.",
+  Sylvaburn: "An imposing guardian with a mantle of blazing fur and long frozen quills.",
   Rillisk: "A playful serpentine river dragon that practices making whirlpools and racing leaves downstream.",
   Torrasil: "Its flowing whiskers sense changes in the current as it coils around river stones before storms.",
   Cataragon: "A majestic river guardian whose long coils shelter smaller creatures and guide debris away from narrow channels.",
@@ -317,3 +354,246 @@ newCreatures.forEach((creature) => {
   creature.moves.push(...additionalMoves[creature.id]);
   creature.moves.sort((a, b) => a[0] - b[0]);
 });
+
+const lightMoveData = new Map(newCreatures.flatMap((creature) =>
+  [...creature.moves, ...(creature.evolutionMoves || []), ...Object.values(creature.branchMoves || {}).flat()]
+    .map((row) => [row[1], row.slice(2)])));
+[
+  ["Gleam Spark", "Light", 14, "Special", 40], ["Radiant Beam", "Light", 24, "Special", 80],
+  ["Prism Lance", "Light", 24, "Physical", 85], ["Dawn Mend", "Light", 0, "Status", 0],
+  ["Suncrest Roar", "Light", 25, "Special", 90], ["Promise Glow", "Light", 0, "Status", 0],
+  ["Trailflash", "Light", 21, "Special", 70], ["Aurora Cascade", "Light", 24, "Special", 85],
+  ["Eclipse Feint", "Light", 24, "Physical", 80], ["Caustic Gleam", "Light", 24, "Special", 80],
+  ["Vigil Flame", "Light", 24, "Special", 80], ["Cathedral Break", "Light", 24, "Physical", 85],
+  ["Sunlace", "Light", 22, "Special", 75],
+  ["Sunny Day", "Fire", 0, "Status"], ["Morning Sun", "Normal", 0, "Status"],
+  ["Solar Beam", "Grass", 29, "Special", 120], ["Hyper Beam", "Normal", 32, "Special", 150],
+  ["Heat Wave", "Fire", 26, "Special", 95], ["Breaking Swipe", "Dragon", 19, "Physical", 60],
+  ["Weather Ball", "Normal", 16, "Special", 50], ["Sleep Talk", "Normal", 0, "Status"],
+  ["Mirror Coat", "Psychic", 0, "Special"], ["Encore", "Normal", 0, "Status"],
+  ["Yawn", "Normal", 0, "Status"], ["Baton Pass", "Normal", 0, "Status"],
+  ["Spark", "Electric", 20, "Physical", 65], ["Electro Ball", "Electric", 22, "Special"],
+  ["Charge", "Electric", 0, "Status"], ["Extreme Speed", "Normal", 24, "Physical", 80],
+  ["Electric Terrain", "Electric", 0, "Status"], ["Thunder", "Electric", 28, "Special", 110],
+  ["Volt Switch", "Electric", 21, "Special", 70], ["Thunder Wave", "Electric", 0, "Status"],
+  ["Double Kick", "Fighting", 19, "Physical", 60], ["Howl", "Normal", 0, "Status"],
+  ["Stomp", "Normal", 20, "Physical", 65], ["Haze", "Ice", 0, "Status"],
+  ["Hone Claws", "Dark", 0, "Status"], ["Psycho Cut", "Psychic", 21, "Physical", 70],
+  ["Acrobatics", "Flying", 19, "Physical", 55], ["Parting Shot", "Dark", 0, "Status"],
+  ["Acid Spray", "Poison", 14, "Special", 40], ["Sludge Wave", "Poison", 26, "Special", 95],
+  ["Venom Drench", "Poison", 0, "Status"], ["Mud Shot", "Ground", 17, "Special", 55],
+  ["Mystical Fire", "Fire", 22, "Special", 75], ["Headbutt", "Normal", 21, "Physical", 70],
+  ["Metal Burst", "Steel", 0, "Physical"], ["Giga Impact", "Normal", 32, "Physical", 150],
+  ["Gyro Ball", "Steel", 22, "Physical"], ["Curse", "Ghost", 0, "Status"],
+  ["Wide Guard", "Rock", 0, "Status"], ["Silver Wind", "Bug", 19, "Special", 60],
+  ["Stun Spore", "Grass", 0, "Status"], ["Sweet Scent", "Normal", 0, "Status"],
+  ["Quiver Dance", "Bug", 0, "Status"], ["Rage Powder", "Bug", 0, "Status"],
+  ["Pollen Puff", "Bug", 25, "Special", 90], ["Sleep Powder", "Grass", 0, "Status"],
+  ["Defog", "Flying", 0, "Status"],
+  ["Ancient Power", "Rock", 18, "Special"], ["Dragon Claw", "Dragon", 23, "Physical"],
+  ["Thunder Shock", "Electric", 15, "Special"], ["Discharge", "Electric", 24, "Special"],
+  ["Chilling Water", "Water", 16, "Special"], ["Play Rough", "Fairy", 25, "Physical"],
+  ["Mirror Shot", "Steel", 19, "Special"], ["Flash Cannon", "Steel", 25, "Special"],
+  ["Bug Buzz", "Bug", 25, "Special"]
+].forEach(([name, ...data]) => lightMoveData.set(name, data));
+
+const lightCreatures = [
+  {
+    id: "suncrest-line", unlock: "Route 8 · Caldera Rise", types: ["Light", "Dragon"],
+    abilities: ["Shed Skin", "Solar Power", "Marvel Scale"], tint: "#edc66e", stats: [85, 85, 85, 120, 100, 75],
+    description: "Sunbathing dragons store solar energy in translucent crystal crests and shelter smaller companions beneath golden wings.",
+    evolutionRules: [{ level: 22 }, { time: "sunrise", heldItem: "suncrest" }],
+    evolutionHint: "Solisk: level 22. Aurorake: level up at 6-6:59 a.m. holding a Suncrest Shard (consumed).",
+    forms: [
+      ["Solisk", "A small four-legged cream dragon with golden feet, an amber forehead bud and a softly glowing translucent neck crest. Its rounded muzzle, oversized paws and curling tail look youthful; when nervous, it hides its crystal with its tail. Inquisitive but slow to wake, it moves its favorite sleeping stone to keep it in sunlight."],
+      ["Aurorake", "A lean, long-necked quadrupedal dragon with amber shoulder plates, swept-back crystal horns and small translucent wing membranes between its shoulder spines. Proud and competitive, it climbs ridges to greet sunrise; its orange crest pales to gold as it stores energy."],
+      ["Heliodrake", "A majestic cream-and-gold dragon with strong limbs, a long tail, copper eyes and broad translucent wings veined with amber. Branching horns form an open crown, and its wings cast moving golden patterns. It releases controlled warmth and shelters smaller companions on cold mornings."]
+    ],
+    learnsets: [
+      [[1, "Scratch"], [1, "Growl"], [4, "Gleam Spark"], [8, "Twister"], [12, "Bite"], [16, "Dragon Breath"], [20, "Sunny Day"]],
+      [[0, "Radiant Beam"], [26, "Dragon Tail"], [30, "Ancient Power"], [34, "Dragon Pulse"], [38, "Dawn Mend"], [42, "Flamethrower"]],
+      [[0, "Suncrest Roar"], [46, "Dragon Claw"], [50, "Morning Sun"], [54, "Solar Beam"], [58, "Dragon Dance"], [62, "Draco Meteor"], [66, "Hyper Beam"]]
+    ],
+    extraMoves: ["Protect", "Substitute", "Roost", "Heat Wave", "Earth Power", "Breaking Swipe", "Weather Ball", "Rest", "Sleep Talk"],
+    eggMoves: ["Wish", "Ancient Power", "Mirror Coat"]
+  },
+  {
+    id: "wishhare-line", unlock: "Route 5 · Bellvine Trail", types: ["Light", "Fairy"],
+    abilities: ["Cute Charm", "Healer", "Friend Guard"], tint: "#f0d7b6", stats: [100, 45, 80, 100, 120, 65],
+    description: "Luminous rabbits weave reassurance and entrusted wishes into flowing ribbonlike ear fringes.",
+    evolutionRules: [{ friendship: 255 }, { moves: ["Wish"] }],
+    evolutionHint: "Glimmerbun: level up at maximum friendship. Velvette: level up with Wish equipped (learned at level 32).",
+    forms: [
+      ["Glimmerbun", "A round ivory rabbit with peach paws, luminous freckles, long gold-tufted ears and a chest patch like a loose knot. Its freckles glow rhythmically when content. It comforts discouraged companions with its forehead and gathers plant fibers for communal nests."],
+      ["Velvette", "A graceful, long-legged rabbit with pale blush fur, silky ribbonlike ear fringes and overlapping luminous chest patterns. It remembers the emotional meaning of places and objects, often returning keepsakes before their owners notice they are missing."],
+      ["Seraphare", "A tall quadrupedal ivory hare with blush markings, gold-tipped paws and immense sweeping ears, each trailing three luminous fringes. It has neither wings nor a humanlike torso. It encourages companions to pursue their own wishes, offering healing and gentle strength."]
+    ],
+    learnsets: [
+      [[1, "Tackle"], [1, "Charm"], [4, "Fairy Wind"], [8, "Gleam Spark"], [12, "Baby-Doll Eyes"], [16, "Disarming Voice"]],
+      [[0, "Draining Kiss"], [20, "Helping Hand"], [24, "Life Dew"], [28, "Radiant Beam"], [32, "Wish"], [36, "Safeguard"]],
+      [[0, "Promise Glow"], [40, "Dazzling Gleam"], [44, "Light Screen"], [48, "Moonblast"], [52, "Healing Wish"], [56, "Calm Mind"], [60, "Misty Terrain"]]
+    ],
+    extraMoves: ["Protect", "Substitute", "Reflect", "Psychic", "Shadow Ball", "Rest", "Sleep Talk", "Baton Pass"],
+    eggMoves: ["Encore", "Yawn", "Heal Pulse"]
+  },
+  {
+    id: "flashrunner-line", unlock: "Route 6 · Thunderbloom Road", types: ["Light", "Electric"],
+    abilities: ["Static", "Run Away", "Lightning Rod"], tint: "#edcf73", stats: [75, 70, 70, 110, 80, 120],
+    description: "Swift luminous canines leave glowing footprints and guide travelers between settlements.",
+    evolutionRules: [{ level: 18 }, { steps: 1500 }],
+    evolutionHint: "Zippup: level 18. Voltrail: walk 1,500 tiles as your first party Mon, then level up. Steps persist when partners change.",
+    forms: [
+      ["Zippup", "A small navy-and-cream puppy with yellow paw pads, glowing eyebrow dashes and a translucent teardrop tail tuft. Its footsteps briefly flash. Restless, friendly and delighted by races, it repeatedly runs back to make sure companions are following."],
+      ["Voltrail", "A lean sighthound with branching gold circuitlike lines along its legs and flanks, swept-back ears and a narrow glowing tail streamer. It learns routes quickly and leaves illuminated marks at turns for slower companions."],
+      ["Luxoltage", "A sleek long-legged dark-blue canine with luminous gold markings and a bright cream mane sweeping backward. Its legs and tail trail ribbons of light as it accelerates. An enduring, graceful patrol companion, it guides travelers through poor visibility."]
+    ],
+    learnsets: [
+      [[1, "Tackle"], [1, "Tail Whip"], [4, "Thunder Shock"], [8, "Quick Attack"], [12, "Gleam Spark"], [16, "Charge"]],
+      [[0, "Spark"], [22, "Swift"], [26, "Electro Ball"], [30, "Agility"], [34, "Radiant Beam"], [38, "Discharge"]],
+      [[0, "Trailflash"], [42, "Thunderbolt"], [46, "Light Screen"], [50, "Extreme Speed"], [54, "Electric Terrain"], [58, "Thunder"], [62, "Dawn Mend"]]
+    ],
+    extraMoves: ["Volt Switch", "Thunder Wave", "Snarl", "Hyper Voice", "Reflect", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Wish", "Double Kick", "Howl"]
+  },
+  {
+    id: "prismantler-line", unlock: "Route 3 · Frostline Pass", types: ["Light", "Ice"],
+    abilities: ["Snow Cloak", "Ice Body", "Slush Rush"], tint: "#b9e5e9", stats: [90, 65, 85, 110, 105, 75],
+    description: "Winter deer refract mint, violet and pink auroras through growing ice-crystal antlers.",
+    evolutionRules: [{ level: 23 }, { time: "night", location: "aurora-basin" }],
+    evolutionHint: "Flurrlet: level 23. Rimehart: level up at night in Aurora Basin on Frostline Pass (within two tiles of its marker).",
+    forms: [
+      ["Flurrlet", "A pale-blue fawn with white spots, dark hooves and two tiny clear horn buds. Its breath sparkles in cold air, and its mint mane rises before snow. Cautious but affectionate, it follows reflections and sometimes confuses itself with its shadow."],
+      ["Rimehart", "A slender silver-white deer with blue legs, frost-patterned shoulder fur and branching translucent antlers containing ribbons of mint and violet light. It leads young companions between sheltered groves and lights safe footing at night."],
+      ["Aurorhart", "A tall powerful deer with dense white fur, a sweeping pale-blue mane and a broad crown of clear ice antlers filled with mint, violet and pink light. Dark solid hooves ground its luminous silhouette. It guards winter migration routes with special attacks and protective screens."]
+    ],
+    learnsets: [
+      [[1, "Tackle"], [1, "Growl"], [4, "Powder Snow"], [8, "Gleam Spark"], [12, "Mist"], [16, "Ice Shard"], [20, "Icy Wind"]],
+      [[0, "Aurora Beam"], [27, "Stomp"], [31, "Radiant Beam"], [35, "Snowscape"], [39, "Ice Beam"], [43, "Light Screen"]],
+      [[0, "Aurora Cascade"], [47, "Dazzling Gleam"], [51, "Aurora Veil"], [55, "Blizzard"], [59, "Calm Mind"], [63, "Dawn Mend"]]
+    ],
+    extraMoves: ["Reflect", "Psychic", "Shadow Ball", "Chilling Water", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Wish", "Mirror Coat", "Haze"]
+  },
+  {
+    id: "eclipse-panther", unlock: "Route 4 · Moonfall Cliffs", types: ["Dark", "Light"],
+    abilities: ["Frisk", "Keen Eye", "Infiltrator"], tint: "#d0b77b", stats: [85, 115, 85, 70, 85, 95],
+    description: "Clever shadow panthers balance concealment with luminous markings that divert an opponent's attention.",
+    evolutionRules: [{ level: 25 }, { time: "twilight", moves: ["Radiant Beam", "Night Slash"] }],
+    evolutionHint: "Duskit: level 25. Vesperclaw: level up at 5-5:59 a.m. or p.m. with Radiant Beam and Night Slash equipped.",
+    forms: [
+      ["Duskit", "A charcoal kitten with a cream muzzle, gold eyes, pale crescent ear markings and a luminous stripe from forehead to tail. Alternating between hiding and demanding attention, it often exposes its glowing tail while believing itself concealed."],
+      ["Vesperclaw", "A lean adolescent panther with long limbs, a flexible tail, matte-black upper fur and pale-gold cheek, shoulder and paw markings. It brightens individual markings to mislead observers during play, protecting companions without seeking unnecessary conflict."],
+      ["Equinoxar", "A muscular black panther with an ivory chest, a flowing gold-edged mane and balanced luminous markings. Its long tail ends in opposing crescent tufts. It dims its markings while stalking and flares them to defend companions, knowing when to hide and when to draw attention."]
+    ],
+    learnsets: [
+      [[1, "Scratch"], [1, "Leer"], [5, "Bite"], [9, "Gleam Spark"], [13, "Quick Attack"], [17, "Assurance"], [21, "Hone Claws"]],
+      [[0, "Night Slash"], [29, "Taunt"], [33, "Radiant Beam"], [37, "Psycho Cut"], [41, "Crunch"], [45, "Prism Lance"]],
+      [[0, "Eclipse Feint"], [49, "Sucker Punch"], [53, "Swords Dance"], [57, "Throat Chop"], [61, "Morning Sun"], [65, "Double-Edge"]]
+    ],
+    extraMoves: ["Knock Off", "U-turn", "Play Rough", "Acrobatics", "Shadow Claw", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Wish", "Feint", "Parting Shot"]
+  },
+  {
+    id: "glowglass-line", unlock: "Route 7 · Mireglass Trail", types: ["Poison", "Light"],
+    abilities: ["Poison Point", "Illuminate", "Corrosion"], tint: "#bfda72", stats: [95, 55, 85, 115, 95, 70],
+    description: "Mild salamanders communicate through glowing secretions held inside translucent glasslike ridges.",
+    evolutionRules: [{ level: 20 }, { item: "lumen" }],
+    evolutionHint: "Glimslug: level 20. Vitroxin: use a Lumen Catalyst (consumed).",
+    forms: [
+      ["Glimslug", "A tiny smooth violet salamander, not a slug, with four stubby feet, a clear yellow back stripe, rounded glowing glands behind its eyes and a broad paddle tail. Mild-tempered and slow, it flashes a warning before releasing unpleasant secretions."],
+      ["Vitroxin", "A slender purple salamander with long toes, vivid lime spots, rounded head glands and a translucent dorsal ridge holding luminous yellow fluid. Its elaborate warning patterns persuade opponents to leave rather than inviting pursuit."],
+      ["Lucivern", "A large smooth deep-violet salamander with four spread-toed limbs and glasslike neck, spine and tail ridges. Yellow-green luminous fluid flows inside, while warning rings surround dark eyes on its broad head. It communicates across marshes with controlled flashes and has no wings."]
+    ],
+    learnsets: [
+      [[1, "Acid"], [1, "Growl"], [4, "Gleam Spark"], [8, "Smog"], [12, "Confuse Ray"], [16, "Venoshock"]],
+      [[0, "Acid Spray"], [24, "Radiant Beam"], [28, "Toxic"], [32, "Sludge"], [36, "Recover"], [40, "Light Screen"]],
+      [[0, "Caustic Gleam"], [44, "Sludge Bomb"], [48, "Dazzling Gleam"], [52, "Toxic Spikes"], [56, "Sludge Wave"], [60, "Gastro Acid"], [64, "Solar Beam"]]
+    ],
+    extraMoves: ["Venom Drench", "Hex", "Muddy Water", "Mud Shot", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Haze", "Mist", "Mirror Coat"]
+  },
+  {
+    id: "vigil-lantern", unlock: "Route 7 · Mireglass Trail", types: ["Ghost", "Light"],
+    abilities: ["Flame Body", "Illuminate", "Infiltrator"], tint: "#e5d3ab", stats: [80, 45, 80, 115, 115, 80],
+    description: "Spectral moths shelter an ivory lantern glow and remain beside lost or lonely travelers through the night.",
+    evolutionRules: [{ friendship: 255, time: "night" }, { moves: ["Dawn Mend"] }],
+    evolutionHint: "Wickit: level up at night at maximum friendship. Shroudle: level up with Dawn Mend equipped (learned at level 30).",
+    forms: [
+      ["Wickit", "A tiny spectral caterpillar wrapped around a pearl-white glowing abdomen, with a charcoal head, short antennae and wispy legs. Distant lights attract it, but lost travelers distract it; it hovers low to illuminate safe steps."],
+      ["Shroudle", "A dark teardrop spectral casing hangs around a warm ivory glow. Two ribbonlike extensions curl protectively around its expressive eyes and openings. Quiet and observant, it responds to familiar voices and brightens when its Trainer rests nearby."],
+      ["Vigilume", "A large spectral moth with charcoal wings and ivory lantern-window patterns. Its pale abdomen shines behind translucent overlapping plates; long antennae droop above soft clothlike wing edges. It keeps watch beside lonely travelers, combining special resilience with healing and disruption."]
+    ],
+    learnsets: [
+      [[1, "Astonish"], [1, "String Shot"], [4, "Gleam Spark"], [8, "Confuse Ray"], [12, "Night Shade"], [16, "Ember"]],
+      [[0, "Hex"], [20, "Protect"], [25, "Radiant Beam"], [30, "Dawn Mend"], [35, "Will-O-Wisp"], [40, "Shadow Ball"]],
+      [[0, "Vigil Flame"], [44, "Air Slash"], [48, "Light Screen"], [52, "Moonlight"], [56, "Phantom Force"], [60, "Destiny Bond"], [64, "Memento"]]
+    ],
+    extraMoves: ["Psychic", "Mystical Fire", "Energy Ball", "Calm Mind", "Safeguard", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Wish", "Disable", "Haze"]
+  },
+  {
+    id: "cathedral-beetle", unlock: "Route 4 · Moonfall Cliffs", types: ["Light", "Steel"],
+    abilities: ["Sturdy", "Clear Body", "Light Metal"], tint: "#dab87c", stats: [95, 105, 130, 55, 100, 35],
+    description: "Six-legged metallic beetles grow stained-glass shell panels into broad, fortresslike bastions.",
+    evolutionRules: [{ level: 28 }, { location: "sunforge-ruins", moves: ["Iron Defense"] }],
+    evolutionHint: "Rivetle: level 28. Vitralisk: level up with Iron Defense equipped inside Sunforge Ruins on Moonfall Cliffs (within two tiles of its marker).",
+    forms: [
+      ["Rivetle", "A small six-legged beetle with a rounded silver shell, amber windowlike back panel and bracket-shaped mandibles. Light escapes between its plates. It arranges polished pebbles around its resting place and cleans its back panel with its hind legs."],
+      ["Vitralisk", "An elongated steel beetle with symmetrical amber, blue and red translucent panels, architectural curved mandibles, broad legs and a low deliberate gait. It rests where sunlight crosses old stonework, warming the companions that gather nearby."],
+      ["Cathedrake", "A massive six-legged silver beetle with broad high-arched wing cases, symmetrical colored translucent panels and mandibles shaped like open buttresses. It remains insect-shaped despite its name. Its shell casts stained-glass patterns as it shields smaller companions from danger."]
+    ],
+    learnsets: [
+      [[1, "Tackle"], [1, "Harden"], [5, "Gleam Spark"], [9, "Metal Claw"], [13, "Rock Polish"], [18, "Headbutt"], [23, "Mirror Shot"]],
+      [[0, "Iron Defense"], [31, "Prism Lance"], [35, "Iron Head"], [39, "Reflect"], [43, "Body Press"], [47, "Flash Cannon"]],
+      [[0, "Cathedral Break"], [51, "Heavy Slam"], [55, "Light Screen"], [59, "Metal Burst"], [63, "Dawn Mend"], [67, "Giga Impact"]]
+    ],
+    extraMoves: ["Gyro Ball", "Rock Slide", "Earthquake", "Bulldoze", "Stealth Rock", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Curse", "Counter", "Wide Guard"]
+  },
+  {
+    id: "sunlace-line", unlock: "Route 1 · Fernlight Way", types: ["Light", "Bug"],
+    abilities: ["Shield Dust", "Compound Eyes", "Tinted Lens"], tint: "#d2d980", stats: [70, 45, 70, 115, 90, 110],
+    description: "Living daytime lacewings scatter luminous pollen and guide pollinators through sunlit clearings.",
+    evolutionRules: [{ level: 16 }, { item: "sun", moves: ["Radiant Beam"] }],
+    evolutionHint: "Glintgrub: level 16. Lacelume: use a Sun Stone with Radiant Beam equipped (learned at level 28).",
+    forms: [
+      ["Glintgrub", "A small green larva with cream spots, a glowing gold back line, tiny gripping feet and rounded feelers. It constantly moves to stay in sunbeams. Several gathering on a leaf make it appear dotted with gold."],
+      ["Lacelume", "A slender six-legged pale-green insect with folded developing wings traced by gold veins, a translucent glowing abdomen and long delicate antennae. It hangs beneath leaves, slowly opening and closing its wings to regulate warmth and light."],
+      ["Solacewing", "A gentle lacewing with a slender emerald body, large amber eyes, long antennae and four broad transparent wings threaded with intricate gold veins. Luminous scales scatter warmth near the wing bases, while the background remains visible through the wings. It guides pollinators toward flowers."]
+    ],
+    learnsets: [
+      [[1, "Tackle"], [1, "String Shot"], [4, "Struggle Bug"], [8, "Gleam Spark"], [12, "Sweet Scent"]],
+      [[0, "Silver Wind"], [20, "Stun Spore"], [24, "Air Cutter"], [28, "Radiant Beam"], [32, "Bug Buzz"], [36, "Light Screen"]],
+      [[0, "Sunlace"], [40, "Air Slash"], [44, "Quiver Dance"], [48, "Energy Ball"], [52, "Morning Sun"], [56, "Solar Beam"], [60, "Rage Powder"]]
+    ],
+    extraMoves: ["Pollen Puff", "Psychic", "Shadow Ball", "Tailwind", "Safeguard", "Protect", "Substitute", "Rest", "Sleep Talk"],
+    eggMoves: ["Sleep Powder", "Defog", "Baton Pass"]
+  }
+].map(({ forms, stats, types, abilities, tint, learnsets, extraMoves, eggMoves, ...line }) => {
+  const row = ([level, name]) => {
+    const data = lightMoveData.get(name);
+    if (!data) throw new Error(`Missing move data for ${name}.`);
+    return [level, name, ...data];
+  };
+  const stageMovePools = learnsets.map((moves) => moves.map(row));
+  return {
+    ...line,
+    stages: forms.map(([name, description], index) => {
+      const scale = [.5, .73, 1][index];
+      return { name, description, types: [...types], abilities: [...abilities],
+        ability: `${abilities[0]} / ${abilities[1]} · HA ${abilities[2]}`,
+        level: index === 0 ? 1 : line.evolutionRules[index - 1].level || 2,
+        ...Object.fromEntries(["hp", "atk", "def", "spa", "spd", "spe"].map((stat, i) =>
+          [stat, Math.max(20, Math.round(stats[i] * scale))])),
+        emoji: "✦", tint };
+    }),
+    stageMovePools,
+    signatureMove: stageMovePools[2][0][1],
+    moves: stageMovePools.flat(),
+    extraMoves: [...extraMoves, ...eggMoves].map((name) => row([1, name])),
+    stageEvolutionMoves: Object.fromEntries(forms.slice(1).map(([name], index) =>
+      [name, stageMovePools[index + 1][0][1]]))
+  };
+});
+
+newCreatures.push(...lightCreatures);

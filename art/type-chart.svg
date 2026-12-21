@@ -1,0 +1,461 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="954" viewBox="0 0 1540 954" role="img" aria-labelledby="title description">
+<title id="title">Mon-Game type matchup chart</title>
+<desc id="description">A complete 19-type chart. Rows are attacking types, columns are defending types. Cells show type effectiveness.</desc>
+<rect width="100%" height="100%" rx="20" fill="#101312"/>
+
+  <style>
+    text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; fill: #f0f3ef; }
+    .title { font-size: 30px; font-weight: 750; }
+    .subtitle, .note { fill: #a9b5ad; font-size: 14px; }
+    .legend { font-size: 14px; font-weight: 650; }
+    .axis { fill: #c6f36b; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; }
+    .type-label { font-size: 11px; font-weight: 700; }
+    .value { font-size: 13px; font-weight: 750; }
+  </style>
+<text class="title" x="24" y="46">Type Matchup Chart</text>
+<text class="subtitle" x="24" y="74">Attacking type by defending type · Single-type effectiveness</text>
+<rect x="24" y="106" width="20" height="20" rx="4" fill="#355d3b"/><text class="legend" x="52" y="121">2x super effective</text>
+<rect x="230" y="106" width="20" height="20" rx="4" fill="#202724"/><text class="legend" x="258" y="121">1x normal</text>
+<rect x="405" y="106" width="20" height="20" rx="4" fill="#594338"/><text class="legend" x="433" y="121">½x resisted</text>
+<rect x="575" y="106" width="20" height="20" rx="4" fill="#49304d"/><text class="legend" x="603" y="121">0x no effect</text>
+<text class="axis" x="148" y="150">DEFENDING TYPE →</text>
+<text class="axis" x="24" y="183">ATTACK ↓</text>
+<rect x="149" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="184" y="179" text-anchor="middle">Normal</text>
+<rect x="221" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="256" y="179" text-anchor="middle">Fire</text>
+<rect x="293" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="328" y="179" text-anchor="middle">Water</text>
+<rect x="365" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="400" y="179" text-anchor="middle">Electric</text>
+<rect x="437" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="472" y="179" text-anchor="middle">Grass</text>
+<rect x="509" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="544" y="179" text-anchor="middle">Ice</text>
+<rect x="581" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="616" y="179" text-anchor="middle">Fighting</text>
+<rect x="653" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="688" y="179" text-anchor="middle">Poison</text>
+<rect x="725" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="760" y="179" text-anchor="middle">Ground</text>
+<rect x="797" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="832" y="179" text-anchor="middle">Flying</text>
+<rect x="869" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="904" y="179" text-anchor="middle">Psychic</text>
+<rect x="941" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="976" y="179" text-anchor="middle">Bug</text>
+<rect x="1013" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1048" y="179" text-anchor="middle">Rock</text>
+<rect x="1085" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1120" y="179" text-anchor="middle">Ghost</text>
+<rect x="1157" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1192" y="179" text-anchor="middle">Dragon</text>
+<rect x="1229" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1264" y="179" text-anchor="middle">Dark</text>
+<rect x="1301" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1336" y="179" text-anchor="middle">Steel</text>
+<rect x="1373" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1408" y="179" text-anchor="middle">Fairy</text>
+<rect x="1445" y="158" width="69" height="32" rx="4" fill="#303b33"/>
+<text class="type-label" x="1480" y="179" text-anchor="middle">Light</text>
+<rect x="16" y="199" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="221" text-anchor="middle">Normal</text>
+<g aria-label="Normal against Normal: 1x"><rect x="149" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Fire: 1x"><rect x="221" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Water: 1x"><rect x="293" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Electric: 1x"><rect x="365" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Grass: 1x"><rect x="437" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Ice: 1x"><rect x="509" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Fighting: 1x"><rect x="581" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Poison: 1x"><rect x="653" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Ground: 1x"><rect x="725" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Flying: 1x"><rect x="797" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Psychic: 1x"><rect x="869" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Bug: 1x"><rect x="941" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Rock: ½x"><rect x="1013" y="199" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1048" y="221" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Normal against Ghost: 0x"><rect x="1085" y="199" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="1120" y="221" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Normal against Dragon: 1x"><rect x="1157" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Dark: 1x"><rect x="1229" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Steel: ½x"><rect x="1301" y="199" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="221" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Normal against Fairy: 1x"><rect x="1373" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Normal against Light: 1x"><rect x="1445" y="199" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="221" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="235" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="257" text-anchor="middle">Fire</text>
+<g aria-label="Fire against Normal: 1x"><rect x="149" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Fire: ½x"><rect x="221" y="235" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="257" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fire against Water: ½x"><rect x="293" y="235" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="328" y="257" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fire against Electric: 1x"><rect x="365" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Grass: 2x"><rect x="437" y="235" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="472" y="257" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fire against Ice: 2x"><rect x="509" y="235" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="544" y="257" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fire against Fighting: 1x"><rect x="581" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Poison: 1x"><rect x="653" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Ground: 1x"><rect x="725" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Flying: 1x"><rect x="797" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Psychic: 1x"><rect x="869" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Bug: 2x"><rect x="941" y="235" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="976" y="257" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fire against Rock: ½x"><rect x="1013" y="235" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1048" y="257" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fire against Ghost: 1x"><rect x="1085" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Dragon: ½x"><rect x="1157" y="235" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1192" y="257" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fire against Dark: 1x"><rect x="1229" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Steel: 2x"><rect x="1301" y="235" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1336" y="257" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fire against Fairy: 1x"><rect x="1373" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fire against Light: 1x"><rect x="1445" y="235" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="257" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="271" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="293" text-anchor="middle">Water</text>
+<g aria-label="Water against Normal: 1x"><rect x="149" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Fire: 2x"><rect x="221" y="271" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="256" y="293" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Water against Water: ½x"><rect x="293" y="271" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="328" y="293" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Water against Electric: 1x"><rect x="365" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Grass: ½x"><rect x="437" y="271" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="472" y="293" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Water against Ice: 1x"><rect x="509" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Fighting: 1x"><rect x="581" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Poison: 1x"><rect x="653" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Ground: 2x"><rect x="725" y="271" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="760" y="293" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Water against Flying: 1x"><rect x="797" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Psychic: 1x"><rect x="869" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Bug: 1x"><rect x="941" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Rock: 2x"><rect x="1013" y="271" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1048" y="293" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Water against Ghost: 1x"><rect x="1085" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Dragon: ½x"><rect x="1157" y="271" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1192" y="293" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Water against Dark: 1x"><rect x="1229" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Steel: 1x"><rect x="1301" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1336" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Fairy: 1x"><rect x="1373" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Water against Light: 1x"><rect x="1445" y="271" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="293" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="307" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="329" text-anchor="middle">Electric</text>
+<g aria-label="Electric against Normal: 1x"><rect x="149" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Fire: 1x"><rect x="221" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Water: 2x"><rect x="293" y="307" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="328" y="329" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Electric against Electric: ½x"><rect x="365" y="307" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="400" y="329" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Electric against Grass: ½x"><rect x="437" y="307" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="472" y="329" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Electric against Ice: 1x"><rect x="509" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Fighting: 1x"><rect x="581" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Poison: 1x"><rect x="653" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Ground: 0x"><rect x="725" y="307" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="760" y="329" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Electric against Flying: 2x"><rect x="797" y="307" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="832" y="329" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Electric against Psychic: 1x"><rect x="869" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Bug: 1x"><rect x="941" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Rock: 1x"><rect x="1013" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Ghost: 1x"><rect x="1085" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Dragon: ½x"><rect x="1157" y="307" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1192" y="329" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Electric against Dark: 1x"><rect x="1229" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Steel: 1x"><rect x="1301" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1336" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Fairy: 1x"><rect x="1373" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Electric against Light: 1x"><rect x="1445" y="307" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="329" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="343" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="365" text-anchor="middle">Grass</text>
+<g aria-label="Grass against Normal: 1x"><rect x="149" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Fire: ½x"><rect x="221" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Water: 2x"><rect x="293" y="343" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="328" y="365" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Grass against Electric: 1x"><rect x="365" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Grass: ½x"><rect x="437" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="472" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Ice: 1x"><rect x="509" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Fighting: 1x"><rect x="581" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Poison: ½x"><rect x="653" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="688" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Ground: 2x"><rect x="725" y="343" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="760" y="365" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Grass against Flying: ½x"><rect x="797" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="832" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Psychic: 1x"><rect x="869" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Bug: ½x"><rect x="941" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="976" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Rock: 2x"><rect x="1013" y="343" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1048" y="365" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Grass against Ghost: 1x"><rect x="1085" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Dragon: ½x"><rect x="1157" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1192" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Dark: 1x"><rect x="1229" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Steel: ½x"><rect x="1301" y="343" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="365" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Grass against Fairy: 1x"><rect x="1373" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Grass against Light: 1x"><rect x="1445" y="343" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="365" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="379" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="401" text-anchor="middle">Ice</text>
+<g aria-label="Ice against Normal: 1x"><rect x="149" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Fire: ½x"><rect x="221" y="379" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="401" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ice against Water: ½x"><rect x="293" y="379" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="328" y="401" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ice against Electric: 1x"><rect x="365" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Grass: 2x"><rect x="437" y="379" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="472" y="401" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ice against Ice: ½x"><rect x="509" y="379" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="544" y="401" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ice against Fighting: 1x"><rect x="581" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Poison: 1x"><rect x="653" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Ground: 2x"><rect x="725" y="379" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="760" y="401" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ice against Flying: 2x"><rect x="797" y="379" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="832" y="401" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ice against Psychic: 1x"><rect x="869" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Bug: 1x"><rect x="941" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Rock: 1x"><rect x="1013" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Ghost: 1x"><rect x="1085" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Dragon: 2x"><rect x="1157" y="379" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1192" y="401" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ice against Dark: 1x"><rect x="1229" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Steel: ½x"><rect x="1301" y="379" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="401" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ice against Fairy: 1x"><rect x="1373" y="379" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="401" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ice against Light: 2x"><rect x="1445" y="379" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1480" y="401" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<rect x="16" y="415" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="437" text-anchor="middle">Fighting</text>
+<g aria-label="Fighting against Normal: 2x"><rect x="149" y="415" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="184" y="437" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fighting against Fire: 1x"><rect x="221" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Water: 1x"><rect x="293" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Electric: 1x"><rect x="365" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Grass: 1x"><rect x="437" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Ice: 2x"><rect x="509" y="415" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="544" y="437" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fighting against Fighting: 1x"><rect x="581" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Poison: ½x"><rect x="653" y="415" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="688" y="437" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fighting against Ground: 1x"><rect x="725" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Flying: ½x"><rect x="797" y="415" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="832" y="437" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fighting against Psychic: ½x"><rect x="869" y="415" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="904" y="437" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fighting against Bug: ½x"><rect x="941" y="415" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="976" y="437" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fighting against Rock: 2x"><rect x="1013" y="415" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1048" y="437" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fighting against Ghost: 0x"><rect x="1085" y="415" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="1120" y="437" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Fighting against Dragon: 1x"><rect x="1157" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fighting against Dark: 2x"><rect x="1229" y="415" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1264" y="437" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fighting against Steel: 2x"><rect x="1301" y="415" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1336" y="437" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fighting against Fairy: ½x"><rect x="1373" y="415" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1408" y="437" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fighting against Light: 1x"><rect x="1445" y="415" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="437" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="451" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="473" text-anchor="middle">Poison</text>
+<g aria-label="Poison against Normal: 1x"><rect x="149" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Fire: 1x"><rect x="221" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Water: 1x"><rect x="293" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Electric: 1x"><rect x="365" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Grass: 2x"><rect x="437" y="451" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="472" y="473" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Poison against Ice: 1x"><rect x="509" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Fighting: 1x"><rect x="581" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Poison: ½x"><rect x="653" y="451" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="688" y="473" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Poison against Ground: ½x"><rect x="725" y="451" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="760" y="473" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Poison against Flying: 1x"><rect x="797" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Psychic: 1x"><rect x="869" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Bug: 1x"><rect x="941" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Rock: ½x"><rect x="1013" y="451" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1048" y="473" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Poison against Ghost: ½x"><rect x="1085" y="451" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1120" y="473" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Poison against Dragon: 1x"><rect x="1157" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Dark: 1x"><rect x="1229" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Poison against Steel: 0x"><rect x="1301" y="451" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="1336" y="473" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Poison against Fairy: 2x"><rect x="1373" y="451" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1408" y="473" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Poison against Light: 1x"><rect x="1445" y="451" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="473" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="487" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="509" text-anchor="middle">Ground</text>
+<g aria-label="Ground against Normal: 1x"><rect x="149" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Fire: 2x"><rect x="221" y="487" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="256" y="509" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ground against Water: 1x"><rect x="293" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Electric: 2x"><rect x="365" y="487" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="400" y="509" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ground against Grass: ½x"><rect x="437" y="487" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="472" y="509" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ground against Ice: 1x"><rect x="509" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Fighting: 1x"><rect x="581" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Poison: 2x"><rect x="653" y="487" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="688" y="509" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ground against Ground: 1x"><rect x="725" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Flying: 0x"><rect x="797" y="487" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="832" y="509" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Ground against Psychic: 1x"><rect x="869" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Bug: ½x"><rect x="941" y="487" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="976" y="509" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ground against Rock: 2x"><rect x="1013" y="487" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1048" y="509" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ground against Ghost: 1x"><rect x="1085" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Dragon: 1x"><rect x="1157" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Dark: 1x"><rect x="1229" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Steel: 2x"><rect x="1301" y="487" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1336" y="509" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ground against Fairy: 1x"><rect x="1373" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ground against Light: 1x"><rect x="1445" y="487" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="509" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="523" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="545" text-anchor="middle">Flying</text>
+<g aria-label="Flying against Normal: 1x"><rect x="149" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Fire: 1x"><rect x="221" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Water: 1x"><rect x="293" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Electric: ½x"><rect x="365" y="523" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="400" y="545" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Flying against Grass: 2x"><rect x="437" y="523" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="472" y="545" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Flying against Ice: 1x"><rect x="509" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Fighting: 2x"><rect x="581" y="523" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="616" y="545" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Flying against Poison: 1x"><rect x="653" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Ground: 1x"><rect x="725" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Flying: 1x"><rect x="797" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Psychic: 1x"><rect x="869" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Bug: 2x"><rect x="941" y="523" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="976" y="545" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Flying against Rock: ½x"><rect x="1013" y="523" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1048" y="545" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Flying against Ghost: 1x"><rect x="1085" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Dragon: 1x"><rect x="1157" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Dark: 1x"><rect x="1229" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Steel: ½x"><rect x="1301" y="523" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="545" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Flying against Fairy: 1x"><rect x="1373" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Flying against Light: 1x"><rect x="1445" y="523" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="545" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="559" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="581" text-anchor="middle">Psychic</text>
+<g aria-label="Psychic against Normal: 1x"><rect x="149" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Fire: 1x"><rect x="221" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Water: 1x"><rect x="293" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Electric: 1x"><rect x="365" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Grass: 1x"><rect x="437" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Ice: 1x"><rect x="509" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Fighting: 2x"><rect x="581" y="559" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="616" y="581" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Psychic against Poison: 2x"><rect x="653" y="559" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="688" y="581" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Psychic against Ground: 1x"><rect x="725" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Flying: 1x"><rect x="797" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Psychic: ½x"><rect x="869" y="559" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="904" y="581" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Psychic against Bug: 1x"><rect x="941" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Rock: 1x"><rect x="1013" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Ghost: 1x"><rect x="1085" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Dragon: 1x"><rect x="1157" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Dark: 0x"><rect x="1229" y="559" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="1264" y="581" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Psychic against Steel: ½x"><rect x="1301" y="559" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="581" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Psychic against Fairy: 1x"><rect x="1373" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Psychic against Light: 1x"><rect x="1445" y="559" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="581" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="595" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="617" text-anchor="middle">Bug</text>
+<g aria-label="Bug against Normal: 1x"><rect x="149" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Fire: ½x"><rect x="221" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Water: 1x"><rect x="293" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Electric: 1x"><rect x="365" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Grass: 2x"><rect x="437" y="595" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="472" y="617" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Bug against Ice: 1x"><rect x="509" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Fighting: ½x"><rect x="581" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="616" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Poison: ½x"><rect x="653" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="688" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Ground: 1x"><rect x="725" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Flying: ½x"><rect x="797" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="832" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Psychic: 2x"><rect x="869" y="595" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="904" y="617" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Bug against Bug: 1x"><rect x="941" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Rock: 1x"><rect x="1013" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Ghost: ½x"><rect x="1085" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1120" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Dragon: 1x"><rect x="1157" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Bug against Dark: 2x"><rect x="1229" y="595" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1264" y="617" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Bug against Steel: ½x"><rect x="1301" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Fairy: ½x"><rect x="1373" y="595" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1408" y="617" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Bug against Light: 1x"><rect x="1445" y="595" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="617" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="631" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="653" text-anchor="middle">Rock</text>
+<g aria-label="Rock against Normal: 1x"><rect x="149" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Fire: 2x"><rect x="221" y="631" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="256" y="653" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Rock against Water: 1x"><rect x="293" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Electric: 1x"><rect x="365" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Grass: 1x"><rect x="437" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Ice: 2x"><rect x="509" y="631" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="544" y="653" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Rock against Fighting: ½x"><rect x="581" y="631" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="616" y="653" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Rock against Poison: 1x"><rect x="653" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Ground: ½x"><rect x="725" y="631" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="760" y="653" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Rock against Flying: 2x"><rect x="797" y="631" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="832" y="653" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Rock against Psychic: 1x"><rect x="869" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Bug: 2x"><rect x="941" y="631" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="976" y="653" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Rock against Rock: 1x"><rect x="1013" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Ghost: 1x"><rect x="1085" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Dragon: 1x"><rect x="1157" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Dark: 1x"><rect x="1229" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Steel: ½x"><rect x="1301" y="631" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="653" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Rock against Fairy: 1x"><rect x="1373" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Rock against Light: 1x"><rect x="1445" y="631" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="653" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="667" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="689" text-anchor="middle">Ghost</text>
+<g aria-label="Ghost against Normal: 0x"><rect x="149" y="667" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="184" y="689" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Ghost against Fire: 1x"><rect x="221" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Water: 1x"><rect x="293" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Electric: 1x"><rect x="365" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Grass: 1x"><rect x="437" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Ice: 1x"><rect x="509" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Fighting: 1x"><rect x="581" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Poison: 1x"><rect x="653" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Ground: 1x"><rect x="725" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Flying: 1x"><rect x="797" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Psychic: 2x"><rect x="869" y="667" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="904" y="689" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ghost against Bug: 1x"><rect x="941" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Rock: 1x"><rect x="1013" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Ghost: 2x"><rect x="1085" y="667" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1120" y="689" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Ghost against Dragon: 1x"><rect x="1157" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Dark: ½x"><rect x="1229" y="667" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1264" y="689" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Ghost against Steel: 1x"><rect x="1301" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1336" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Fairy: 1x"><rect x="1373" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Ghost against Light: 1x"><rect x="1445" y="667" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="689" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="703" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="725" text-anchor="middle">Dragon</text>
+<g aria-label="Dragon against Normal: 1x"><rect x="149" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Fire: 1x"><rect x="221" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Water: 1x"><rect x="293" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Electric: 1x"><rect x="365" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Grass: 1x"><rect x="437" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Ice: 1x"><rect x="509" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Fighting: 1x"><rect x="581" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Poison: 1x"><rect x="653" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Ground: 1x"><rect x="725" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Flying: 1x"><rect x="797" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Psychic: 1x"><rect x="869" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Bug: 1x"><rect x="941" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Rock: 1x"><rect x="1013" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Ghost: 1x"><rect x="1085" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Dragon: 2x"><rect x="1157" y="703" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1192" y="725" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Dragon against Dark: 1x"><rect x="1229" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dragon against Steel: ½x"><rect x="1301" y="703" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="725" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Dragon against Fairy: 0x"><rect x="1373" y="703" width="69" height="33" rx="4" fill="#49304d" stroke="#101312"/><text class="value" x="1408" y="725" text-anchor="middle" fill="#efcaff">0x</text></g>
+<g aria-label="Dragon against Light: 1x"><rect x="1445" y="703" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="725" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="739" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="761" text-anchor="middle">Dark</text>
+<g aria-label="Dark against Normal: 1x"><rect x="149" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Fire: 1x"><rect x="221" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Water: 1x"><rect x="293" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Electric: 1x"><rect x="365" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Grass: 1x"><rect x="437" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Ice: 1x"><rect x="509" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Fighting: ½x"><rect x="581" y="739" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="616" y="761" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Dark against Poison: 1x"><rect x="653" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Ground: 1x"><rect x="725" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Flying: 1x"><rect x="797" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Psychic: 2x"><rect x="869" y="739" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="904" y="761" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Dark against Bug: 1x"><rect x="941" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Rock: 1x"><rect x="1013" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Ghost: 2x"><rect x="1085" y="739" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1120" y="761" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Dark against Dragon: 1x"><rect x="1157" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Dark: ½x"><rect x="1229" y="739" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1264" y="761" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Dark against Steel: 1x"><rect x="1301" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1336" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Dark against Fairy: ½x"><rect x="1373" y="739" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1408" y="761" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Dark against Light: 1x"><rect x="1445" y="739" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="761" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="775" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="797" text-anchor="middle">Steel</text>
+<g aria-label="Steel against Normal: 1x"><rect x="149" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Fire: ½x"><rect x="221" y="775" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="797" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Steel against Water: ½x"><rect x="293" y="775" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="328" y="797" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Steel against Electric: ½x"><rect x="365" y="775" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="400" y="797" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Steel against Grass: 1x"><rect x="437" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Ice: 2x"><rect x="509" y="775" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="544" y="797" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Steel against Fighting: 1x"><rect x="581" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="616" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Poison: 1x"><rect x="653" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Ground: 1x"><rect x="725" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Flying: 1x"><rect x="797" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Psychic: 1x"><rect x="869" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Bug: 1x"><rect x="941" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Rock: 2x"><rect x="1013" y="775" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1048" y="797" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Steel against Ghost: 1x"><rect x="1085" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Dragon: 1x"><rect x="1157" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Dark: 1x"><rect x="1229" y="775" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1264" y="797" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Steel against Steel: ½x"><rect x="1301" y="775" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="797" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Steel against Fairy: 2x"><rect x="1373" y="775" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1408" y="797" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Steel against Light: 2x"><rect x="1445" y="775" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1480" y="797" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<rect x="16" y="811" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="833" text-anchor="middle">Fairy</text>
+<g aria-label="Fairy against Normal: 1x"><rect x="149" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Fire: ½x"><rect x="221" y="811" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="256" y="833" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fairy against Water: 1x"><rect x="293" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Electric: 1x"><rect x="365" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Grass: 1x"><rect x="437" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Ice: 1x"><rect x="509" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="544" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Fighting: 2x"><rect x="581" y="811" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="616" y="833" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fairy against Poison: ½x"><rect x="653" y="811" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="688" y="833" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fairy against Ground: 1x"><rect x="725" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Flying: 1x"><rect x="797" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Psychic: 1x"><rect x="869" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Bug: 1x"><rect x="941" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Rock: 1x"><rect x="1013" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Ghost: 1x"><rect x="1085" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1120" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Dragon: 2x"><rect x="1157" y="811" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1192" y="833" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fairy against Dark: 2x"><rect x="1229" y="811" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1264" y="833" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Fairy against Steel: ½x"><rect x="1301" y="811" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="833" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Fairy against Fairy: 1x"><rect x="1373" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Fairy against Light: 1x"><rect x="1445" y="811" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="833" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<rect x="16" y="847" width="126" height="33" rx="4" fill="#303b33"/>
+<text class="type-label" x="79" y="869" text-anchor="middle">Light</text>
+<g aria-label="Light against Normal: 1x"><rect x="149" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="184" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Fire: 1x"><rect x="221" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="256" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Water: 1x"><rect x="293" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="328" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Electric: 1x"><rect x="365" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="400" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Grass: 1x"><rect x="437" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="472" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Ice: ½x"><rect x="509" y="847" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="544" y="869" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Light against Fighting: 2x"><rect x="581" y="847" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="616" y="869" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Light against Poison: 1x"><rect x="653" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="688" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Ground: 1x"><rect x="725" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="760" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Flying: 1x"><rect x="797" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="832" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Psychic: 1x"><rect x="869" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="904" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Bug: 1x"><rect x="941" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="976" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Rock: 1x"><rect x="1013" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1048" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Ghost: 2x"><rect x="1085" y="847" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1120" y="869" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Light against Dragon: 1x"><rect x="1157" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1192" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Dark: 2x"><rect x="1229" y="847" width="69" height="33" rx="4" fill="#355d3b" stroke="#101312"/><text class="value" x="1264" y="869" text-anchor="middle" fill="#d7ffc3">2x</text></g>
+<g aria-label="Light against Steel: ½x"><rect x="1301" y="847" width="69" height="33" rx="4" fill="#594338" stroke="#101312"/><text class="value" x="1336" y="869" text-anchor="middle" fill="#ffcfad">½x</text></g>
+<g aria-label="Light against Fairy: 1x"><rect x="1373" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1408" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<g aria-label="Light against Light: 1x"><rect x="1445" y="847" width="69" height="33" rx="4" fill="#202724" stroke="#101312"/><text class="value" x="1480" y="869" text-anchor="middle" fill="#a9b5ad">1x</text></g>
+<text class="note" x="24" y="926">Dual-type defenders combine both matchup values by multiplication. Light is super effective against Dark, Ghost, and Fighting; Steel and Ice resist Light and hit Light for 2x.</text>
+</svg>

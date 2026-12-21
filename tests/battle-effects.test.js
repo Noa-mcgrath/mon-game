@@ -121,6 +121,49 @@ test("River Sovereign activates only after Water damage, once per entry", async 
   assert.equal(duel.log.filter((line) => line.includes("gained momentum")).length, 2);
 });
 
+test("Light type matchups apply in rival battles", () => {
+  const matchupLog = (attackType, defendType) => {
+    const combatant = (name, type, moveType) => ({
+      name, level: 50, types: [type], ability: "Keen Eye", maxHp: 500,
+      atk: 100, def: 100, spa: 100, spd: 100, spe: name === "attacker" ? 100 : 1,
+      moves: [move(`${moveType} test`, moveType, "Special")]
+    });
+    const duel = createDuel(["a", "b"], [[combatant("attacker", attackType, attackType)],
+      [combatant("defender", defendType, "Normal")]]);
+    duel.submissions.set("a", 0);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => .5);
+    return duel.log.find((line) => line.includes("attacker used"));
+  };
+  assert.match(matchupLog("Light", "Dark"), /super effective/);
+  assert.match(matchupLog("Light", "Steel"), /not very effective/);
+  assert.match(matchupLog("Light", "Ice"), /not very effective/);
+  assert.match(matchupLog("Steel", "Light"), /super effective/);
+  assert.match(matchupLog("Ice", "Light"), /super effective/);
+});
+
+test("move damage waits for the visual impact and a reset cancels pending battle changes", async () => {
+  const g = battle(creature("player", "Refrigerate", [move("Tackle", "Normal", "Physical")]),
+    creature("enemy", "Keen Eye", [move("Harden")]));
+  const playback = [];
+  g.context.animateAttack = (side, selected, options) => new Promise((resolve) => {
+    playback.push({ side, selected, options, resolve });
+  });
+  g.context.playerMove(0);
+  assert.equal(g.state.enemyHp, 100);
+  assert.equal(playback[0].selected.type, "Ice");
+  assert.equal(playback[0].options.missed, false);
+  playback[0].resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(g.state.enemyHp, 52);
+  assert.equal(playback[1].side, "enemy");
+  g.context.resetBattle();
+  playback[1].resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(!g.logs.some((entry) => entry.includes("enemy's Defense rose")));
+  assert.equal(g.state.active, false);
+});
+
 test("new signature moves apply their specified chances without contact", async () => {
   for (const [name, type, stat, threshold] of [
     ["Sovereign Current", "Water", "Defense", .2],
@@ -134,6 +177,80 @@ test("new signature moves apply their specified chances without contact", async 
       assert.ok(!g.logs.some((entry) => entry.includes("player was burned")));
     }
   }
+});
+
+test("Light signature secondary effects have the drafted thresholds in local and rival battles", async () => {
+  for (const [name, category, field, changed, threshold] of [
+    ["Suncrest Roar", "Special", "spd", "Special Defense fell", .2],
+    ["Aurora Cascade", "Special", "spa", "Special Attack fell", .3],
+    ["Cathedral Break", "Physical", "def", "Defense fell", .2],
+    ["Sunlace", "Special", "spe", "Speed fell", .3],
+    ["Caustic Gleam", "Special", "poison", "was poisoned", .2],
+    ["Vigil Flame", "Special", "burn", "was burned", .2]
+  ]) {
+    for (const [random, expected] of [[threshold - .01, true], [threshold + .01, false]]) {
+      const local = battle(creature("player", "Keen Eye", [move(name, "Light", category)]),
+        creature("enemy", "Keen Eye", [move("Splash")]), { random });
+      await local.turn();
+      assert.equal(local.logs.some((entry) => entry.includes(changed)), expected, `${name}: local ${random}`);
+      const mon = (label, moves) => ({
+        name: label, level: 50, types: ["Normal"], ability: "Keen Eye", maxHp: 500,
+        atk: 50, def: 100, spa: 50, spd: 100, spe: label === "user" ? 100 : 50, moves
+      });
+      const duel = createDuel(["a", "b"], [[mon("user", [move(name, "Light", category)])], [mon("foe", [move("Splash")])]]);
+      duel.submissions.set("a", 0);
+      duel.submissions.set("b", 0);
+      resolveRound(duel, () => random);
+      const target = duel.teams[1][0];
+      assert.equal(["poison", "burn"].includes(field) ? target.status === field : target.boosts[field] === -1,
+        expected, `${name}: rival ${random}`);
+    }
+  }
+});
+
+test("Dawn Mend and Promise Glow heal a quarter, and only Promise Glow removes confusion", async () => {
+  for (const name of ["Dawn Mend", "Promise Glow"]) {
+    const local = battle(creature("player", "Keen Eye", [move(name, "Light")]),
+      creature("enemy", "Keen Eye", [move("Splash")]), { gameMode: "adventure", hp: 40 });
+    await local.turn();
+    assert.equal(local.state.playerHp, 65, name);
+    const mon = (label, moves) => ({
+      name: label, level: 50, types: ["Normal"], ability: "Keen Eye", maxHp: 100,
+      atk: 50, def: 100, spa: 50, spd: 100, spe: 50, moves
+    });
+    const duel = createDuel(["a", "b"], [[mon("healer", [move(name, "Light")])], [mon("foe", [move("Splash")])]]);
+    duel.teams[0][0].hp = 40;
+    duel.teams[0][0].confused = 3;
+    duel.submissions.set("a", 0);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => .9);
+    assert.equal(duel.teams[0][0].hp, 65, name);
+    assert.equal(duel.teams[0][0].confused, name === "Promise Glow" ? 0 : 2);
+  }
+});
+
+test("Trailflash pivots only after damage and Clear Body blocks its opponent's Light stat drops", () => {
+  const mon = (name, ability, moves, types = ["Normal"]) => ({
+    name, level: 50, types, ability, maxHp: 500,
+    atk: 50, def: 100, spa: 50, spd: 100, spe: name === "runner" ? 100 : 50, moves
+  });
+  for (const random of [.5, 1]) {
+    const duel = createDuel(["a", "b"], [[
+      mon("runner", "Keen Eye", [move("Trailflash", "Light", "Special")]),
+      mon("backup", "Keen Eye", [move("Splash")])
+    ], [mon("foe", "Keen Eye", [move("Splash")])]]);
+    duel.submissions.set("a", 0);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => random);
+    assert.equal(duel.active[0], random === .5 ? 1 : 0);
+  }
+  const duel = createDuel(["a", "b"], [[mon("runner", "Keen Eye", [move("Suncrest Roar", "Light", "Special")])],
+    [mon("foe", "Clear Body", [move("Splash")])]]);
+  duel.submissions.set("a", 0);
+  duel.submissions.set("b", 0);
+  resolveRound(duel, () => .1);
+  assert.equal(duel.teams[1][0].boosts.spd, 0);
+  assert.ok(duel.log.some((entry) => entry.includes("Clear Body")));
 });
 
 test("Water Bubble strengthens Water, resists Fire, and prevents burns", async () => {

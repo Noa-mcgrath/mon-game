@@ -58,6 +58,11 @@ const fernlightWorld = (() => {
       area.landmarks.push({ ...point, eventIndex, id: event.id, kind: event.type, title: event.title });
     });
     areas.forEach((area) => {
+      area.evolutionSites = area.id === "route-3-wild"
+        ? [{ id: "aurora-basin", name: "Aurora Basin", x: 14, y: 8, hint: "Rimehart evolves on a level-up here at night." }]
+        : area.id === "route-4-wild"
+          ? [{ id: "sunforge-ruins", name: "Sunforge Ruins", x: 14, y: 8, hint: "Vitralisk evolves on a level-up here with Iron Defense equipped." }]
+          : [];
       area.grassPatches = area.kind === "wild"
         ? (grassPatchSpots[area.art] || [])
           .filter(([x, y]) => area.art !== "sand" && !isWaterTile(area.art, x, y) &&
@@ -297,6 +302,7 @@ const fernlightWorld = (() => {
   function actionAt(scene, x, y, place = null) {
     const exit = exitAt(scene, x, y);
     if (exit) return scene === "town" ? "route" : exit;
+    if (place?.evolutionSites?.some((site) => site.x === x && site.y === y)) return "evolution-site";
     const landmark = landmarkAt(place, x, y);
     if (landmark && landmark.kind !== "wild") return "event";
     if (scene === "region") {
@@ -1355,6 +1361,11 @@ const fernlightWorld = (() => {
           [3, 6, 8].forEach((x) => renderBuilding(x, 5, "home"));
         }
         area.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, palette, area.art));
+        area.evolutionSites?.forEach((site) => {
+          drawCrystal(ctx, site.x, site.y, palette);
+          const point = projectTile(site.x + .5, site.y + .5);
+          drawLabel(ctx, point.x, point.y - 75, site.name);
+        });
         for (const landmark of area.landmarks) {
           const { x, y, kind } = landmark;
           let buildingTop;

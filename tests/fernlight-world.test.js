@@ -110,7 +110,7 @@ class Element {
   close() { this.open = false; }
 }
 
-function game(saved, multiplayerBase = null, storage = null) {
+function game(saved, multiplayerBase = null, storage = null, { enterGame = true } = {}) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) elements.set(id, new Element());
@@ -141,6 +141,7 @@ function game(saved, multiplayerBase = null, storage = null) {
   const errors = [];
   const context = vm.createContext({
     document, console: { ...console, error: (...args) => errors.push(args) }, Image: class extends Element {},
+    moveAnimations: { play() { return Promise.resolve(); }, clear() {}, duration: 900 },
     localStorage: { getItem: (key) => data.local.get(key) ?? null, setItem: (key, value) => {
       if (saveFails) throw new Error("Storage unavailable");
       data.local.set(key, value);
@@ -160,6 +161,7 @@ function game(saved, multiplayerBase = null, storage = null) {
     fs.readFileSync(path.join(root, "battle-effects.js"), "utf8"),
     worldSource, gameSource
   ]) vm.runInContext(source, context);
+  if (enterGame) vm.runInContext("homeOpen = false; renderSelection()", context);
   if (multiplayerBase) vm.runInContext(fs.readFileSync(path.join(root, "multiplayer.js"), "utf8"), context);
   return {
     get, directions,
@@ -169,6 +171,174 @@ function game(saved, multiplayerBase = null, storage = null) {
     tick: () => tick(), failSave: (value) => { saveFails = value; }, errors
   };
 }
+
+test("type chart reference shows the battle matchups from every game entry point", () => {
+  const g = game(null, null, null, { enterGame: false });
+  for (const id of ["type-chart-home", "type-chart-nav", "type-chart-world", "type-chart-battle"]) {
+    g.get(id).dispatch("click");
+    assert.equal(g.get("type-chart-dialog").open, true, id);
+    g.get("close-type-chart").dispatch("click");
+    assert.equal(g.get("type-chart-dialog").open, false, id);
+  }
+  const table = g.get("type-chart-content").children[0];
+  const headers = table.children[0].children[0].children;
+  const rows = table.children[1].children;
+  assert.equal(headers.length, 20);
+  assert.equal(rows.length, 19);
+  const fireRow = rows.find((row) => row.children[0].textContent === "Fire");
+  const grassColumn = [...headers].findIndex((header) => header.textContent === "Grass");
+  assert.equal(fireRow.children[grassColumn].textContent, "2x");
+  const lightRow = rows.find((row) => row.children[0].textContent === "Light");
+  const darkColumn = [...headers].findIndex((header) => header.textContent === "Dark");
+  assert.equal(lightRow.children[darkColumn].textContent, "2x");
+  const svgChart = fs.readFileSync(path.join(root, "art/type-chart.svg"), "utf8");
+  assert.equal((svgChart.match(/<g aria-label=/g) || []).length, 19 ** 2);
+  assert.match(svgChart, /Light against Dark: 2x/);
+});
+
+test("Light type matchups affect regular battle damage in both directions", () => {
+  const g = game(null, null, null, { enterGame: false });
+  const effectiveness = (type, defenders) => g.run(
+    `calculateDamage(creatures[0], 1, creatures[1], 1, ${JSON.stringify({
+      name: "Test move", type, category: "Special", power: 20
+    })}, null, ${JSON.stringify(defenders)}).effectiveness`
+  );
+  assert.equal(effectiveness("Light", ["Dark"]), 2);
+  assert.equal(effectiveness("Light", ["Ghost"]), 2);
+  assert.equal(effectiveness("Light", ["Fighting"]), 2);
+  assert.equal(effectiveness("Light", ["Steel"]), 0.5);
+  assert.equal(effectiveness("Light", ["Ice"]), 0.5);
+  assert.equal(effectiveness("Steel", ["Light"]), 2);
+  assert.equal(effectiveness("Ice", ["Light"]), 2);
+  assert.equal(effectiveness("Light", ["Steel", "Dark"]), 1);
+  assert.equal(effectiveness("Light", ["Ghost", "Dark"]), 4);
+  assert.equal(effectiveness("Light", ["Steel", "Ice"]), .25);
+  assert.equal(effectiveness("Ice", ["Light", "Dragon"]), 4);
+  assert.equal(effectiveness("Steel", ["Light", "Steel"]), 1);
+});
+
+test("home separates play options, safely starts journeys, and keeps friends on their own screen", () => {
+  const g = game(null, null, null, { enterGame: false });
+  assert.equal(g.get("home-screen").hidden, false);
+  for (const id of ["game-content", "online-room", "world-screen", "adventure-onboarding", "page-navigation"]) {
+    assert.equal(g.get(id).hidden, true, id);
+  }
+  assert.equal(g.get("home-continue").disabled, true);
+  g.failSave(true);
+  g.get("home-start").dispatch("click");
+  assert.equal(g.get("home-screen").hidden, false);
+  assert.equal(g.run("progress.campaign.started"), false);
+  assert.match(g.get("home-save-note").textContent, /Saving failed/);
+  g.failSave(false);
+  g.get("home-start").dispatch("click");
+  assert.equal(g.get("home-screen").hidden, true);
+  assert.equal(g.get("onboarding-professor").hidden, false);
+  assert.equal(g.saved().campaign.started, true);
+  g.get("back-home").dispatch("click");
+  assert.equal(g.get("home-continue").disabled, false);
+  const saved = JSON.stringify(g.saved());
+  g.get("home-start").dispatch("click");
+  assert.equal(g.get("save-dialog").open, true);
+  assert.match(g.get("save-dialog-message").textContent, /empty slot/);
+  assert.equal(JSON.stringify(g.saved()), saved);
+  g.get("close-save-dialog").dispatch("click");
+  g.get("home-friends").dispatch("click");
+  assert.equal(g.get("home-screen").hidden, true);
+  assert.equal(g.get("online-room").hidden, false);
+  assert.equal(g.get("game-content").hidden, true);
+  assert.equal(g.get("adventure-onboarding").hidden, true);
+  g.get("back-home").dispatch("click");
+  g.get("home-continue").dispatch("click");
+  assert.equal(g.get("onboarding-professor").hidden, false);
+  const reloaded = game(null, null, g.storage, { enterGame: false });
+  assert.equal(reloaded.get("home-screen").hidden, false);
+  assert.equal(reloaded.get("home-continue").disabled, false);
+});
+
+test("Team Building searches evolution names and filters types without changing Adventure", () => {
+  const g = game({ campaign: { started: true, introComplete: true, starterCreatureId: "rime-drake" } },
+    null, null, { enterGame: false });
+  const campaign = JSON.stringify(g.run("progress.campaign"));
+  g.get("home-team").dispatch("click");
+  assert.equal(g.get("home-screen").hidden, true);
+  assert.equal(g.get("game-content").hidden, false);
+  assert.equal(g.get("catalogue-tools").hidden, false);
+  assert.equal(g.get("online-room").hidden, true);
+  g.get("mon-search").value = "  AuRoRaWyRm  ";
+  g.get("mon-search").dispatch("input");
+  assert.equal(g.get("roster-list").children.length, 1);
+  assert.match(g.get("roster-list").children[0].children[1].children[3].textContent, /Frostlet.*Aurorawyrm/);
+  g.get("roster-list").children[0].dispatch("click");
+  assert.equal(g.saved().quickTeam[0].id, "rime-drake");
+  assert.match(g.get("team-composition").textContent, /Ice \(1\)/);
+  g.get("mon-type").value = "Fire";
+  g.get("mon-type").dispatch("change");
+  assert.equal(g.get("roster-list").children.length, 0);
+  assert.equal(g.get("catalogue-empty").hidden, false);
+  g.get("mon-search").value = "";
+  g.get("mon-search").dispatch("input");
+  assert.ok(g.get("roster-list").children.length > 0);
+  assert.equal(g.get("catalogue-empty").hidden, true);
+  assert.equal(JSON.stringify(g.run("progress.campaign")), campaign);
+  g.get("back-home").dispatch("click");
+  g.get("home-quick").dispatch("click");
+  assert.equal(g.run("state.active"), true);
+  assert.equal(g.get("shell").classList.contains("arena-open"), true);
+  g.get("arena-back").dispatch("click");
+  assert.equal(g.get("game-content").hidden, false);
+  assert.equal(g.saved().quickTeam[0].id, "rime-drake");
+});
+
+test("Quick Battle with no saved team opens Team Building instead of an empty arena", () => {
+  const g = game(null, null, null, { enterGame: false });
+  g.get("home-quick").dispatch("click");
+  assert.equal(g.get("game-content").hidden, false);
+  assert.equal(g.get("game-content").classList.contains("quick-builder"), true);
+  assert.equal(g.run("state.active"), false);
+  assert.equal(g.get("start-button").disabled, true);
+});
+
+test("every Mon form and branching evolution has artwork and only requests an existing sprite sheet", () => {
+  const g = game();
+  g.run(`
+    window.sheetRequests = [];
+    Image = class extends Image {
+      constructor() { super(); window.sheetRequests.push(this); }
+    };
+  `);
+  const cases = g.run(`creatures.flatMap(quickStages).map((form) => {
+    const previousRequests = window.sheetRequests.length;
+    const host = document.createElement("div");
+    host.append(creatureArtwork(form));
+    return { name: form.name, host,
+      sheet: window.sheetRequests.length > previousRequests ? window.sheetRequests.at(-1) : null };
+  })`);
+  const usedSheets = new Set();
+  for (const { name, host, sheet } of cases) {
+    const image = host.firstElementChild;
+    const imagePath = path.join(root, image.src);
+    assert.ok(fs.existsSync(imagePath), `${name} artwork is missing`);
+    const png = fs.readFileSync(imagePath);
+    assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${name} artwork is not a PNG`);
+    assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(20) > 0, `${name} artwork is empty`);
+    const expectedSheet = `art/sprites/${path.basename(image.src)}`;
+    if (sheet) {
+      assert.equal(sheet.src, expectedSheet);
+      assert.ok(fs.existsSync(path.join(root, sheet.src)), `${name} requests a missing sprite sheet`);
+      usedSheets.add(path.basename(sheet.src));
+      sheet.dispatch("load");
+      assert.equal(host.firstElementChild.className, "creature-sprite");
+      assert.equal(host.firstElementChild["aria-label"], name);
+      assert.equal(host.firstElementChild.style.backgroundImage, `url("${sheet.src}")`);
+    } else {
+      assert.equal(fs.existsSync(path.join(root, expectedSheet)), false, `${name} has an unused sprite sheet`);
+      assert.equal(image.className, "creature-image");
+    }
+  }
+  assert.deepEqual([...usedSheets].sort(),
+    fs.readdirSync(path.join(root, "art", "sprites")).filter((file) => file.endsWith(".png")).sort());
+  assert.equal(g.errors.length, 0);
+});
 
 test("all Mon artwork can idle and animate attacks, including fallbacks and late-loading sprite sheets", () => {
   const g = game();
@@ -232,6 +402,11 @@ test("rival battle artwork animates the Mon that acted without restarting on ide
   g.run(multiplayerSource);
   g.run(`
     window.rivalTimers = [];
+    window.rivalPlayback = [];
+    moveAnimations.play = (container, source, target, move, options) => {
+      window.rivalPlayback.push({ container, source, target, move, options });
+      return Promise.resolve();
+    };
     window.setTimeout = (callback) => { window.rivalTimers.push(callback); return window.rivalTimers.length; };
     window.clearTimeout = () => {};
     window.duel = {
@@ -246,13 +421,21 @@ test("rival battle artwork animates the Mon that acted without restarting on ide
   assert.equal(teams.children[0].children[1].children[0].src, "art/sprigpup.png");
   assert.equal(teams.children[1].children[1].children[0].src, "art/frostlet.png");
   assert.equal(teams.children[1].children[1].children[0].style["--mon-size"], "0.62");
-  g.run(`window.duel.turn = 2; window.duel.lastMoves = [{ side: "you", id: "drifting-garden", name: "Sprigpup" }];
+  g.run(`window.duel.turn = 2; window.duel.lastMoves = [{
+      side: "you", id: "drifting-garden", name: "Sprigpup",
+      move: { name: "Water Pulse", type: "Water", category: "Special" }, missed: true
+    }];
     window.testRenderRival(window.duel)`);
   const playerArt = teams.children[0].children[1].children[0];
   assert.equal(playerArt.classList.contains("attacking"), true);
   assert.equal(teams.children[1].children[1].children[0].classList.contains("attacking"), false);
+  assert.equal(g.run("window.rivalPlayback[0].source"), playerArt);
+  assert.equal(g.run("window.rivalPlayback[0].target"), teams.children[1].children[1].children[0]);
+  assert.equal(g.run("window.rivalPlayback[0].move.name"), "Water Pulse");
+  assert.equal(g.run("window.rivalPlayback[0].options.missed"), true);
   g.run("window.testRenderRival(window.duel)");
   assert.equal(teams.children[0].children[1].children[0], playerArt);
+  assert.equal(g.run("window.rivalPlayback.length"), 1);
   g.run(`window.duel.turn = 3; window.duel.lastMoves = [];
     window.testRenderRival(window.duel)`);
   assert.equal(teams.children[0].children[1].children[0].classList.contains("attacking"), false);
@@ -757,6 +940,7 @@ test("trainer rematches unlock after the finale and remain on cooldown for 24 ho
 test("fast travel to a trainer starts the encounter, and Gym Leader rematches award no extra badge", () => {
   const route = adventureAt("route-1-wild", 1);
   route.get("world-menu").dispatch("click");
+  route.get("journey-dashboard").dispatch("click");
   const trainerStop = route.get("campaign-map").children.find((stop) => stop.children[1]?.textContent === "Rookie Noel");
   trainerStop.dispatch("click");
   assert.equal(route.run("state.currentEvent.id"), "route-1-trainer");
@@ -908,6 +1092,185 @@ test("Rillisk and Dewskiff evolve at the requested levels and learn their evolut
   }
 });
 
+test("Light families expose stage-correct move pools and all supplied forms in Team Building", () => {
+  const g = game();
+  for (const id of ["suncrest-line", "wishhare-line", "flashrunner-line", "prismantler-line",
+    "eclipse-panther", "glowglass-line", "vigil-lantern", "cathedral-beetle", "sunlace-line"]) {
+    const result = g.run(`(() => {
+      const mon = creatures.find(c => c.id === "${id}");
+      return mon.stages.map((form, index) => {
+        const names = quickMoveRows(mon, form).map(row => row[1]);
+        return { name: form.name, signature: names.includes(mon.signatureMove),
+          hasExtra: mon.extraMoves.every(row => names.includes(row[1])),
+          available: mon.stageMovePools.slice(0, index + 1).flat().every(row => names.includes(row[1])) };
+      });
+    })()`);
+    result.forEach((stage, index) => {
+      assert.equal(stage.signature, index === 2, stage.name);
+      assert.equal(stage.hasExtra && stage.available, true, stage.name);
+    });
+    assert.equal(g.run(`newWildHabitats.flat().some(entry => entry.id === "${id}")`), true, id);
+    g.run(`gameMode = "adventure"; progress.creatures["${id}"] = { level: 100, xp: 0 };
+      window.mon = creatures.find(c => c.id === "${id}")`);
+    assert.equal(g.run("formAtLevel(window.mon).name"), result[0].name, id);
+    assert.equal(g.run("learnedMoves(window.mon, 100).some(move => move.name === window.mon.signatureMove)"), false, id);
+  }
+});
+
+test("Light level evolutions trigger at their thresholds and do not skip conditional final forms", () => {
+  for (const [id, level, next, evolutionMove] of [
+    ["suncrest-line", 22, "Aurorake", "Radiant Beam"],
+    ["flashrunner-line", 18, "Voltrail", "Spark"],
+    ["prismantler-line", 23, "Rimehart", "Aurora Beam"],
+    ["eclipse-panther", 25, "Vesperclaw", "Night Slash"],
+    ["glowglass-line", 20, "Vitroxin", "Acid Spray"],
+    ["cathedral-beetle", 28, "Vitralisk", "Iron Defense"],
+    ["sunlace-line", 16, "Lacelume", "Silver Wind"]
+  ]) {
+    const g = adventureAt("route-1-wild", 0);
+    g.run(`state.team = [creatures.find(c => c.id === "${id}")];
+      progress.creatures["${id}"] = { level: ${level - 1}, xp: xpForNextLevel(${level - 1}) - 1 };
+      state.active = true; state.enemyLevel = 1; state.currentEvent = null; finishMatch(true);`);
+    assert.equal(g.run("formAtLevel(state.team[0]).name"), next);
+    assert.ok(g.saved().creatures[id].moves.includes(evolutionMove));
+    const reload = game(g.saved());
+    assert.equal(reload.run(`formAtLevel(creatures.find(c => c.id === "${id}"), 100, false).name`), next);
+  }
+});
+
+test("friendship and equipped-move evolutions require a level-up and remember the reached stage", () => {
+  for (const [id, night, middle, required, final] of [
+    ["wishhare-line", false, "Velvette", "Wish", "Seraphare"],
+    ["vigil-lantern", true, "Shroudle", "Dawn Mend", "Vigilume"]
+  ]) {
+    const g = adventureAt("route-1-wild", 0);
+    g.run(`window.mon = creatures.find(c => c.id === "${id}");
+      state.team = [window.mon]; progress.creatures["${id}"] = { level: 40, xp: 0, friendship: 243 };
+      isNight = () => ${night}; state.active = true; state.enemyLevel = 1; state.currentEvent = null; finishMatch(true);`);
+    assert.equal(g.run("creatureProgress(window.mon).evolutionStage || 0"), 0);
+    if (night) {
+      g.run("isNight = () => false");
+      assert.equal(g.run("evolveConditional(window.mon)"), false);
+      g.run("isNight = () => true");
+    }
+    g.run(`creatureProgress(window.mon).xp = xpForNextLevel(40) - 1; state.active = true; finishMatch(true)`);
+    assert.equal(g.run("formAtLevel(window.mon).name"), middle);
+    g.run(`creatureProgress(window.mon).moves = ${JSON.stringify(id === "wishhare-line"
+      ? ["Tackle", "Charm", "Fairy Wind", "Gleam Spark"] : ["Astonish", "String Shot", "Gleam Spark", "Confuse Ray"])};`);
+    assert.equal(g.run("evolveConditional(window.mon)"), false);
+    g.run(`creatureProgress(window.mon).moves = ["${required}"];
+      creatureProgress(window.mon).xp = xpForNextLevel(creatureProgress(window.mon).level) - 1;
+      state.active = true; finishMatch(true);`);
+    assert.equal(g.run("formAtLevel(window.mon).name"), final);
+    assert.ok(g.saved().creatures[id].moves.includes(id === "wishhare-line" ? "Promise Glow" : "Vigil Flame"));
+    assert.equal(game(g.saved()).run(`formAtLevel(creatures.find(c => c.id === "${id}"), 1, false).name`), final);
+  }
+});
+
+test("Suncrest Shards and evolution items persist, enforce conditions and roll back failed saves", () => {
+  const g = adventureAt("gym-town-1", 2);
+  g.get("monstore").hidden = false;
+  g.run(`progress.coins = 2000; window.mon = creatures.find(c => c.id === "suncrest-line");
+    progress.campaign.unlockedCreatureIds.push(window.mon.id);
+    progress.creatures[window.mon.id] = { level: 30, xp: 0, evolutionStage: 1 };
+    window.hour = 7; Date = class extends Date { getHours() { return window.hour; } };`);
+  g.failSave(true);
+  g.run('purchaseEvolutionItem("suncrest")');
+  assert.equal(g.run("progress.coins"), 2000);
+  assert.equal(g.run("progress.evolutionItems.suncrest"), 0);
+  g.failSave(false);
+  g.run('purchaseEvolutionItem("suncrest"); useEvolutionItem(window.mon, "suncrest")');
+  assert.equal(g.saved().evolutionItems.suncrest, 0);
+  assert.equal(g.saved().creatures["suncrest-line"].heldItem, "suncrest");
+  assert.equal(g.run("evolveConditional(window.mon)"), false);
+  g.run('window.hour = 6; state.team = [window.mon]; creatureProgress(window.mon).xp = xpForNextLevel(30) - 1; state.enemyLevel = 1; state.currentEvent = null; state.active = true; finishMatch(true)');
+  assert.equal(g.run("formAtLevel(window.mon).name"), "Heliodrake");
+  assert.equal(g.saved().creatures["suncrest-line"].heldItem, null);
+  assert.equal(g.saved().evolutionItems.suncrest, 0);
+
+  for (const [id, kind, required, final] of [
+    ["glowglass-line", "lumen", null, "Lucivern"], ["sunlace-line", "sun", "Radiant Beam", "Solacewing"]
+  ]) {
+    g.run(`window.mon = creatures.find(c => c.id === "${id}");
+      progress.campaign.unlockedCreatureIds.push(window.mon.id);
+      progress.creatures[window.mon.id] = { level: 40, xp: 0, evolutionStage: 1, moves: ${JSON.stringify(id === "sunlace-line"
+        ? ["Tackle", "String Shot", "Struggle Bug", "Gleam Spark"] : ["Acid", "Growl", "Gleam Spark", "Smog"])} };
+      progress.evolutionItems.${kind} = 1;`);
+    if (required) {
+      g.run(`useEvolutionItem(window.mon, "${kind}")`);
+      assert.equal(g.run("creatureProgress(window.mon).evolutionStage"), 1);
+      assert.match(g.get("world-message").textContent, /Radiant Beam/);
+      g.run(`creatureProgress(window.mon).moves = ["${required}"]`);
+    }
+    g.failSave(true);
+    g.run(`useEvolutionItem(window.mon, "${kind}")`);
+    assert.equal(g.run("creatureProgress(window.mon).evolutionStage"), 1);
+    assert.equal(g.run(`progress.evolutionItems.${kind}`), 1);
+    g.failSave(false);
+    g.run(`useEvolutionItem(window.mon, "${kind}")`);
+    assert.equal(g.run("formAtLevel(window.mon).name"), final);
+    assert.equal(g.saved().evolutionItems[kind], 0);
+  }
+});
+
+test("Voltrail counts only successful companion steps and evolves after 1,500 followed by a level-up", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`window.mon = creatures.find(c => c.id === "flashrunner-line");
+    progress.campaign.unlockedCreatureIds.push(window.mon.id);
+    progress.creatures[window.mon.id] = { level: 25, xp: 0, evolutionStage: 1, companionSteps: 1498 };
+    state.team = [window.mon]; progress.campaign.partyIds = [window.mon.id];
+    Object.assign(progress.campaign.world, { scene: "house", place: null, x: 3, y: 2 }); renderWorld();`);
+  g.run('moveInWorld("left")');
+  assert.equal(g.run("creatureProgress(window.mon).companionSteps"), 1498);
+  g.run('moveInWorld("down")');
+  assert.equal(g.run("creatureProgress(window.mon).companionSteps"), 1499);
+  assert.equal(g.run("evolveConditional(window.mon)"), false);
+  g.run('state.team = [creatures[0], window.mon]; moveInWorld("right")');
+  assert.equal(g.run("creatureProgress(window.mon).companionSteps"), 1499);
+  g.run('state.team = [window.mon]; moveInWorld("left")');
+  assert.equal(g.saved().creatures["flashrunner-line"].companionSteps, 1500);
+  assert.equal(g.run("formAtLevel(window.mon).name"), "Voltrail");
+  const reload = game(g.saved());
+  reload.run(`window.mon = creatures.find(c => c.id === "flashrunner-line"); state.team = [window.mon];
+    creatureProgress(window.mon).xp = xpForNextLevel(25) - 1;
+    state.active = true; state.enemyLevel = 1; state.currentEvent = null; finishMatch(true);`);
+  assert.equal(reload.run("formAtLevel(window.mon).name"), "Luxoltage");
+});
+
+test("location and twilight evolutions enforce their exact place, time and equipped moves", () => {
+  for (const [id, place, site, required, final] of [
+    ["prismantler-line", "route-3-wild", "aurora-basin", "Tackle", "Aurorhart"],
+    ["cathedral-beetle", "route-4-wild", "sunforge-ruins", "Iron Defense", "Cathedrake"]
+  ]) {
+    const g = adventureAt(place, 30);
+    g.run(`window.mon = creatures.find(c => c.id === "${id}");
+      progress.creatures[window.mon.id] = { level: 40, xp: 0, evolutionStage: 1, moves: ["${required}"] };
+      isNight = () => true;`);
+    assert.equal(g.run("evolveConditional(window.mon)"), false);
+    g.run(`Object.assign(progress.campaign.world, { x: 14, y: 8 });`);
+    assert.equal(g.run(`atEvolutionSite("${site}")`), true);
+    if (id === "prismantler-line") {
+      g.run("isNight = () => false");
+      assert.equal(g.run("evolveConditional(window.mon)"), false);
+      g.run("isNight = () => true");
+    }
+    assert.equal(g.run("evolveConditional(window.mon)"), true);
+    assert.equal(g.run("formAtLevel(window.mon).name"), final);
+    assert.equal(g.run('fernlightWorld.isBlocked("region", 14, 8, false, currentRegionPlace())'), false);
+    assert.equal(g.run('fernlightWorld.actionAt("region", 14, 8, currentRegionPlace())'), "evolution-site");
+  }
+  const g = adventureAt("route-4-wild", 30);
+  g.run(`window.mon = creatures.find(c => c.id === "eclipse-panther");
+    progress.creatures[window.mon.id] = { level: 40, xp: 0, evolutionStage: 1, moves: ["Night Slash", "Scratch", "Leer", "Bite"] };
+    window.hour = 5; Date = class extends Date { getHours() { return window.hour; } };`);
+  assert.equal(g.run("evolveConditional(window.mon)"), false);
+  g.run('creatureProgress(window.mon).moves[3] = "Radiant Beam"; window.hour = 6');
+  assert.equal(g.run("evolveConditional(window.mon)"), false);
+  g.run("window.hour = 17");
+  assert.equal(g.run("evolveConditional(window.mon)"), true);
+  assert.equal(g.run("formAtLevel(window.mon).name"), "Equinoxar");
+});
+
 test("every gym town has a reachable store and old positions inside new buildings are relocated", () => {
   const g = adventureAt("gym-town-1", 2, { townId: "gym-town-1",
     world: { phase: "explore", scene: "region", place: "gym-town-1", x: 1, y: 4, journeyStarted: true } });
@@ -973,18 +1336,19 @@ test("Adventure encounters enter the arena and return to the dashboard after bat
   }
 });
 
-test("the world menu and resume preserve the adventure and show battle results", () => {
+test("the world menu returns home and Continue preserves the adventure and battle results", () => {
   const g = adventureAt("route-1-wild", 0);
   const originalWorld = JSON.stringify(g.run("progress.campaign.world"));
   g.get("world-menu").dispatch("click");
   assert.equal(g.get("world-screen").hidden, true);
-  assert.equal(g.get("resume-adventure").hidden, false);
-  assert.equal(g.get("game-content").hidden, false);
+  assert.equal(g.get("home-screen").hidden, false);
+  assert.equal(g.get("home-continue").disabled, false);
+  assert.equal(g.get("game-content").hidden, true);
   assert.equal(g.get("game-content").inert, false);
   assert.equal(JSON.stringify(g.run("progress.campaign.world")), originalWorld);
   g.run("renderSelection()");
   assert.equal(g.get("world-screen").hidden, true);
-  g.get("resume-adventure").dispatch("click");
+  g.get("home-continue").dispatch("click");
   assert.equal(g.get("world-screen").hidden, false);
   assert.equal(g.get("game-content").inert, true);
   assert.equal(g.get("resume-adventure").hidden, true);
@@ -1010,8 +1374,9 @@ test("the world menu works before choosing a starter without unlocking the campa
   g.get("world-menu").dispatch("click");
   assert.equal(g.get("world-screen").hidden, true);
   assert.equal(g.get("game-content").hidden, true);
-  assert.equal(g.get("resume-adventure").hidden, false);
-  g.get("resume-adventure").dispatch("click");
+  assert.equal(g.get("home-screen").hidden, false);
+  assert.equal(g.get("home-continue").disabled, false);
+  g.get("home-continue").dispatch("click");
   assert.equal(g.get("world-screen").hidden, false);
 });
 
@@ -1538,7 +1903,7 @@ test("two full games sync a challenge without sharing their parties", async () =
     await first.tick();
     await second.tick();
     assert.ok(second.get("world-map").querySelector(".friend-avatar"));
-    first.get("resume-adventure").dispatch("click");
+    first.get("home-continue").dispatch("click");
     first.run('progress.campaign.world.x = 5; progress.campaign.world.y = 3; renderWorld()');
     second.run('progress.campaign.world.x = 5; progress.campaign.world.y = 9; renderWorld()');
     first.get("online-sync").listeners.click[0]();

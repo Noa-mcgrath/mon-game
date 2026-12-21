@@ -241,6 +241,7 @@
     const panel = $("online-rival-battle");
     const teams = $("online-rival-teams");
     const moves = $("online-rival-moves");
+    moveAnimations.clear(teams);
     panel.hidden = !duel;
     teams.innerHTML = "";
     moves.innerHTML = "";
@@ -266,6 +267,7 @@
         : `Turn ${duel.turn}: choose a move. Rival battles do not change your adventure save.`;
     }
     let restoreActive = false;
+    const featuredMons = new Map();
     [
       { title: "Your party", side: "you", party: duel.yourTeam, active: duel.yourActive },
       { title: "Rival party", side: "friend", party: duel.friendTeam, active: duel.friendActive }
@@ -285,6 +287,7 @@
         featured.className = "rival-featured";
         const sprite = creatureArtwork({ name: displayedMon.name, emoji: "✦" });
         featured.append(sprite);
+        featuredMons.set(side, featured);
         if (actingMon) animateMonAttack(sprite);
         const info = document.createElement("div");
         const name = document.createElement("strong");
@@ -312,12 +315,21 @@
       });
       teams.append(card);
     });
+    if (newRound) {
+      (duel.lastMoves || []).forEach((entry) => {
+        const source = featuredMons.get(entry.side)?.firstElementChild;
+        const target = featuredMons.get(entry.side === "you" ? "friend" : "you")?.firstElementChild;
+        if (entry.move && source && target) {
+          moveAnimations.play(teams, source, target, entry.move, { missed: entry.missed });
+        }
+      });
+    }
     if (restoreActive) {
       window.setTimeout(() => {
         if (lastRivalState !== snapshot) return;
         lastRivalState = null;
         renderRival(duel);
-      }, 600);
+      }, moveAnimations.duration);
     }
     $("online-rival-log").textContent = [
       duel.weather ? `Weather: ${duel.weather}` : "",

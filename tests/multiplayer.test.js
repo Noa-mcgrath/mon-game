@@ -21,8 +21,14 @@ test("private rooms share presence without sharing saves", async () => {
     return { status: response.status, body: await response.json() };
   }
   try {
-    const host = (await post("create", { state })).body;
+    const lightAdventure = { milestone: 0, pending: null, ready: true, battling: false, party: [{
+      id: "light-test", name: "Light test", level: 8, hp: 40, maxHp: 40, types: ["Light"],
+      atk: 20, def: 20, spa: 20, spd: 20, spe: 20, ability: "Keen Eye", abilities: ["Keen Eye"],
+      moves: [{ name: "Light beam", type: "Light", category: "Special", power: 20 }]
+    }] };
+    const host = (await post("create", { state, adventure: lightAdventure })).body;
     assert.match(host.code, /^[A-F0-9]{12}$/);
+    assert.equal((await post("update", { ...host, state, adventure: lightAdventure })).status, 200);
     assert.equal((await post("join", { code: "BAD", state })).status, 404);
     const guest = (await post("join", { code: host.code, state: { ...state, x: 4 } })).body;
     assert.equal((await post("join", { code: host.code, state })).status, 409);
@@ -36,6 +42,9 @@ test("private rooms share presence without sharing saves", async () => {
     assert.equal((await post("leave", host)).status, 200);
     assert.equal((await post("join", { code: host.code, state })).status, 404);
     assert.equal((await fetch(`${base}/`)).status, 200);
+    const animations = await fetch(`${base}/move-animations.js`);
+    assert.equal(animations.status, 200);
+    assert.match(animations.headers.get("content-type"), /javascript/);
     assert.equal((await fetch(`${base}/.git/config`)).status, 404);
   } finally {
     await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
@@ -68,6 +77,7 @@ test("two clients share presence and require both victories to advance", async (
     const context = {
       document: { getElementById: element, createElement: () => ({ style: {}, dataset: {}, setAttribute() {} }) },
       $: element, progress, state: { active: false }, campaignEvents: [{}, {}], regionAreas: [], activeSaveSlot: 1,
+      moveAnimations: { clear() {}, play() {}, duration: 900 },
       worldView: () => world,
       fernlightWorld: vm.runInNewContext(
         fs.readFileSync(path.join(__dirname, "..", "fernlight-world.js"), "utf8") + ";fernlightWorld"),
@@ -254,6 +264,8 @@ test("synced friends can battle as rivals without advancing their shared story",
     assert.ok(statusResult.body.rival.log.some((entry) => /became confused/.test(entry)));
     assert.ok(statusResult.body.rival.lastMoves.some((move) =>
       move.side === "you" && move.id === "frostlet" && move.name === "Frostlet"));
+    assert.deepEqual(statusResult.body.rival.lastMoves.find((entry) => entry.side === "you").move,
+      { name: "Confuse Ray", type: "Ghost", category: "Status" });
     const guestRound = await post("update", guestPayload);
     assert.ok(guestRound.body.rival.lastMoves.some((move) =>
       move.side === "friend" && move.id === "frostlet" && move.name === "Frostlet"));

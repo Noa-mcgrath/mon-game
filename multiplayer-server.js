@@ -9,7 +9,7 @@ const rooms = new Map();
 const timeout = 60_000;
 const sharedTimeout = 24 * 60 * 60_000;
 const onlineTimeout = 15_000;
-const monTypes = new Set(["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison",
+const monTypes = new Set(["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison", "Light",
   "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"]);
 
 function endShared(room) {
@@ -94,7 +94,8 @@ function roomStatus(room, player, journeyId) {
       yourActive: ownIndex >= 0 ? rival.active[ownIndex] : 0,
       friendActive: ownIndex >= 0 ? rival.active[1 - ownIndex] : 0,
       lastMoves: rival.lastMoves.map((move) => ({
-        side: move.side === ownIndex ? "you" : "friend", id: move.id, name: move.name
+        side: move.side === ownIndex ? "you" : "friend", id: move.id, name: move.name,
+        move: move.move, missed: move.missed
       })),
       log: [...rival.log], weather: rival.weather
     } : null,
@@ -324,7 +325,7 @@ function server() {
     try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
     catch { res.writeHead(400).end(); return; }
     if (pathname === "/") pathname = "/index.html";
-    const allowed = /^\/(?:index\.html|new-mons\.js|battle-effects\.js|fernlight-world\.js|multiplayer\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
+    const allowed = /^\/(?:index\.html|new-mons\.js|move-animations\.js|battle-effects\.js|fernlight-world\.js|multiplayer\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
     const filename = path.resolve(root, `.${pathname}`);
     if (!allowed.test(pathname) || !filename.startsWith(root + path.sep) || pathname.split("/").includes("..")) {
       res.writeHead(404).end();
