@@ -79,7 +79,7 @@
     }
     .creature-sprite {
       display: block; width: 75%; height: 100%; background-size: 400% 200%; background-repeat: no-repeat;
-      animation: sprite-idle 1.6s steps(4, end) infinite;
+      image-rendering: pixelated; animation: sprite-idle 1.6s steps(4, end) infinite;
     }
     .creature-sprite.attacking { animation: sprite-attack .6s steps(4, end) forwards; }
     @keyframes sprite-idle { from { background-position: 0 0; } to { background-position: 133.333333% 0; } }
@@ -247,7 +247,8 @@
     .intro-scene::before { position: absolute; inset: auto -5% 22% -5%; height: 35%; content: ""; background: #294537; clip-path: polygon(0 100%, 0 40%, 12% 65%, 24% 15%, 36% 63%, 50% 5%, 65% 62%, 78% 24%, 90% 62%, 100% 30%, 100% 100%); }
     .intro-scene[data-scene="mystery"] { background: radial-gradient(circle at 70% 22%, #a88bd455, transparent 26%), linear-gradient(#38374c 0 55%, #302f42 55% 78%, #242632 78%); }
     .intro-scene-label { position: absolute; top: 16px; left: 18px; color: #e3f0d7; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    .professor-sprite { position: relative; z-index: 1; flex: 0 0 clamp(120px, 20vw, 170px); width: clamp(120px, 20vw, 170px); aspect-ratio: 3 / 4; max-height: 90%; background: url("art/professor-narsturk.png") 0 0 / 400% 200% no-repeat; filter: drop-shadow(0 10px 0 #16271d66); animation: sprite-idle 2s steps(4, end) infinite; }
+    .professor-sprite { position: relative; z-index: 1; flex: 0 0 clamp(120px, 20vw, 170px); width: clamp(120px, 20vw, 170px); aspect-ratio: 3 / 4; max-height: 90%; filter: drop-shadow(0 10px 0 #16271d66); }
+    .professor-sprite svg { width: 100%; height: 100%; }
     .intro-mon { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; animation: mon-entrance .5s ease-out both; }
     .intro-mon[hidden] { display: none; }
     .intro-mon img { width: clamp(84px, 15vw, 125px); height: clamp(112px, 20vw, 165px); object-fit: cover; object-position: center 70%; border: 3px solid #e6f4ce; border-radius: 12px; box-shadow: 0 8px 0 #16271d66; }
@@ -273,20 +274,24 @@
     .starter-confirm { min-width: 220px; }
     .footer-note { margin: 22px 0 0; color: #6f7a72; font-size: 10px; text-align: center; }
     .world-screen[hidden], .character-setup[hidden], .screen-fade[hidden] { display: none; }
-    .world-screen { margin-bottom: 20px; padding: 18px; }
-    .world-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .world-heading h2 { margin: 0; font-size: 17px; }
-    .world-heading p, .world-help { margin: 4px 0 10px; color: var(--muted); font-size: 12px; }
-    .world-map { position: relative; width: 100%; aspect-ratio: 5 / 3; overflow: hidden; border: 1px solid #859b79; border-radius: 15px; background: #263b3b; box-shadow: 0 22px 40px #0008, inset 0 1px 0 #ffffff55; outline-offset: 3px; touch-action: manipulation; }
+    .world-screen { position: fixed; z-index: 10; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #101b18; }
+    .world-heading { position: absolute; z-index: 5; top: 0; right: 0; left: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 12px; background: linear-gradient(#101b18e8, transparent); }
+    .world-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .world-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 11px; border: 1px solid #71846c; border-left: 4px solid #d5bd79; border-radius: 6px; background: linear-gradient(#314638, #19251f); box-shadow: inset 0 1px #ffffff22, 0 3px #101712; color: #fff6dc; font-size: 17px; text-shadow: 0 1px #101712; }
+    .world-heading h2::before { content: "✦"; color: #f0d47d; font-size: 12px; }
+    .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
+    .world-map { position: absolute; top: 50%; left: 50%; width: min(100%, 166.6667vh); width: min(100%, 166.6667dvh); aspect-ratio: 5 / 3; overflow: hidden; background: #263b3b; transform: translate(-50%, -50%); outline-offset: -3px; touch-action: manipulation; }
     .world-map > canvas { display: block; width: 100%; height: 100%; }
+    .world-map > .world-foreground { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
     .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
-    .world-avatar svg { width: 72%; height: 90%; filter: drop-shadow(0 2px 2px #07110d99); }
+    .world-avatar svg { width: 64%; height: 94%; transform: perspective(350px) rotateX(7deg); transform-origin: center bottom; filter: drop-shadow(0 2px 2px #07110d99); }
     .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
-    .world-partner img { width: 75%; height: 75%; object-fit: contain; }
-    .world-partner .creature-sprite { width: 65%; height: 80%; }
-    .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+    .world-partner img { width: 75%; height: 75%; object-fit: contain; image-rendering: pixelated; }
+    .world-partner .creature-sprite { width: 65%; height: 80%; image-rendering: pixelated; }
+    .world-hud-bottom { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; max-height: 55%; overflow-y: auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #101b18ee 40%); }
+    .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
     .world-controls button { min-width: 46px; }
-    .world-message { min-height: 3em; margin: 10px 0 0; color: #e4eedc; font-size: 13px; }
+    .world-message { margin: 8px 0 0; color: #e4eedc; font-size: 13px; text-shadow: 0 1px 3px #000; }
     .monstore[hidden] { display: none; }
     .monstore { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #202b23; }
     .monstore h3, .monstore p { margin: 0; }
@@ -302,7 +307,7 @@
     .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
     @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .world-avatar, .world-partner { transition: none; } .screen-fade { animation-duration: .01s; } }
-    @media (max-width: 420px) { .character-layout { grid-template-columns: 90px 1fr; gap: 12px; } .world-screen { padding: 10px; } }
+    @media (max-width: 420px) { .character-layout { grid-template-columns: 90px 1fr; gap: 12px; } }
     .evolution-overlay[hidden] { display: none; }
     .evolution-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px; background: #080e0ddd; }
     .evolution-dialog { width: min(420px, 100%); padding: 24px; border: 1px solid #819875; border-radius: 20px; background: radial-gradient(circle at 50% 40%, #4f7352, #17241d 65%); box-shadow: 0 20px 70px #000b; text-align: center; }
@@ -364,7 +369,7 @@
 </head>
 <body>
   <div class="shell">
-    <header class="topbar">
+    <header class="topbar" id="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">✦</div>
         <div>
@@ -376,6 +381,7 @@
     </header>
 
     <main>
+      <button class="onboarding-primary" id="resume-adventure" type="button" hidden>RESUME ADVENTURE</button>
       <section class="panel onboarding-panel" id="adventure-onboarding" aria-live="polite">
         <div class="onboarding-screen onboarding-start" id="onboarding-start">
           <div class="eyebrow">A new journey awaits</div>
@@ -389,7 +395,7 @@
           <div class="intro-story">
             <div class="intro-scene" id="intro-scene" data-scene="wilds">
               <span class="intro-scene-label" id="intro-scene-label">Asterwild Field Research Center</span>
-              <span class="professor-sprite" role="img" aria-label="Professor Narsturk"></span>
+              <span class="professor-sprite" id="professor-sprite" role="img" aria-label="Professor Narsturk"></span>
               <div class="intro-mon" id="intro-mon" hidden></div>
             </div>
             <div class="professor-dialogue">
@@ -440,26 +446,31 @@
       <section class="panel world-screen" id="world-screen" aria-labelledby="world-title" hidden>
         <div class="world-heading">
           <div><h2 id="world-title">Your home</h2><p id="world-objective"></p></div>
-          <button class="text-button" id="edit-character" type="button">Change character</button>
+          <div class="world-heading-actions">
+            <button class="onboarding-secondary" id="edit-character" type="button">Change character</button>
+            <button class="onboarding-secondary" id="world-menu" type="button">MENU</button>
+          </div>
         </div>
-        <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Use arrow keys or WASD to move, Enter or Space to interact."></div>
-        <p class="world-help">Focus the map to move with arrow keys or WASD and interact with Enter or Space, or use the controls below.</p>
-        <div class="world-controls" aria-label="Map controls">
-          <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
-          <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
-          <button class="onboarding-secondary" data-direction="down" type="button" aria-label="Move down">↓</button>
-          <button class="onboarding-secondary" data-direction="right" type="button" aria-label="Move right">→</button>
-          <button class="onboarding-primary" id="world-interact" type="button">INTERACT</button>
-        </div>
-        <p class="world-message" id="world-message" role="status"></p>
-        <div class="monstore" id="monstore" aria-label="Monstore" hidden>
-          <h3>Monstore</h3>
-          <p id="monstore-stock" role="status"></p>
-          <button class="onboarding-primary" id="buy-orb" type="button">BUY MON ORB · 100 COINS</button>
-          <button class="onboarding-secondary" id="close-monstore" type="button">LEAVE STORE</button>
+        <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Walk into doors to enter. Use arrow keys or WASD to move, Enter or Space to interact."></div>
+        <div class="world-hud-bottom">
+          <p class="world-help">Walk into doors to enter. Focus the map to move with arrow keys or WASD and interact with Enter or Space, or use the controls below.</p>
+          <div class="world-controls" aria-label="Map controls">
+            <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
+            <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
+            <button class="onboarding-secondary" data-direction="down" type="button" aria-label="Move down">↓</button>
+            <button class="onboarding-secondary" data-direction="right" type="button" aria-label="Move right">→</button>
+            <button class="onboarding-primary" id="world-interact" type="button">INTERACT</button>
+          </div>
+          <p class="world-message" id="world-message" role="status"></p>
+          <div class="monstore" id="monstore" aria-label="Monstore" hidden>
+            <h3>Monstore</h3>
+            <p id="monstore-stock" role="status"></p>
+            <button class="onboarding-primary" id="buy-orb" type="button">BUY MON ORB · 100 COINS</button>
+            <button class="onboarding-secondary" id="close-monstore" type="button">LEAVE STORE</button>
+          </div>
         </div>
       </section>
-      <section class="panel online-room" aria-labelledby="online-heading">
+      <section class="panel online-room" id="online-room" aria-labelledby="online-heading">
         <h2 id="online-heading">Adventure with a friend</h2>
         <p>Share a private room to see each other. Sync your stories to become friendly rivals: challenge each other in optional party battles, then work together to stop the Gloam Accord and Director Veyra.</p>
         <div class="online-actions">
@@ -583,7 +594,7 @@
           <section class="panel roster-panel">
             <div class="panel-heading">
               <h2>CREATURE INDEX</h2>
-              <span class="small-label">Your notes · 17 evolution lines</span>
+              <span class="small-label">Your notes · 18 evolution lines</span>
             </div>
             <div class="roster-list" id="roster-list"></div>
             <p class="roster-tip">Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.</p>
@@ -868,12 +879,10 @@
         gym: chapter.gym, gymIndex: campaignEvents.findIndex((event) => event.id === `gym-${index + 1}`)
       }))
     ];
-    const regionPlaces = campaignEvents.map((event, eventIndex) => {
-      const town = towns.find((entry) => entry.gymIndex === eventIndex);
-      return town
-        ? { id: town.id, name: town.name, kind: "town", art: town.art, eventIndex }
-        : { id: event.id, name: event.location, kind: event.type, art: event.terrain?.art || "cliffs", eventIndex };
-    });
+    const regionAreas = fernlightWorld.buildAreas(campaignEvents, towns);
+    // Event-indexed aliases keep campaign fast travel and old saves tied to the same milestones.
+    const regionPlaces = campaignEvents.map((event, index) =>
+      regionAreas.find((area) => area.eventIndices.includes(index)));
 
     const typeChart = {
       Normal: { Rock: 0.5, Steel: 0.5, Ghost: 0 },
@@ -902,12 +911,14 @@
     const ORB_PRICE = 100;
     const STARTING_COINS = 300;
     const STARTING_ORBS = 3;
+    const TRAINER_REMATCH_MS = 24 * 60 * 60 * 1000;
     const state = { team: [], playerIndex: 0, enemy: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
     const $ = (id) => document.getElementById(id);
     const teamList = $("team-list");
     const rosterList = $("roster-list");
     const battleLog = $("battle-log");
     let gameMode = "adventure";
+    let worldMenuOpen = false;
     let selectedStarterId = null;
     let dialogueIndex = 0;
     let partnerPosition = null;
@@ -924,7 +935,8 @@
     function emptyCampaign() {
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
-        starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null, complete: false
+        starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
+        trainerVictories: {}, complete: false
       };
     }
 
@@ -953,12 +965,13 @@
       const world = saved.world || starterCreatureId || (started && saved.introComplete)
         ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
         : null;
+      fernlightWorld.migrateArea(world, regionAreas, nextEventIndex);
       if (world?.returnPosition?.scene === "region" &&
           !regionPlaces.some((place) => place.id === world.returnPosition.place && place.kind === "town")) {
         world.returnPosition = null;
       }
       if (world && starterCreatureId && world.journeyStarted &&
-          !["house", "neighbor-house", "lab"].includes(world.scene)) {
+          !fernlightWorld.isInterior(world.scene)) {
         const savedPlace = regionPlaces.find((place) => place.id === world.place && place.eventIndex <= nextEventIndex);
         const migratedPlace = regionPlaces.find((place) => place.id === townId) ||
           regionPlaces[Math.min(nextEventIndex, regionPlaces.length - 1)];
@@ -990,6 +1003,9 @@
         starterCreatureId,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
         world, sharedJourney: saved.sharedJourney ?? null,
+        trainerVictories: Object.fromEntries(campaignEvents.filter((event) => isTrainerEvent(event) &&
+          Number.isSafeInteger(saved.trainerVictories?.[event.id]) && saved.trainerVictories[event.id] >= 0)
+          .map((event) => [event.id, saved.trainerVictories[event.id]])),
         complete: saved.complete === true
       };
     }
@@ -1018,8 +1034,7 @@
     }
 
     let progress = loadProgress();
-    state.selectedEventIndex = regionPlaces.find((place) => place.id === progress.campaign.world?.place)?.eventIndex
-      ?? progress.campaign.nextEventIndex;
+    state.selectedEventIndex = progress.campaign.nextEventIndex;
     state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
 
     function creatureProgress(creature) {
@@ -1187,12 +1202,22 @@
         : "Neutral arena: no area type bonus.";
     }
 
+    function isTrainerEvent(event) {
+      return ["trainer", "gym", "elite", "champion"].includes(event.type);
+    }
+
+    function trainerRematchReady(event, index) {
+      return progress.campaign.complete && isTrainerEvent(event) && index < progress.campaign.nextEventIndex &&
+        Date.now() - (progress.campaign.trainerVictories[event.id] ?? 0) >= TRAINER_REMATCH_MS;
+    }
+
     function selectedCampaignEvent() {
       if (progress.campaign.townId) return null;
       const event = campaignEvents[state.selectedEventIndex];
       if (!event) return null;
       if (state.selectedEventIndex === progress.campaign.nextEventIndex) return event;
-      return state.selectedEventIndex < progress.campaign.nextEventIndex && event.type === "wild" ? event : null;
+      return state.selectedEventIndex < progress.campaign.nextEventIndex &&
+        (event.type === "wild" || trainerRematchReady(event, state.selectedEventIndex)) ? event : null;
     }
 
     function wildCreatureForEvent(event) {
@@ -1215,6 +1240,7 @@
 
     function renderDialogue() {
       const dialogue = introDialogue[dialogueIndex];
+      $("professor-sprite").innerHTML = fernlightWorld.avatarSvg(progress.campaign.world?.avatar, "professor");
       $("intro-scene").dataset.scene = dialogue.scene || "wilds";
       $("intro-scene-label").textContent = dialogue.label;
       $("dialogue-count").textContent = `${dialogueIndex + 1} / ${introDialogue.length}`;
@@ -1240,11 +1266,16 @@
       const phase = campaign.world?.phase;
       const showSetup = adventure && campaign.introComplete && phase === "setup";
       const showStarter = adventure && needsStarter && campaign.introComplete && phase === "starter";
-      const showMap = adventure && !state.active && campaign.introComplete && phase === "explore";
+      const canShowMap = adventure && !state.active && campaign.introComplete && phase === "explore";
+      const showMap = canShowMap && !worldMenuOpen;
       const showIntro = adventure && needsStarter && !campaign.introComplete;
       $("adventure-onboarding").hidden = !(showIntro || showSetup || showStarter);
       $("game-content").hidden = adventure && (needsStarter || showSetup || (campaign.world && !campaign.world.journeyStarted));
       $("world-screen").hidden = !showMap;
+      $("resume-adventure").hidden = !canShowMap || !worldMenuOpen;
+      ["topbar", "adventure-onboarding", "online-room", "game-content", "resume-adventure"].forEach((id) => {
+        $(id).inert = showMap;
+      });
       if (showMap) {
         renderWorld();
         if (!$("world-message").textContent) worldHint();
@@ -1338,10 +1369,11 @@
       const world = campaign.world;
       world.scene = "region";
       world.place = place.id;
-      world.x = fromEast ? 8 : 1;
+      world.x = fromEast ? fernlightWorld.dimensions("region").width - 2 : 1;
       world.y = 3;
       campaign.townId = place.kind === "town" ? place.id : null;
-      state.selectedEventIndex = place.eventIndex;
+      state.selectedEventIndex = place.eventIndices.includes(campaign.nextEventIndex)
+        ? campaign.nextEventIndex : place.eventIndex;
       $("world-message").textContent = `You arrived at ${place.name}.`;
     }
 
@@ -1350,7 +1382,7 @@
       const campaign = progress.campaign;
       campaign.world.scene = "town";
       campaign.world.place = null;
-      campaign.world.x = fromEast ? 8 : 2;
+      campaign.world.x = fromEast ? fernlightWorld.dimensions("town").width - 2 : 2;
       campaign.world.y = fromEast ? 3 : 2;
       campaign.townId = "fernlight";
       $("world-message").textContent = "Welcome to Fernlight Town!";
@@ -1358,32 +1390,41 @@
 
     function renderWorld() {
       const world = progress.campaign.world;
-      const interior = ["house", "neighbor-house", "lab"].includes(world.scene);
+      const interior = fernlightWorld.isInterior(world.scene);
       const house = world.scene === "house";
       const place = world.scene === "region" ? currentRegionPlace() : null;
+      const camera = fernlightWorld.cameraFor(world, regionAreas);
+      const exitDirections = world.x === 4 ? "Press Down to walk to the marked EXIT."
+        : `Press ${world.x < 4 ? "Right" : "Left"} to line up with the marked EXIT, then press Down.`;
       $("world-title").textContent = house ? "Your home · Fernlight Town"
         : world.scene === "neighbor-house" ? "A neighbor's home"
           : world.scene === "lab" ? "Professor Narsturk's Lab"
+            : world.scene === "nursery" ? "Nursery"
+              : world.scene === "shop" ? "Monstore"
+                : world.scene === "gym" ? "Gym"
             : place ? place.name : "Fernlight Town";
       $("world-objective").textContent = interior
-        ? world.scene === "lab" ? "Talk to Professor Narsturk, or walk to the door to leave."
-          : "Walk to the door to go outside."
-        : place ? place.kind === "town"
-          ? place.eventIndex < progress.campaign.nextEventIndex
-            ? "Visit the nursery or continue along the path."
-            : "Visit the nursery or gym, then follow the path east."
-          : place.eventIndex < progress.campaign.nextEventIndex
-            ? "This challenge is complete. Follow the path, or revisit wild encounters."
-            : `${campaignEvents[place.eventIndex].title} · Walk to the marked spot and interact.`
+        ? world.scene === "lab" ? `Talk to Professor Narsturk. ${exitDirections}`
+          : world.scene === "nursery" || world.scene === "shop" ? `Talk to the attendant. ${exitDirections}`
+            : world.scene === "gym" ? `Approach the Gym Leader. ${exitDirections}`
+          : exitDirections
+        : place ? place.eventIndices.includes(progress.campaign.nextEventIndex)
+          ? `${campaignEvents[progress.campaign.nextEventIndex].title} · Find its landmark; other paths are open to explore.`
+          : "Explore the branching paths, revisit wild Mon, or walk through an edge exit."
         : progress.campaign.starterCreatureId
           ? "Explore town, visit the nursery, or head east to Route 1."
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
       const map = $("world-map");
       const canvas = document.createElement("canvas");
+      const foreground = document.createElement("canvas");
+      foreground.className = "world-foreground";
+      foreground.setAttribute("aria-hidden", "true");
       canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} low-polygon overworld scene`);
-      fernlightWorld.drawOverworld(canvas, world.scene, place);
-      map.replaceChildren(canvas);
+      canvas.setAttribute("aria-label", interior
+        ? `${$("world-title").textContent}. ${exitDirections}`
+        : `${place?.name || "Fernlight"} 2.5D overworld scene`);
+      fernlightWorld.drawOverworld(canvas, world.scene, place, world, regionAreas, foreground);
+      map.replaceChildren(canvas, foreground);
       const partner = state.team[0];
       if (partner) {
         if (!partnerPosition || partnerPosition.scene !== world.scene || partnerPosition.place !== world.place ||
@@ -1396,7 +1437,7 @@
         }
         const follower = document.createElement("div");
         follower.className = "world-partner";
-        const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y);
+        const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y, camera);
         follower.style.left = `${followerPosition.left}%`;
         follower.style.top = `${followerPosition.top}%`;
         follower.style.zIndex = partnerPosition.x + partnerPosition.y > world.x + world.y ? "3" : "1";
@@ -1407,11 +1448,24 @@
       }
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
-      const position = fernlightWorld.avatarPosition(world.x, world.y);
+      const position = fernlightWorld.avatarPosition(world.x, world.y, camera);
       avatar.style.left = `${position.left}%`;
       avatar.style.top = `${position.top}%`;
       avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
       map.append(avatar);
+      for (const person of fernlightWorld.peopleAt(world, regionAreas)) {
+        const npc = document.createElement("div");
+        npc.className = "world-avatar world-npc";
+        const npcPosition = fernlightWorld.avatarPosition(person.x, person.y, camera);
+        npc.style.left = `${npcPosition.left}%`;
+        npc.style.top = `${npcPosition.top}%`;
+        npc.style.zIndex = person.x + person.y > world.x + world.y ? "3" : "1";
+        npc.setAttribute("role", "img");
+        npc.setAttribute("aria-label", person.name);
+        npc.innerHTML = fernlightWorld.avatarSvg(world.avatar,
+          person.name === "Professor Narsturk" ? "professor" : "trainer");
+        map.append(npc);
+      }
       window.multiplayer?.draw();
     }
 
@@ -1421,34 +1475,41 @@
     }
 
     function worldHint() {
+      if (window.multiplayer?.friendInLineOfSight?.()) {
+        $("world-message").textContent = "Your friend is in clear view. Press interact to greet them.";
+        return;
+      }
       const world = progress.campaign.world;
-      const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
       const place = world.scene === "region" ? currentRegionPlace() : null;
+      const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
       if (place) {
-        const event = campaignEvents[place.eventIndex];
+        const landmark = fernlightWorld.landmarkAt(place, world.x, world.y);
         const hints = {
-          west: "Press interact to travel west.",
-          east: "Press interact to travel east.",
-          "region-nursery": place.kind === "town" ? "The nursery restores your party. Press interact to visit." : null,
-          "region-gym": place.kind === "town" ? `${event.title}. Press interact to challenge the gym.` : null,
-          monstore: place.kind === "town" ? "Monstore: press interact to buy Mon Orbs." : null,
-          neighbor: place.kind === "town" ? "A neighbor's front door. Press interact to enter." : null,
-          encounter: place.kind !== "town" ? `${event.title}. Press interact to investigate.` : null
+          west: "Walk through the west exit.",
+          east: "Complete this area's challenges, then walk through the east exit.",
+          event: landmark ? `${landmark.title}. ${landmark.kind === "gym" ? "Walk into the gym" : "Press interact"}${landmark.eventIndex > progress.campaign.nextEventIndex ? " (not yet available)" : ""}.` : null,
+          "region-nursery": place.kind === "town" ? "Walk into the nursery to restore your party." : null,
+          monstore: place.kind === "town" ? "Walk into the Monstore to buy Mon Orbs." : null,
+          neighbor: place.kind === "town" ? "Walk into your neighbor's door to enter." : null,
         };
         $("world-message").textContent = hints[action] || "Follow the path, or walk to a landmark and press interact.";
         return;
       }
       const hints = {
-        "leave-house": "The door leads outside. Press interact to leave home.",
-        "leave-neighbor-house": "The door leads outside. Press interact to leave.",
-        "leave-lab": "The lab door leads outside. Press interact to leave.",
-        "enter-house": "Your front door. Press interact to go inside.",
-        "enter-lab": "Professor Narsturk’s lab. Press interact to enter.",
+        "leave-house": "Walk into the door to leave home.",
+        "leave-neighbor-house": "Walk into the door to leave.",
+        "leave-lab": "Walk into the lab door to leave.",
+        "leave-building": "Walk into the door to leave.",
+        "enter-house": "Walk into your front door to go inside.",
+        "enter-lab": "Walk into Professor Narsturk’s lab to enter.",
         professor: "Professor Narsturk is ready to talk. Press interact.",
-        nursery: "Fernlight Nursery. Press interact to restore your party.",
-        monstore: "Monstore: press interact to buy Mon Orbs.",
-        neighbor: "A neighbor's front door. Press interact to enter.",
-        route: "Route 1 lies east. Press interact to set out."
+        "nursery-counter": "Press interact to restore your party.",
+        "shop-counter": "Press interact to buy Mon Orbs.",
+        "gym-leader": "The Gym Leader is ready to battle.",
+        nursery: "Walk into Fernlight Nursery to restore your party.",
+        monstore: "Walk into the Monstore to buy Mon Orbs.",
+        neighbor: "Walk into your neighbor's door to enter.",
+        route: "Route 1 lies east. Walk through the exit to set out."
       };
       $("world-message").textContent = hints[action] || (world.scene === "house"
         ? "A new day is waiting outside."
@@ -1456,51 +1517,136 @@
         : "Follow the paths to your house, the lab, the nursery, or Route 1.");
     }
 
+    function isDoorAction(action, town, place, x, y) {
+      return ["leave-house", "leave-neighbor-house", "leave-lab", "leave-building", "enter-house", "enter-lab"].includes(action) ||
+        (["nursery", "region-nursery", "monstore", "neighbor"].includes(action) && town) ||
+        (action === "event" && fernlightWorld.landmarkAt(place, x, y)?.kind === "gym");
+    }
+
+    function checkTrainerSight() {
+      if ($("world-screen").hidden || state.active) return false;
+      const world = progress.campaign.world;
+      const place = world.scene === "region" ? currentRegionPlace() : null;
+      const town = world.scene === "town" || place?.kind === "town";
+      const gymLeader = world.scene === "gym"
+        ? regionAreas.find((area) => area.id === world.returnPosition?.place)?.landmarks.find((entry) => entry.kind === "gym")
+        : null;
+      const trainers = gymLeader ? [{ ...gymLeader, x: 5, y: 2 }] : place?.landmarks || [];
+      const trainer = trainers.find((entry) => (entry.kind !== "gym" || gymLeader) &&
+        isTrainerEvent(campaignEvents[entry.eventIndex]) &&
+        (entry.eventIndex === progress.campaign.nextEventIndex ||
+          trainerRematchReady(campaignEvents[entry.eventIndex], entry.eventIndex)) &&
+        Math.abs(world.x - entry.x) + Math.abs(world.y - entry.y) <= 3 &&
+        (world.x === entry.x || world.y === entry.y) &&
+        (world.x === entry.x && world.y === entry.y ||
+          fernlightWorld.hasLineOfSight(world.scene, world.x, world.y, entry.x, entry.y, town)));
+      if (!trainer) return false;
+      startWorldEncounter(trainer.eventIndex);
+      return true;
+    }
+
     function moveInWorld(direction) {
       if ($("world-screen").hidden || state.active) return;
       const world = progress.campaign.world;
-      const town = world.scene === "town" || (world.scene === "region" && currentRegionPlace()?.kind === "town");
+      const place = world.scene === "region" ? currentRegionPlace() : null;
+      const town = world.scene === "town" || place?.kind === "town";
+      const exit = fernlightWorld.interiorExitCollision(world.scene, world.x, world.y, direction);
+      if (exit) {
+        $("monstore").hidden = true;
+        world.x = exit.x;
+        world.y = exit.y;
+        interactInWorld(true);
+        return;
+      }
       const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town);
-      if (!next) return;
+      if (!next) {
+        const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
+        if (direction === "up" && !fernlightWorld.isInterior(world.scene) &&
+            isDoorAction(action, town, place, world.x, world.y)) interactInWorld(true);
+        return;
+      }
       $("monstore").hidden = true;
       if (partnerPosition) {
         partnerPosition.x = world.x;
         partnerPosition.y = world.y;
         partnerPosition.playerX = next.x;
         partnerPosition.playerY = next.y;
-        const follower = $("world-map").querySelector(".world-partner");
-        const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y);
-        follower.style.left = `${followerPosition.left}%`;
-        follower.style.top = `${followerPosition.top}%`;
-        follower.style.zIndex = partnerPosition.x + partnerPosition.y > next.x + next.y ? "3" : "1";
       }
       world.x = next.x;
       world.y = next.y;
-      const avatar = $("world-map").querySelector(".world-avatar");
-      const avatarPosition = fernlightWorld.avatarPosition(world.x, world.y);
-      avatar.style.left = `${avatarPosition.left}%`;
-      avatar.style.top = `${avatarPosition.top}%`;
+      if (fernlightWorld.exitAt(world.scene, world.x, world.y)) {
+        interactInWorld(true);
+        renderWorld();
+        return;
+      }
+      renderWorld();
       saveProgress();
+      const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
+      if (isDoorAction(action, town, place, world.x, world.y)) {
+        interactInWorld(true);
+        return;
+      }
+      if (checkTrainerSight()) return;
       worldHint();
     }
 
-    function interactInWorld() {
+    function startWorldEncounter(eventIndex) {
+      const campaign = progress.campaign;
+      const event = campaignEvents[eventIndex];
+      if (eventIndex < campaign.nextEventIndex && event.type !== "wild" && !trainerRematchReady(event, eventIndex)) {
+        $("world-message").textContent = "You have already completed this challenge.";
+        return;
+      }
+      if (eventIndex > campaign.nextEventIndex) {
+        $("world-message").textContent = "This challenge is not yet available.";
+        return;
+      }
+      if (!state.team.some((creature) => adventureHp(creature) > 0)) {
+        $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
+        return;
+      }
+      const blocked = pendingConsentBlockReason() ||
+        (eventIndex === campaign.nextEventIndex ? sharedStoryBlockReason() : "");
+      if (blocked) {
+        $("world-message").textContent = blocked;
+        return;
+      }
+      campaign.townId = null;
+      state.selectedEventIndex = eventIndex;
+      saveProgress();
+      startMatch();
+      if (state.active) $("battle-heading").focus();
+    }
+
+    function interactInWorld(automatic = false) {
       if ($("world-screen").hidden || state.active) return;
+      if (automatic !== true && window.multiplayer?.interactWithFriend?.()) {
+        $("world-message").textContent = "You greet your friend.";
+        return;
+      }
       const campaign = progress.campaign;
       const world = campaign.world;
-      const action = fernlightWorld.actionAt(world.scene, world.x, world.y);
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      if (action === "monstore" && (world.scene === "town" || place?.kind === "town")) {
+      const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
+      if (action === "shop-counter") {
         $("monstore").hidden = false;
         renderMonstore();
         $("world-message").textContent = "Welcome to the Monstore!";
         (progress.coins >= ORB_PRICE && progress.orbs < Number.MAX_SAFE_INTEGER ? $("buy-orb") : $("close-monstore")).focus();
         return;
+      } else if ((action === "monstore" || action === "nursery" || action === "region-nursery" ||
+          (action === "event" && fernlightWorld.landmarkAt(place, world.x, world.y)?.kind === "gym")) &&
+          (world.scene === "town" || place?.kind === "town")) {
+        world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
+        world.scene = action === "monstore" ? "shop" : action === "event" ? "gym" : "nursery";
+        world.x = 4; world.y = 4;
+        $("world-message").textContent = world.scene === "shop" ? "Welcome to the Monstore!"
+          : world.scene === "nursery" ? "Welcome to the nursery!" : "You enter the gym.";
       } else if (action === "neighbor" && (world.scene === "town" || place?.kind === "town")) {
         world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
         world.scene = "neighbor-house"; world.x = 4; world.y = 4;
         $("world-message").textContent = "You step inside your neighbor's home.";
-      } else if (action === "leave-house" || action === "leave-neighbor-house") {
+      } else if (action === "leave-house" || action === "leave-neighbor-house" || action === "leave-building") {
         const origin = world.returnPosition || (action === "leave-house"
           ? { scene: "town", x: 2, y: 2 } : { scene: "town", x: 3, y: 5 });
         world.scene = origin.scene; world.place = origin.scene === "region" ? origin.place : null;
@@ -1533,11 +1679,11 @@
           $("onboarding-starters").focus();
           return;
         }
-      } else if (action === "nursery") {
+      } else if (action === "nursery-counter") {
         if (!state.team.length) $("world-message").textContent = "The nursery will care for your party once you have a Mon.";
         else {
           state.team.forEach((creature) => { creatureProgress(creature).hp = creatureStats(creature).maxHp; });
-          $("world-message").textContent = "Fernlight Nursery restored your party to full health.";
+          $("world-message").textContent = "The nursery restored your party to full health.";
         }
       } else if (action === "route") {
         if (!campaign.starterCreatureId) {
@@ -1548,17 +1694,16 @@
         travelToPlace(regionPlaces[0]);
         saveProgress();
         renderSelection();
-        $("world-map").focus();
+        checkTrainerSight();
+        if (!state.active) $("world-map").focus();
         return;
       } else if (place && (action === "west" || action === "east")) {
-        const index = regionPlaces.indexOf(place);
-        if (action === "east" && place.eventIndex >= campaign.nextEventIndex) {
-          $("world-message").textContent = place.kind === "town"
-            ? "Challenge the gym before continuing east."
-            : "Complete this challenge before continuing east.";
+        const index = regionAreas.indexOf(place);
+        if (action === "east" && place.eventIndices.at(-1) >= campaign.nextEventIndex) {
+          $("world-message").textContent = `Complete this area's challenges before continuing east: ${campaignEvents[campaign.nextEventIndex].title}.`;
           return;
         }
-        const next = regionPlaces[index + (action === "east" ? 1 : -1)];
+        const next = regionAreas[index + (action === "east" ? 1 : -1)];
         if (!next) {
           if (action === "west") travelToFernlight(true);
           else {
@@ -1568,40 +1713,21 @@
         } else travelToPlace(next, action === "west");
         saveProgress();
         renderSelection();
-        $("world-map").focus();
+        checkTrainerSight();
+        if (!state.active) $("world-map").focus();
         return;
-      } else if (place && action === "region-nursery" && place.kind === "town") {
-        if (!state.team.length) $("world-message").textContent = "Add a Mon to your party before visiting the nursery.";
-        else {
-          state.team.forEach((creature) => { creatureProgress(creature).hp = creatureStats(creature).maxHp; });
-          $("world-message").textContent = `${place.name} Nursery restored your party to full health.`;
-        }
-      } else if (place && ((action === "region-gym" && place.kind === "town") ||
-          (action === "encounter" && place.kind !== "town"))) {
-        const event = campaignEvents[place.eventIndex];
-        if (place.eventIndex < campaign.nextEventIndex && event.type !== "wild") {
-          $("world-message").textContent = "You have already completed this challenge.";
+      } else if (action === "gym-leader") {
+        const area = regionAreas.find((entry) => entry.id === world.returnPosition?.place);
+        const leader = area?.landmarks.find((entry) => entry.kind === "gym");
+        if (!leader) {
+          $("world-message").textContent = "The Gym Leader could not be found. Leave the gym and try again.";
           return;
         }
-        if (place.eventIndex > campaign.nextEventIndex) {
-          $("world-message").textContent = "This challenge is not yet available.";
-          return;
-        }
-        if (!state.team.some((creature) => adventureHp(creature) > 0)) {
-          $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
-          return;
-        }
-        const blocked = pendingConsentBlockReason() ||
-          (place.eventIndex === campaign.nextEventIndex ? sharedStoryBlockReason() : "");
-        if (blocked) {
-          $("world-message").textContent = blocked;
-          return;
-        }
-        campaign.townId = null;
-        state.selectedEventIndex = place.eventIndex;
-        saveProgress();
-        startMatch();
-        $("battle-heading").focus();
+        startWorldEncounter(leader.eventIndex);
+        return;
+      } else if (place && action === "event") {
+        const eventIndex = fernlightWorld.landmarkAt(place, world.x, world.y).eventIndex;
+        startWorldEncounter(eventIndex);
         return;
       } else {
         $("world-message").textContent = "There is nothing to interact with here.";
@@ -1609,12 +1735,12 @@
       }
       saveProgress();
       renderWorld();
-      if (!needsWorldMessage(action) && action !== "region-nursery") worldHint();
+      if (!needsWorldMessage(action)) worldHint();
     }
 
     function needsWorldMessage(action) {
-      return ["leave-house", "leave-neighbor-house", "leave-lab", "enter-house", "neighbor",
-        "enter-lab", "professor", "nursery"].includes(action);
+      return ["leave-house", "leave-neighbor-house", "leave-lab", "leave-building", "enter-house", "neighbor",
+        "enter-lab", "professor", "nursery", "region-nursery", "monstore", "event", "nursery-counter"].includes(action);
     }
 
     function renderCampaignMap() {
@@ -1689,10 +1815,17 @@
         stop.append(kind, name, terrain);
         stop.addEventListener("click", () => {
           travelToPlace(regionPlaces[index]);
+          const landmark = regionPlaces[index].landmarks.find((entry) => entry.eventIndex === index);
+          progress.campaign.world.x = landmark.x;
+          progress.campaign.world.y = landmark.y;
+          state.selectedEventIndex = index;
           $("town-notice").textContent = "";
           saveProgress();
+          worldMenuOpen = false;
           renderSelection();
-          $("world-map").focus();
+          if (landmark.kind === "gym") interactInWorld(true);
+          else checkTrainerSight();
+          if (!state.active) $("world-map").focus();
         });
         map.append(stop);
       });
@@ -1718,7 +1851,11 @@
       } else if (current) {
         $("campaign-next-icon").textContent = icons[current.type];
         $("campaign-next-title").textContent = campaignEventHeading(current);
-        $("campaign-next-description").textContent = `${current.description} ${state.selectedEventIndex < campaign.nextEventIndex ? "Revisit this area to find wild Mon without advancing the story. " : ""}${terrainDescription(current.terrain)}`;
+        const replayDescription = state.selectedEventIndex < campaign.nextEventIndex
+          ? current.type === "wild" ? "Revisit this area to find wild Mon without advancing the story. "
+            : "Rematches do not advance the story. "
+          : "";
+        $("campaign-next-description").textContent = `${current.description} ${replayDescription}${terrainDescription(current.terrain)}`;
       } else {
         $("campaign-next-icon").textContent = "✦";
         $("campaign-next-title").textContent = campaign.complete ? "Asterwild is safe" : "Your journey is complete";
@@ -1960,7 +2097,9 @@
       $("start-button").textContent = gameMode === "quick"
         ? "START QUICK BATTLE"
         : progress.campaign.townId ? "IN TOWN"
-          : nextEvent ? state.selectedEventIndex < progress.campaign.nextEventIndex ? "REVISIT WILD AREA" : startLabels[nextEvent.type] : "CAMPAIGN COMPLETE";
+          : nextEvent ? state.selectedEventIndex < progress.campaign.nextEventIndex
+            ? nextEvent.type === "wild" ? "REVISIT WILD AREA" : "REMATCH TRAINER"
+            : startLabels[nextEvent.type] : "CAMPAIGN COMPLETE";
       $("adventure-mode").classList.toggle("active", gameMode === "adventure");
       $("quick-mode").classList.toggle("active", gameMode === "quick");
       $("adventure-mode").setAttribute("aria-pressed", String(gameMode === "adventure"));
@@ -1995,7 +2134,7 @@
       $("battle-terrain").textContent = `${state.active ? "Battle area" : "Next battle"} · ${terrainDescription(terrainEvent?.terrain)}`;
       renderProfile();
       renderOnboarding();
-      $("return-to-map").hidden = $("world-screen").hidden;
+      $("return-to-map").hidden = $("resume-adventure").hidden;
     }
 
     function addLog(message, muted = false) {
@@ -2104,6 +2243,7 @@
       if (!state.active) return;
       state.active = false;
       state.waiting = false;
+      if (gameMode === "adventure") worldMenuOpen = true;
       $("match-label").textContent = playerWon ? "Victory" : "Defeat";
       if (gameMode === "adventure") {
         if (playerWon) {
@@ -2141,6 +2281,9 @@
           const recruited = state.caught ? unlockCampaignCreature(state.enemy.id, state.enemyLevel) : "";
           const coins = 50 + state.enemyLevel * 10;
           progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + coins);
+          if (state.currentEvent && isTrainerEvent(state.currentEvent)) {
+            progress.campaign.trainerVictories[state.currentEvent.id] = Date.now();
+          }
           const sharedVictory = state.currentEvent && !state.currentEvent.replay &&
             progress.campaign.sharedJourney?.phase === "active";
           if (sharedVictory) progress.campaign.sharedJourney.wonEvent = progress.campaign.nextEventIndex;
@@ -2150,7 +2293,9 @@
           if (!state.currentEvent?.replay) {
             state.selectedEventIndex = progress.campaign.nextEventIndex;
           }
-          const place = progress.campaign.world?.scene === "region" ? currentRegionPlace() : null;
+          const world = progress.campaign.world;
+          const place = world?.scene === "region" ? currentRegionPlace()
+            : world?.scene === "gym" ? regionAreas.find((area) => area.id === world.returnPosition?.place) : null;
           if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
           $("world-message").textContent = sharedVictory
             ? "Victory! Wait for your friend to win this challenge too."
@@ -2164,7 +2309,9 @@
           showEvolutions(evolutionEvents);
         } else {
           $("battle-message").textContent = "Your team was defeated. Visit a town nursery to restore your party.";
-          const place = progress.campaign.world?.scene === "region" ? currentRegionPlace() : null;
+          const world = progress.campaign.world;
+          const place = world?.scene === "region" ? currentRegionPlace()
+            : world?.scene === "gym" ? regionAreas.find((area) => area.id === world.returnPosition?.place) : null;
           if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
           $("world-message").textContent = "Your team was defeated. Walk back to a nursery to restore your party.";
           saveProgress();
@@ -2354,6 +2501,18 @@
       renderOnboarding();
       $("character-style").focus();
     });
+    $("world-menu").addEventListener("click", () => {
+      worldMenuOpen = true;
+      $("monstore").hidden = true;
+      renderSelection();
+      $("resume-adventure").focus();
+    });
+    function resumeAdventure() {
+      worldMenuOpen = false;
+      renderSelection();
+      $("world-map").focus();
+    }
+    $("resume-adventure").addEventListener("click", resumeAdventure);
     document.querySelectorAll("[data-direction]").forEach((button) => {
       button.addEventListener("click", () => moveInWorld(button.dataset.direction));
     });
@@ -2427,7 +2586,7 @@
     });
     $("start-button").addEventListener("click", startMatch);
     $("reset-button").addEventListener("click", resetBattle);
-    $("return-to-map").addEventListener("click", () => $("world-map").focus());
+    $("return-to-map").addEventListener("click", resumeAdventure);
     $("forfeit-button").addEventListener("click", () => finishMatch(false));
     document.querySelectorAll(".move-button").forEach((button) => {
       button.addEventListener("click", () => playerMove(Number(button.dataset.move)));
@@ -2450,6 +2609,7 @@
     if (progress.campaign.world?.phase === "setup") fillCharacterForm(progress.campaign.world.avatar);
     renderSelection();
     renderMoves();
+    if (!$("world-screen").hidden) $("world-map").focus();
   </script>
   <script src="multiplayer.js"></script>
 </body>

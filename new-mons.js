@@ -27,6 +27,15 @@ const newCreatures = [
     moves: [[1, "Scratch", "Normal", 12, "Physical"], [1, "Mud-Slap", "Ground", 16, "Special"], [8, "Rock Throw", "Rock", 17, "Physical"], [14, "Dig", "Ground", 22, "Physical"], [18, "Rock Tomb", "Rock", 19, "Physical"], [24, "Bulldoze", "Ground", 20, "Physical"], [30, "Rock Slide", "Rock", 21, "Physical"], [36, "Earthquake", "Ground", 28, "Physical"], [40, "Tectonic Shift", "Ground", 27, "Physical", 95]]
   },
   {
+    id: "terrasteel-line", unlock: "Mineral caverns", description: "A curious ore-snuffling pup grows into an armored guardian of the underground.",
+    stages: [
+      { level: 1, name: "Ferrlet", types: ["Ground", "Steel"], ability: "Battle Armor / Sand Force · HA Rough Skin", abilities: ["Battle Armor", "Sand Force", "Rough Skin"], hp: 48, atk: 55, def: 58, spa: 25, spd: 38, spe: 38, emoji: "🦔", tint: "#a79a82" },
+      { level: 18, name: "Boreback", types: ["Ground", "Steel"], ability: "Battle Armor / Sand Force · HA Rough Skin", abilities: ["Battle Armor", "Sand Force", "Rough Skin"], hp: 72, atk: 82, def: 92, spa: 32, spd: 55, spe: 48, emoji: "🦔", tint: "#918874" },
+      { level: 38, name: "Terrasteel", types: ["Ground", "Steel"], ability: "Battle Armor / Sand Force · HA Rough Skin", abilities: ["Battle Armor", "Sand Force", "Rough Skin"], hp: 95, atk: 115, def: 125, spa: 40, spd: 75, spe: 60, emoji: "🦔", tint: "#7c7a72" }
+    ],
+    moves: [[1, "Scratch", "Normal", 12, "Physical"], [1, "Defense Curl", "Normal", 0, "Status"], [1, "Mud-Slap", "Ground", 16, "Special"], [8, "Metal Claw", "Steel", 18, "Physical"], [12, "Rollout", "Rock", 18, "Physical"], [18, "Dig", "Ground", 22, "Physical"], [18, "Bulldoze", "Ground", 20, "Physical"], [24, "Slash", "Normal", 21, "Physical"], [28, "Iron Defense", "Steel", 0, "Status"], [32, "Iron Head", "Steel", 25, "Physical"], [38, "Faultbreaker", "Ground", 25, "Physical", 85], [42, "Earthquake", "Ground", 28, "Physical"], [44, "Body Press", "Fighting", 22, "Physical"], [48, "Heavy Slam", "Steel", 24, "Physical"], [52, "Rock Slide", "Rock", 21, "Physical"], [56, "Knock Off", "Dark", 23, "Physical"]]
+  },
+  {
     id: "wishing-star", unlock: "High meadows", description: "A star-born hatchling becomes a constellation-winged guardian.",
     stages: [
       { level: 1, name: "Glimmlet", types: ["Dragon"], ability: "Natural Cure · HA Marvel Scale", abilities: ["Natural Cure", "Marvel Scale"], hp: 46, atk: 42, def: 48, spa: 60, spd: 55, spe: 42, emoji: "🐉", tint: "#c8b3ee" },
@@ -84,6 +93,13 @@ const additionalMoves = {
     [42, "Stone Edge", "Rock", 27, "Physical"], [43, "Stealth Rock", "Rock", 0, "Status"],
     [44, "Head Smash", "Rock", 30, "Physical"], [45, "Rock Polish", "Rock", 0, "Status"],
     [46, "Body Press", "Fighting", 22, "Physical"], [47, "Iron Defense", "Steel", 0, "Status"]
+  ],
+  "terrasteel-line": [
+    [4, "Sand Attack", "Ground", 0, "Status"], [10, "Rollout", "Rock", 18, "Physical"],
+    [14, "Metal Claw", "Steel", 18, "Physical"], [20, "Stealth Rock", "Rock", 0, "Status"],
+    [26, "Stomping Tantrum", "Ground", 21, "Physical"], [34, "Stone Edge", "Rock", 27, "Physical"],
+    [40, "Sandstorm", "Ground", 0, "Status"], [46, "Heavy Slam", "Steel", 24, "Physical"],
+    [50, "Earthquake", "Ground", 28, "Physical"], [54, "Knock Off", "Dark", 23, "Physical"]
   ],
   "wishing-star": [
     [10, "Charm", "Fairy", 0, "Status"], [31, "Draining Kiss", "Fairy", 20, "Special"],

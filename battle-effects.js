@@ -6,7 +6,8 @@ function installBattleEffects() {
   const originalRenderSelection = renderSelection;
   const signaturePp = {
     "Special Delivery": 15, "Aurora Requiem": 10, "Tectonic Shift": 10,
-    "Starfall Wish": 10, "Brimstone Belch": 10, "Timberfrost Charge": 10, "Drowned Haunt": 10
+    "Starfall Wish": 10, "Brimstone Belch": 10, "Timberfrost Charge": 10, "Drowned Haunt": 10,
+    "Faultbreaker": 10
   };
   const contactMoves = new Set([
     "Tackle", "Scratch", "Peck", "Quick Attack", "Wing Attack", "Aerial Ace", "Brave Bird",
@@ -16,7 +17,8 @@ function installBattleEffects() {
     "Pound", "Aqua Jet", "Rock Smash", "Brick Break", "Aqua Tail", "Drain Punch",
     "Liquidation", "Wave Crash", "Close Combat", "Drill Peck", "Dune Talon",
     "Shadow Claw", "Midnight Dive", "Phantom Force", "Pursuit Dive", "Double-Edge",
-    "U-turn", "Facade", "Stomping Tantrum", "Head Smash", "Body Press", "Horn Leech"
+    "U-turn", "Facade", "Stomping Tantrum", "Head Smash", "Body Press", "Horn Leech",
+    "Faultbreaker", "Metal Claw", "Slash", "Iron Head", "Heavy Slam", "Knock Off"
   ]);
   const soundMoves = new Set(["Aurora Requiem", "Hyper Voice", "Bug Buzz", "Disarming Voice", "Perish Song", "Growl"]);
   const moveAccuracy = {
@@ -555,6 +557,7 @@ function installBattleEffects() {
       if (secondary && ["Mud-Slap", "Mud Bomb", "Mirror Shot"].includes(move.name) && (move.name === "Mud-Slap" || Math.random() < .3)) changeBoost(defender, "accuracy", -1, attacker);
       if (secondary && ["Bulldoze", "Rock Tomb", "Icy Wind"].includes(move.name)) changeBoost(defender, "spe", -1, attacker);
       if (secondary && ["Rock Smash", "Liquidation"].includes(move.name) && Math.random() < (move.name === "Rock Smash" ? .5 : .2)) changeBoost(defender, "def", -1, attacker);
+      if (secondary && move.name === "Faultbreaker" && Math.random() < .3) changeBoost(defender, "def", -1, attacker);
       if (secondary && ["Struggle Bug", "Moonblast"].includes(move.name) && (move.name === "Struggle Bug" || Math.random() < .3)) changeBoost(defender, "spa", -1, attacker);
       if (secondary && ["Acid", "Shadow Ball", "Earth Power", "Energy Ball"].includes(move.name) && Math.random() < .1) changeBoost(defender, "spd", -1, attacker);
       if (secondary && ["Poison Sting", "Sludge", "Sludge Bomb", "Smog"].includes(move.name) && Math.random() < (move.name === "Smog" ? .4 : .3)) setStatus(defender, "poison");

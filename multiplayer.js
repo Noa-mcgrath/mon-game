@@ -35,8 +35,9 @@
   function ownState() {
     const world = progress.campaign.world;
     if (!world?.avatar) return null;
-    return { scene: world.scene, place: world.place, x: world.x, y: world.y,
-      avatar: world.avatar, visible: !$("world-screen").hidden };
+    return { ...fernlightWorld.networkPosition(world),
+      avatar: world.avatar, visible: !$("world-screen").hidden ||
+        (worldMenuOpen && gameMode === "adventure" && !state.active && world.phase === "explore") };
   }
 
   function adventureState() {
@@ -70,6 +71,16 @@
       ? "Finish or forfeit the rival duel before starting another battle." : "";
   }
 
+  function friendInLineOfSight() {
+    if (!friend || !fernlightWorld.hasLineOfSight) return false;
+    const own = fernlightWorld.localPosition(ownState());
+    const visitor = fernlightWorld.localPosition(friend);
+    if (!own?.visible || !visitor?.visible || own.scene !== visitor.scene || own.place !== visitor.place) return false;
+    const town = own.scene === "town" || (own.scene === "region" && typeof regionAreas !== "undefined" &&
+      regionAreas.some((area) => area.id === own.place && area.kind === "town"));
+    return fernlightWorld.hasLineOfSight(own.scene, own.x, own.y, visitor.x, visitor.y, town);
+  }
+
   function refreshBlock() {
     const current = storyBlockReason();
     if (current !== lastBlock) {
@@ -82,16 +93,20 @@
     const map = $("world-map");
     map.querySelector(".friend-avatar")?.remove();
     const own = ownState();
-    if (!friend || !friend.visible || !own?.visible || friend.scene !== own.scene || friend.place !== own.place) return;
+    const world = progress.campaign.world;
+    const visitor = fernlightWorld.localPosition(friend);
+    const local = fernlightWorld.localPosition(own);
+    if (!visitor || !visitor.visible || !local?.visible ||
+        visitor.scene !== local.scene || visitor.place !== local.place) return;
     const avatar = document.createElement("div");
     avatar.className = "world-avatar friend-avatar";
-    const position = fernlightWorld.avatarPosition(friend.x, friend.y);
+    const position = fernlightWorld.avatarPosition(visitor.x, visitor.y, fernlightWorld.cameraFor(world, regionAreas));
     avatar.style.left = `${position.left}%`;
     avatar.style.top = `${position.top}%`;
-    avatar.style.zIndex = friend.x + friend.y > own.x + own.y ? "3" : "1";
+    avatar.style.zIndex = visitor.x + visitor.y > local.x + local.y ? "3" : "1";
     avatar.setAttribute("role", "img");
     avatar.setAttribute("aria-label", "Your friend");
-    avatar.innerHTML = fernlightWorld.avatarSvg(friend.avatar);
+    avatar.innerHTML = fernlightWorld.avatarSvg(own.avatar);
     map.append(avatar);
   }
 
@@ -113,7 +128,7 @@
     const rival = room?.rival;
     $("online-rival-challenge").hidden = !session || !room?.shared || Boolean(rival) ||
       progress.campaign.sharedJourney?.phase !== "active";
-    $("online-rival-challenge").disabled = busy || !friend || state.active;
+    $("online-rival-challenge").disabled = busy || !friendInLineOfSight() || state.active;
     $("online-rival-accept").hidden = !rival || rival.phase !== "inviting" || rival.fromSelf;
     $("online-rival-accept").disabled = busy || state.active;
     $("online-rival-decline").hidden = !rival || rival.phase !== "inviting" || rival.fromSelf;
@@ -319,6 +334,10 @@
 
   async function rivalRequest(action, extra = {}) {
     if (!session || busy) return;
+    if (action === "challenge" && !friendInLineOfSight()) {
+      message.textContent = "Move into a clear line of sight of your friend before challenging them.";
+      return;
+    }
     const duel = room?.rival;
     busy = true;
     controls();
@@ -504,7 +523,16 @@
   $("online-rival-decline").addEventListener("click", () => rivalRequest("decline"));
   $("online-rival-end").addEventListener("click", () => rivalRequest("end"));
   dialog.addEventListener("cancel", (event) => { event.preventDefault(); decline(); });
-  window.multiplayer = { draw, storyBlockReason, rivalBattleBlockReason };
+  window.multiplayer = {
+    draw, storyBlockReason, rivalBattleBlockReason, friendInLineOfSight,
+    interactWithFriend() {
+      if (!friendInLineOfSight()) return false;
+      message.textContent = progress.campaign.sharedJourney?.phase === "active"
+        ? "You greet your friend, your friendly rival. Challenge them when you’re ready."
+        : "You greet your friend. Sync your journeys to become friendly rivals.";
+      return true;
+    }
+  };
   controls();
   if (session) codeInput.value = session.code;
   refreshBlock();

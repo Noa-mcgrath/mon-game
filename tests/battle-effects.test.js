@@ -253,7 +253,7 @@ test("quick battle neither uses nor changes adventure health", async () => {
   assert.equal(game.saves, 0);
 });
 
-test("the seven new lines include their requested regular moves", () => {
+test("the eight new lines include their requested regular moves", () => {
   const data = fs.readFileSync(path.join(__dirname, "..", "new-mons.js"), "utf8");
   const lines = vm.runInNewContext(`${data}\nnewCreatures`);
   const expected = {
@@ -263,7 +263,8 @@ test("the seven new lines include their requested regular moves", () => {
     "wishing-star": "Tackle|Twister|Fairy Wind|Charm|Dragon Breath|Dragon Pulse|Draining Kiss|Wish|Moonlight|Dazzling Gleam|Dragon Dance|Moonblast|Draco Meteor|Calm Mind|Flamethrower|Thunderbolt|Cosmic Power",
     "sulfur-spring": "Poison Gas|Ember|Bubble|Smog|Poison Sting|Flame Wheel|Sludge|Clear Smog|Toxic|Mud Bomb|Fire Spin|Sludge Bomb|Flamethrower|Fire Blast|Earth Power|Toxic Spikes|Will-O-Wisp|Slack Off|Venoshock",
     "winter-grove": "Tackle|Leafage|Growl|Powder Snow|Leech Seed|Razor Leaf|Ice Shard|Ice Fang|Seed Bomb|Hail|Synthesis|Wood Hammer|Icicle Crash|Horn Leech|Swords Dance|Earthquake|Aurora Veil",
-    "sunken-voyage": "Astonish|Water Gun|Withdraw|Bubble|Night Shade|Hex|Water Pulse|Shadow Sneak|Whirlpool|Confuse Ray|Brine|Shadow Ball|Hydro Pump|Scald|Hurricane|Rain Dance|Will-O-Wisp|Recover|Ice Beam"
+    "sunken-voyage": "Astonish|Water Gun|Withdraw|Bubble|Night Shade|Hex|Water Pulse|Shadow Sneak|Whirlpool|Confuse Ray|Brine|Shadow Ball|Hydro Pump|Scald|Hurricane|Rain Dance|Will-O-Wisp|Recover|Ice Beam",
+    "terrasteel-line": "Scratch|Defense Curl|Mud-Slap|Metal Claw|Rollout|Dig|Bulldoze|Slash|Iron Defense|Iron Head|Faultbreaker|Earthquake|Body Press|Heavy Slam|Rock Slide|Knock Off"
   };
   for (const [id, names] of Object.entries(expected)) {
     const line = lines.find((entry) => entry.id === id);

@@ -67,14 +67,9 @@ test("two clients share presence and require both victories to advance", async (
     const progress = { campaign: { world, nextEventIndex: 0, starterCreatureId: "rime-drake", sharedJourney: null } };
     const context = {
       document: { getElementById: element, createElement: () => ({ style: {}, setAttribute() {} }) },
-      $: element, progress, state: { active: false }, campaignEvents: [{}, {}],
-      fernlightWorld: {
-        avatarSvg: () => "<svg></svg>",
-        avatarPosition: (x, y) => ({
-          left: 35 + (x - y) * 5,
-          top: (72 + (x + y + 1) * 25) / 6 - 100 / 12
-        })
-      },
+      $: element, progress, state: { active: false }, campaignEvents: [{}, {}], regionAreas: [],
+      fernlightWorld: vm.runInNewContext(
+        fs.readFileSync(path.join(__dirname, "..", "fernlight-world.js"), "utf8") + ";fernlightWorld"),
       renderSelection() {}, saveProgress: () => true,
       settleSharedJourney(end = false) {
         const journey = progress.campaign.sharedJourney;
@@ -93,6 +88,7 @@ test("two clients share presence and require both victories to advance", async (
   }
   try {
     const host = client(), guest = client();
+    guest.world.avatar = { style: "girl", age: 20, skin: "deep", hair: "silver" };
     await host.element("online-create").listeners.click();
     guest.element("online-code").value = host.element("online-code").value;
     await guest.element("online-join").listeners.click();
@@ -100,10 +96,12 @@ test("two clients share presence and require both victories to advance", async (
     await guest.tick();
     assert.ok(host.element("world-map").friend);
     assert.ok(guest.element("world-map").friend);
+    assert.match(host.element("world-map").friend.innerHTML, /stop-color="#583b30"/);
+    assert.match(guest.element("world-map").friend.innerHTML, /stop-color="#c9ced1"/);
     guest.world.x = 5;
     await guest.tick();
     await host.tick();
-    assert.equal(host.element("world-map").friend.style.left, "45%");
+    assert.equal(host.element("world-map").friend.style.left, "60%");
     assert.equal(host.element("world-map").friend.style.zIndex, "3");
 
     await host.element("online-sync").listeners.click();

@@ -8,6 +8,7 @@ const fernlightWorld = (() => {
     "0,3", "9,3", "0,4", "9,4", "0,5", "1,5", "2,5", "3,5", "5,5", "6,5", "7,5", "8,5", "9,5"]);
   const blocked = {
     house: houseBlocked, "neighbor-house": houseBlocked, lab: houseBlocked,
+    nursery: houseBlocked, shop: houseBlocked, gym: houseBlocked,
     town: new Set(["0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0", "7,0", "8,0", "9,0",
       "1,1", "2,1", "4,1", "5,1", "7,1", "8,1", "0,4", "0,5", "9,5"]),
     region: new Set(["0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0", "7,0", "8,0", "9,0",
@@ -17,10 +18,95 @@ const fernlightWorld = (() => {
     house: { "4,5": "leave-house" },
     "neighbor-house": { "4,5": "leave-neighbor-house" },
     lab: { "4,5": "leave-lab", "5,2": "professor" },
+    nursery: { "4,5": "leave-building", "5,2": "nursery-counter" },
+    shop: { "4,5": "leave-building", "5,2": "shop-counter" },
+    gym: { "4,5": "leave-building", "5,2": "gym-leader" },
     town: { "2,2": "enter-house", "5,2": "enter-lab", "7,2": "nursery", "9,3": "route",
       "1,5": "monstore", "3,5": "neighbor", "6,5": "neighbor", "8,5": "neighbor" }
   };
   const neighborhoodBlocked = new Set(["1,4", "3,4", "6,4", "8,4"]);
+  const outdoorSize = { width: 20, height: 12 };
+
+  function buildAreas(events, towns) {
+    const areas = [];
+    events.forEach((event, eventIndex) => {
+      let area = areas.find((entry) => entry.name === event.location);
+      if (!area) {
+        const town = towns.find((entry) => entry.name === event.location);
+        area = { id: town?.id || event.id, name: event.location, kind: town ? "town" : event.type,
+          art: event.terrain?.art || "cliffs", eventIndex, eventIndices: [], landmarks: [],
+          offset: (areas.length + 1) * outdoorSize.width };
+        areas.push(area);
+      }
+      const number = area.landmarks.length;
+      const point = event.type === "gym" ? { x: 6, y: 2 }
+        : number === 0 ? { x: 5, y: 3 }
+          : { x: 11 + ((number - 1) % 3) * 3, y: number > 3 ? 9 : 7 };
+      area.eventIndices.push(eventIndex);
+      area.landmarks.push({ ...point, eventIndex, id: event.id, kind: event.type, title: event.title });
+    });
+    return areas;
+  }
+
+  function migrateArea(world, areas, nextEventIndex) {
+    if (!world) return;
+    const migrate = (position) => {
+      if (position?.scene !== "region") return;
+      const area = areas.find((entry) => entry.id === position.place ||
+        entry.landmarks.some((landmark) => landmark.id === position.place));
+      if (!area || area.eventIndex > nextEventIndex) return;
+      if (world.version !== 2 && position.place !== area.id) {
+        const landmark = area.landmarks.find((entry) => entry.id === position.place);
+        if (landmark) { position.x = landmark.x; position.y = landmark.y; }
+      }
+      position.place = area.id;
+    };
+    migrate(world);
+    migrate(world.returnPosition);
+    world.version = 2;
+  }
+
+  function isInterior(scene) {
+    return ["house", "neighbor-house", "lab", "nursery", "shop", "gym"].includes(scene);
+  }
+
+  function dimensions(scene) {
+    return isInterior(scene) ? { width: 10, height: 6 } : outdoorSize;
+  }
+
+  function landmarkAt(place, x, y) {
+    return place?.landmarks?.find((landmark) => landmark.x === x && landmark.y === y);
+  }
+
+  function exitAt(scene, x, y) {
+    if (isInterior(scene) || y !== 3) return null;
+    return x === outdoorSize.width - 1 ? "east" : x === 0 && scene === "region" ? "west" : null;
+  }
+
+  function cameraFor(world, areas) {
+    if (isInterior(world.scene)) return { x: 0, y: 0, offset: 0 };
+    const offset = areas.find((area) => area.id === world.place)?.offset || 0;
+    const point = projectTile(offset + world.x + .5, world.y + .5);
+    return { x: 500 - point.x, y: 330 - point.y, offset };
+  }
+
+  // Keep the existing room protocol's 10×6 coordinates by transporting outdoor chunks.
+  function networkPosition(world) {
+    if (isInterior(world.scene)) {
+      return { scene: "region", place: `inside-${world.scene}-${world.returnPosition?.place || "fernlight"}`,
+        x: world.x, y: world.y };
+    }
+    return { scene: "region",
+      place: `${world.scene === "town" ? "fernlight" : world.place}-chunk-${Math.floor(world.x / 10)}-${Math.floor(world.y / 6)}`,
+      x: world.x % 10, y: world.y % 6 };
+  }
+
+  function localPosition(value) {
+    const chunk = value?.place?.match(/^(.*)-chunk-([01])-([01])$/);
+    return chunk ? { ...value, scene: chunk[1] === "fernlight" ? "town" : "region",
+      place: chunk[1] === "fernlight" ? null : chunk[1],
+      x: value.x + Number(chunk[2]) * 10, y: value.y + Number(chunk[3]) * 6 } : value;
+  }
 
   function normalizeAvatar(value) {
     if (!value || !["boy", "girl"].includes(value.style) || !Object.hasOwn(skins, value.skin) ||
@@ -30,58 +116,93 @@ const fernlightWorld = (() => {
 
   function normalizeWorld(value, hasStarter) {
     const avatar = normalizeAvatar(value?.avatar) || (hasStarter ? { ...defaultAvatar } : null);
-    const scene = ["house", "neighbor-house", "lab", "town", "region"].includes(value?.scene) ? value.scene : "house";
+    const scene = isInterior(value?.scene) || ["town", "region"].includes(value?.scene) ? value.scene : "house";
     const phase = ["setup", "explore", "starter"].includes(value?.phase) ? value.phase
       : hasStarter ? "explore" : "setup";
-    const interior = ["house", "neighbor-house", "lab"].includes(scene);
-    const x = Number.isInteger(value?.x) && value.x >= 0 && value.x < 10 ? value.x : interior ? 4 : 2;
-    const y = Number.isInteger(value?.y) && value.y >= 0 && value.y < 6 ? value.y : interior ? 3 : 2;
-    const valid = !blocked[scene].has(`${x},${y}`);
+    const interior = isInterior(scene);
+    const size = dimensions(scene);
+    const x = Number.isInteger(value?.x) && value.x >= 0 && value.x < size.width ? value.x : interior ? 4 : 2;
+    const y = Number.isInteger(value?.y) && value.y >= 0 && value.y < size.height ? value.y : interior ? 3 : 2;
+    const valid = !isBlocked(scene, x, y);
     const returnScene = value?.returnPosition?.scene === "region" ? "region" : "town";
     const returnPlace = returnScene === "region" && typeof value?.returnPosition?.place === "string"
       ? value.returnPosition.place : null;
     const returnPosition = interior && Number.isInteger(value?.returnPosition?.x) &&
-      Number.isInteger(value?.returnPosition?.y) && value.returnPosition.x >= 0 && value.returnPosition.x < 10 &&
-      value.returnPosition.y >= 0 && value.returnPosition.y < 6 &&
+      Number.isInteger(value?.returnPosition?.y) && value.returnPosition.x >= 0 && value.returnPosition.x < outdoorSize.width &&
+      value.returnPosition.y >= 0 && value.returnPosition.y < outdoorSize.height &&
       (returnScene !== "region" || returnPlace) &&
       !isBlocked(returnScene, value.returnPosition.x, value.returnPosition.y, true)
       ? { scene: returnScene, place: returnPlace, x: value.returnPosition.x, y: value.returnPosition.y } : null;
-    return { phase: hasStarter && phase === "starter" ? "explore" : phase, avatar, scene,
+    return { version: value?.version === 2 ? 2 : 1,
+      phase: hasStarter && phase === "starter" ? "explore" : phase, avatar, scene,
       place: scene === "region" && typeof value?.place === "string" ? value.place : null,
       returnPosition,
       journeyStarted: value?.journeyStarted === true,
       x: valid ? x : interior ? 4 : 2, y: valid ? y : interior ? 3 : 2 };
   }
 
-  function avatarSvg(avatar) {
-    const { style, skin, hair } = normalizeAvatar(avatar) || defaultAvatar;
-    const shirt = style === "girl" ? ["#ee9aaa", "#b85f79"] : ["#87b8d5", "#477aa1"];
-    const skinHighlights = { light: "#ffe6d3", warm: "#f3c6a4", tan: "#e5b188", brown: "#c58d6e", deep: "#966957" };
-    const hairHighlights = { brown: "#98715b", black: "#57535a", blond: "#f4d786", auburn: "#cb7956", silver: "#f2f1e9" };
-    return `<svg viewBox="0 0 80 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  function avatarSvg(avatar, role = "player") {
+    const selected = normalizeAvatar(avatar) || defaultAvatar;
+    const character = role === "professor" ? { ...selected, hair: "silver" }
+      : role === "trainer" ? { ...selected, style: "girl", hair: "auburn" } : selected;
+    const { style, skin, hair } = character;
+    const shirt = role === "professor" ? ["#749b80", "#315e58"]
+      : role === "trainer" ? ["#eda77b", "#9d5346"]
+        : style === "girl" ? ["#e9a1ae", "#a95270"] : ["#83b7cb", "#3a6e8c"];
+    const id = `avatar-${role}-${style}-${skin}-${hair}`;
+    return `<svg viewBox="0 0 120 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="avatar-shirt-${style}" x1="0" x2="1" y1="0" y2="0"><stop stop-color="${shirt[1]}"/><stop offset=".48" stop-color="${shirt[0]}"/><stop offset="1" stop-color="${shirt[1]}"/></linearGradient>
-        <linearGradient id="avatar-trousers" x1="0" x2="1"><stop stop-color="#293e4b"/><stop offset=".5" stop-color="#536c78"/><stop offset="1" stop-color="#293e4b"/></linearGradient>
-        <radialGradient id="avatar-face-${skin}" cx=".34" cy=".2" r=".9"><stop stop-color="${skinHighlights[skin]}"/><stop offset="1" stop-color="${skins[skin]}"/></radialGradient>
-        <linearGradient id="avatar-hair-${hair}" x1="0" x2="0" y1="0" y2="1"><stop stop-color="${hairHighlights[hair]}"/><stop offset=".52" stop-color="${hairs[hair]}"/><stop offset="1" stop-color="${hairs[hair]}"/></linearGradient>
+        <linearGradient id="${id}-skin" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="${skins[skin]}"/><stop offset="1" stop-color="${skins[skin]}" stop-opacity=".85"/>
+        </linearGradient>
+        <linearGradient id="${id}-hair" x1="0" y1="0" x2=".8" y2="1">
+          <stop stop-color="${hairs[hair]}"/><stop offset="1" stop-color="${hairs[hair]}"/>
+        </linearGradient>
+        <linearGradient id="${id}-coat" x1="0" y1="0" x2=".8" y2="1">
+          <stop stop-color="${shirt[0]}"/><stop offset="1" stop-color="${shirt[1]}"/>
+        </linearGradient>
       </defs>
-      <ellipse cx="40" cy="104" rx="24" ry="5" fill="#192d23aa"/>
-      <path d="M27 75 25 96Q27 103 34 100l6-16 6 16q7 3 9-4l-3-21Z" fill="url(#avatar-trousers)" stroke="#283e48" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M24 50Q17 52 16 73l4 3q5-1 8-14l2 19q10 4 21 0l2-19q3 13 7 14l4-3q-1-21-8-23l-7-3H31Z" fill="url(#avatar-shirt-${style})" stroke="#314c52" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M31 54v25m18-25v25" fill="none" stroke="#ffffff55" stroke-width="2"/>
-      <path d="m37 65 3-4 4 4-4 4Z" fill="#f2d887" stroke="#a27e43" stroke-width="1"/>
-      <path d="M17 72 Q17 80 22 80 Q26 78 24 73 M56 73 Q54 78 58 80 Q63 80 63 72" fill="${skins[skin]}" stroke="#714b3d" stroke-width="1.5"/>
-      ${style === "girl" ? `<path d="M22 29Q17 48 22 58l9-3h18l9 3q5-13 0-31Z" fill="url(#avatar-hair-${hair})" stroke="#352d30" stroke-width="2"/>` : ""}
-      <ellipse cx="40" cy="31" rx="20" ry="23" fill="url(#avatar-face-${skin})" stroke="#714b3d" stroke-width="2"/>
-      <path d="M20 31Q18 6 40 7q22-1 20 24-6-3-10-11-13 8-29 5Z" fill="url(#avatar-hair-${hair})" stroke="#352d30" stroke-width="2"/>
-      <ellipse cx="33" cy="33" rx="2" ry="3" fill="#282b2a"/><ellipse cx="47" cy="33" rx="2" ry="3" fill="#282b2a"/>
-      <path d="M36 41 Q40 44 44 41" fill="none" stroke="#945e55" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M33 49Q40 55 47 49" fill="none" stroke="#f4e3c9" stroke-width="3"/>
-      <path d="M26 27q3-13 16-15" fill="none" stroke="#ffffff4a" stroke-width="2" stroke-linecap="round"/>
+      <g stroke="#31302e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+        ${style === "girl" ? `<path d="M29 43 Q22 63 28 91 Q37 98 44 87 L78 87 Q86 98 93 89 Q98 62 90 40Z" fill="${hairs[hair]}"/>` : ""}
+        <path d="M43 125 L40 166 Q45 172 57 168 L61 139 L65 168 Q76 172 81 166 L78 125Z" fill="#344e5b"/>
+        <path d="M41 154 Q48 158 57 155 L57 168 Q47 172 40 166Z M65 155 Q73 158 80 154 L81 166 Q74 171 65 168Z" fill="#263e4d" stroke="none"/>
+        <path d="M40 166 Q38 171 32 174 Q30 180 38 181 L53 181 Q59 180 57 168Z M65 168 Q64 180 70 181 L85 181 Q93 180 89 175 Q83 172 81 166Z" fill="#343a3b"/>
+        <path d="M40 170 Q44 173 54 171 M69 171 Q77 173 83 170" fill="none" stroke="#71817b" stroke-width="1.5"/>
+        <path d="M43 79 Q34 80 29 89 L22 118 Q22 123 28 125 Q34 126 36 120 L43 103 L42 130 Q60 136 79 130 L77 103 L84 120 Q87 126 93 124 Q98 122 96 117 L90 90 Q87 81 77 79 L69 76 L51 76Z" fill="url(#${id}-coat)"/>
+        <path d="M29 90 Q26 102 25 112 M89 90 Q93 105 93 112 M42 122 Q60 126 78 122" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M23 119 Q20 123 23 128 Q27 133 32 129 L35 123 M85 123 L88 129 Q93 133 97 128 Q100 124 96 119" fill="url(#${id}-skin)"/>
+        <path d="M52 68 L52 78 Q60 86 68 78 L68 68Z" fill="url(#${id}-skin)"/>
+        <path d="M49 78 L60 88 L71 78 M60 88 L60 126" fill="none" stroke="#e9ddc9" stroke-opacity=".7" stroke-width="2"/>
+        ${role === "professor" ? `<path d="M49 78 L39 83 L36 130 Q43 135 53 135 L55 90Z M71 78 L81 83 L84 130 Q77 135 67 135 L65 90Z" fill="#e1e9dd"/>
+          <path d="M48 80 L44 87 L51 90 L47 95 L55 108 M72 80 L76 87 L69 90 L73 95 L65 108" fill="none" stroke="#99aea2" stroke-width="1.5"/>
+          <path d="M70 115 H79 V121 H70Z" fill="#b9cbbd" stroke="none"/>`
+          : `<path d="M45 87 Q40 100 40 119 M75 87 Q80 100 80 119" fill="none" stroke="#d8c49b" stroke-width="3"/>
+          <path d="M55 111 H65 V121 H55Z" fill="#e9c878" stroke="#6e5940" stroke-width="1.5"/><circle cx="60" cy="116" r="2" fill="#f9edc9" stroke="none"/>`}
+        <path d="M30 43 Q25 25 36 16 Q44 8 60 8 Q81 8 90 23 Q95 34 90 49 L86 65 Q80 78 60 79 Q40 78 34 65Z" fill="url(#${id}-hair)"/>
+        <path d="M34 45 Q28 42 28 49 Q28 57 35 58 M86 45 Q92 42 92 49 Q92 57 85 58" fill="url(#${id}-skin)"/>
+        <path d="M35 37 Q35 22 59 20 Q82 21 85 37 L84 56 Q82 72 69 77 Q60 81 51 77 Q38 72 36 56Z" fill="url(#${id}-skin)"/>
+        <path d="M38 52 Q40 66 48 71 Q57 77 65 76 Q53 79 45 72 Q36 65 36 53Z" fill="#754c3d" opacity=".15" stroke="none"/>
+        <path d="M40 44 Q44 41 49 43 M71 43 Q76 41 80 44" fill="none" stroke="#4a3831" stroke-width="2"/>
+        <ellipse cx="46" cy="50" rx="4" ry="5.5" fill="#293837" stroke="none"/>
+        <ellipse cx="74" cy="50" rx="4" ry="5.5" fill="#293837" stroke="none"/>
+        <circle cx="47" cy="48" r="1.5" fill="#fff" stroke="none"/><circle cx="75" cy="48" r="1.5" fill="#fff" stroke="none"/>
+        <path d="M59 51 Q57 57 60 58 M54 65 Q60 69 66 65" fill="none" stroke="#855e55" stroke-width="1.5"/>
+        <path d="M32 43 Q26 28 36 17 Q46 6 63 9 Q83 9 90 25 Q94 34 87 46 Q85 34 80 29 Q74 36 62 36 Q49 37 39 45 L35 54Z" fill="url(#${id}-hair)"/>
+        <path d="M38 28 Q44 15 57 14 M43 32 Q54 19 70 18 M70 18 Q82 21 86 31" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
+        ${style === "girl" ? `<path d="M34 42 Q29 57 33 72 M86 41 Q92 56 88 71" fill="none" stroke="${hairs[hair]}" stroke-width="8"/>` : ""}
+      </g>
     </svg>`;
   }
 
   function isBlocked(scene, x, y, town = false) {
+    if (!blocked[scene]) return true;
+    const size = dimensions(scene);
+    if (x < 0 || y < 0 || x >= size.width || y >= size.height) return true;
+    if (!isInterior(scene)) {
+      if (x === 0 || x === size.width - 1) return y !== 3;
+      if (y === 0 || y === size.height - 1) return true;
+      if (x >= 10 || y >= 6) return ["12,4", "13,4", "16,9", "17,9", "4,8", "5,8"].includes(`${x},${y}`);
+    }
     return blocked[scene].has(`${x},${y}`) || (town && neighborhoodBlocked.has(`${x},${y}`));
   }
 
@@ -89,17 +210,43 @@ const fernlightWorld = (() => {
     const delta = moves[direction];
     if (!delta || !blocked[scene]) return null;
     const nextX = x + delta[0], nextY = y + delta[1];
-    if (nextX < 0 || nextX >= 10 || nextY < 0 || nextY >= 6 || isBlocked(scene, nextX, nextY, town)) return null;
+    if (isBlocked(scene, nextX, nextY, town)) return null;
     return { x: nextX, y: nextY };
   }
 
-  function actionAt(scene, x, y) {
+  function hasLineOfSight(scene, x, y, targetX, targetY, town = false) {
+    if (![x, y, targetX, targetY].every(Number.isInteger) || !blocked[scene] ||
+        (x === targetX && y === targetY)) return false;
+    const dx = Math.abs(targetX - x), sx = x < targetX ? 1 : -1;
+    const dy = -Math.abs(targetY - y), sy = y < targetY ? 1 : -1;
+    let error = dx + dy;
+    while (x !== targetX || y !== targetY) {
+      const twiceError = error * 2;
+      if (twiceError >= dy) { error += dy; x += sx; }
+      if (twiceError <= dx) { error += dx; y += sy; }
+      if (x === targetX && y === targetY) return true;
+      if (isBlocked(scene, x, y, town)) return false;
+    }
+    return true;
+  }
+
+  function actionAt(scene, x, y, place = null) {
+    const exit = exitAt(scene, x, y);
+    if (exit) return scene === "town" ? "route" : exit;
+    if (landmarkAt(place, x, y)) return "event";
     if (scene === "region") {
-      return { "0,3": "west", "9,3": "east", "3,2": "region-nursery",
-        "6,2": "region-gym", "5,3": "encounter", "1,5": "monstore",
+      return { "3,2": "region-nursery",
+        "6,2": place?.landmarks ? null : "region-gym", "5,3": place?.landmarks ? null : "encounter", "1,5": "monstore",
         "3,5": "neighbor", "6,5": "neighbor", "8,5": "neighbor" }[`${x},${y}`] || null;
     }
-    return actions[scene]?.[`${x},${y}`] || null;
+    return (scene === "town" && x === 9 && y === 3) ? null : actions[scene]?.[`${x},${y}`] || null;
+  }
+
+  function interiorExitCollision(scene, x, y, direction) {
+    if (!isInterior(scene)) return null;
+    const position = nextPosition(scene, x, y, direction) ||
+      (direction === "down" ? { x, y } : null);
+    return position && actionAt(scene, position.x, position.y)?.startsWith("leave-") ? position : null;
   }
 
   function neighborhoodSvg() {
@@ -270,9 +417,26 @@ const fernlightWorld = (() => {
     return { x: iso.originX + (x - y) * iso.x, y: iso.originY + (x + y) * iso.y - height };
   }
 
-  function avatarPosition(x, y) {
-    const point = projectTile(x + 0.5, y + 0.5);
-    return { left: point.x / 10 - 5, top: point.y / 6 - 100 / 12 };
+  function avatarPosition(x, y, camera = { x: 0, y: 0, offset: 0 }) {
+    const point = projectTile(x + 0.5 + camera.offset, y + 0.5);
+    return { left: (point.x + camera.x) / 10 - 5, top: (point.y + camera.y) / 6 - 100 / 12 };
+  }
+
+  function peopleAt(world, areas) {
+    if (world.scene === "lab") return [{ x: 5, y: 2, name: "Professor Narsturk" }];
+    if (world.scene === "nursery") return [{ x: 5, y: 2, name: "Nursery attendant" }];
+    if (world.scene === "shop") return [{ x: 5, y: 2, name: "Monstore clerk" }];
+    if (world.scene === "gym") {
+      const area = areas.find((entry) => entry.id === world.returnPosition?.place);
+      const leader = area?.landmarks.find((landmark) => landmark.kind === "gym");
+      return leader ? [{ x: 5, y: 2, name: leader.title }] : [];
+    }
+    if (isInterior(world.scene)) return [];
+    const offset = cameraFor(world, areas).offset;
+    return areas.filter((area) => Math.abs(area.offset - offset) <= outdoorSize.width)
+      .flatMap((area) => area.landmarks
+        .filter((landmark) => ["trainer", "elite", "champion"].includes(landmark.kind))
+        .map((landmark) => ({ x: landmark.x + area.offset - offset, y: landmark.y, name: landmark.title })));
   }
 
   function polygon(ctx, points, fill, stroke = null) {
@@ -286,6 +450,16 @@ const fernlightWorld = (() => {
       ctx.strokeStyle = stroke;
       ctx.stroke();
     }
+  }
+
+  function outlinePolygon(ctx, points, stroke, width = 1.25) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index++) ctx.lineTo(points[index].x, points[index].y);
+    ctx.closePath();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke();
   }
 
   function tileCorners(x, y, height = 0) {
@@ -302,6 +476,15 @@ const fernlightWorld = (() => {
     const foot = { x: x + width * .18, y: base };
     polygon(ctx, [left, tip, foot], dark);
     polygon(ctx, [tip, right, foot], light);
+    outlinePolygon(ctx, [left, tip, right], "#46545baa", 1.4);
+    ctx.strokeStyle = "#ffffff45";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(tip.x + width * .08, tip.y + (base - summit) * .28);
+    ctx.lineTo(tip.x + width * .3, tip.y + (base - summit) * .58);
+    ctx.moveTo(tip.x - width * .34, tip.y + (base - summit) * .63);
+    ctx.lineTo(tip.x - width * .14, tip.y + (base - summit) * .8);
+    ctx.stroke();
     if (snow) {
       polygon(ctx, [tip, { x: x - width * .42, y: summit + (base - summit) * .42 },
         { x: x - width * .12, y: summit + (base - summit) * .31 },
@@ -402,7 +585,8 @@ const fernlightWorld = (() => {
 
   function isPathTile(scene, place, x, y) {
     if (scene === "interior") return false;
-    if (y === 3) return true;
+    if (y === 3 || (y === 7 && x >= 3 && x <= 17) ||
+        ([3, 10, 17].includes(x) && y >= 3 && y <= 9)) return true;
     if (scene === "town" || place?.kind === "town") {
       return (y === 2 && x >= 1 && x <= 8) || (y >= 4 && [1, 3, 6, 8].includes(x));
     }
@@ -416,20 +600,69 @@ const fernlightWorld = (() => {
     return false;
   }
 
+  function drawTileTexture(ctx, x, y, art, material) {
+    const seed = Math.abs((x * 37 + y * 23 + x * y * 11) % 29);
+    const center = projectTile(x + .5, y + .5);
+    if (material === "water") {
+      ctx.strokeStyle = "#d9fff0a0";
+      ctx.lineWidth = 1;
+      for (let ripple = 0; ripple < 3; ripple++) {
+        const offsetX = ((seed + ripple * 9) % 19) - 9;
+        const offsetY = ((seed * 3 + ripple * 5) % 9) - 4;
+        ctx.beginPath();
+        ctx.moveTo(center.x + offsetX - 6, center.y + offsetY);
+        ctx.lineTo(center.x + offsetX + 5, center.y + offsetY - 2);
+        ctx.stroke();
+      }
+      return;
+    }
+
+    if (material === "path") {
+      const stones = art === "frost" ? ["#f5f9ee88", "#9eafad88"]
+        : art === "caldera" ? ["#f0c77b88", "#674e4788"] : ["#fff1d088", "#9a806188"];
+      for (let stone = 0; stone < 4; stone++) {
+        const px = center.x + ((seed + stone * 13) % 31) - 15;
+        const py = center.y + ((seed * 2 + stone * 7) % 11) - 5;
+        const size = 1 + (seed + stone) % 2;
+        polygon(ctx, [{ x: px, y: py - size }, { x: px + size * 1.4, y: py },
+          { x: px, y: py + size }, { x: px - size * 1.4, y: py }], stones[stone % stones.length]);
+      }
+      return;
+    }
+
+    const grasses = art === "frost" ? ["#ffffff88", "#91b5b188"]
+      : art === "caldera" ? ["#d5986488", "#66574b88"]
+        : ["#d5e8a088", "#315e3c88"];
+    for (let tuft = 0; tuft < 3; tuft++) {
+      const px = center.x + ((seed + tuft * 11) % 29) - 14;
+      const py = center.y + ((seed * 2 + tuft * 5) % 11) - 5;
+      polygon(ctx, [{ x: px - 2, y: py + 2 }, { x: px, y: py - 3 },
+        { x: px + 1, y: py + 2 }], grasses[tuft % grasses.length]);
+      polygon(ctx, [{ x: px, y: py + 2 }, { x: px + 3, y: py - 1 },
+        { x: px + 2, y: py + 2 }], grasses[(tuft + 1) % grasses.length]);
+    }
+  }
+
   function drawTile(ctx, x, y, palette, scene, place, index) {
     const corners = tileCorners(x, y);
-    if (x === 9) {
+    if (x === (scene === "connected" ? outdoorSize.width - 1 : 9)) {
       const lower = corners.map((point) => ({ x: point.x, y: point.y + 22 }));
       polygon(ctx, [corners[1], corners[2], lower[2], lower[1]], "#1c302a");
     }
-    if (y === 5) {
+    if (y === (scene === "connected" ? outdoorSize.height - 1 : 5)) {
       const lower = corners.map((point) => ({ x: point.x, y: point.y + 22 }));
       polygon(ctx, [corners[2], corners[3], lower[3], lower[2]], "#304537");
     }
-    const water = isWaterTile(place?.art || "forest", x, y) && !isPathTile(scene, place, x, y);
+    const water = scene !== "interior" && isWaterTile(place?.art || "forest", x, y) && !isPathTile(scene, place, x, y) &&
+      (scene !== "connected" || isBlocked("region", x, y, place?.kind === "town"));
     const fill = water ? palette.water : isPathTile(scene, place, x, y)
       ? palette.path : palette.ground[index % palette.ground.length];
-    polygon(ctx, corners, fill, "#19352db0");
+    polygon(ctx, corners, fill, scene === "interior" ? "#776d5c80" : "#19352d50");
+    if (scene === "interior") {
+      polygon(ctx, [corners[0], { x: corners[0].x + 25, y: corners[0].y + 13 },
+        { x: corners[0].x, y: corners[0].y + 14 }, corners[3]], "#ffffff12");
+      return;
+    }
     if (water) {
       const center = projectTile(x + 0.5, y + 0.5);
       polygon(ctx, [corners[0], { x: center.x, y: center.y - 7 }, corners[1]], "#a9e3dd33");
@@ -468,11 +701,17 @@ const fernlightWorld = (() => {
           polygon(ctx, [{ x: fx, y: fy - 3 }, { x: fx + 3, y: fy },
             { x: fx, y: fy + 3 }, { x: fx - 3, y: fy }], colors[(flower + x + y) % colors.length]);
         }
+      } else if (["forest", "bellvine", "water", "mire"].includes(art) && (x * 3 + y) % 4 === 1) {
+        polygon(ctx, [{ x: center.x - 12, y: center.y + 3 }, { x: center.x - 8, y: center.y - 5 },
+          { x: center.x - 6, y: center.y + 1 }, { x: center.x, y: center.y - 6 },
+          { x: center.x - 1, y: center.y + 3 }], "#315e3c88");
       } else if (art === "storm" && (x + y) % 2 === 0) {
         polygon(ctx, [{ x: center.x - 20, y: center.y }, { x: center.x + 3, y: center.y - 7 },
           { x: center.x + 21, y: center.y }, { x: center.x, y: center.y + 6 }], "#79938a");
       }
     }
+    drawTileTexture(ctx, x, y, place?.art || "forest",
+      water ? "water" : isPathTile(scene, place, x, y) ? "path" : "ground");
   }
 
   function drawBoardFrame(ctx) {
@@ -516,7 +755,7 @@ const fernlightWorld = (() => {
     polygon(ctx, [
       { x: base.x - 5 * scale, y: base.y }, { x: base.x + 5 * scale, y: base.y },
       { x: base.x + 4 * scale, y: base.y - trunkHeight }, { x: base.x - 4 * scale, y: base.y - trunkHeight }
-    ], "#74513b");
+    ], "#74513b", "#493a31");
     const tiers = [
       { height: 34, width: 22, z: 24 },
       { height: 31, width: 28, z: 43 },
@@ -532,6 +771,18 @@ const fernlightWorld = (() => {
       polygon(ctx, [tip, left, rear], palette.leaves[(index + 1) % palette.leaves.length]);
       polygon(ctx, [tip, rear, right], palette.leaves[index % palette.leaves.length]);
       polygon(ctx, [tip, left, right], palette.leaves[(index + 2) % palette.leaves.length]);
+      polygon(ctx, [tip, { x: tip.x - size * .3, y: bottom - 4 * scale },
+        { x: tip.x, y: bottom - 11 * scale }], "#d9f2ae24");
+      [
+        { x: base.x - size * .46, y: bottom - 10 * scale, rx: 5 * scale },
+        { x: base.x + size * .35, y: bottom - 14 * scale, rx: 4.5 * scale },
+        { x: base.x - size * .04, y: bottom - 23 * scale, rx: 4 * scale }
+      ].forEach((cluster, leaf) => {
+        ctx.fillStyle = palette.leaves[(index + leaf + 1) % palette.leaves.length];
+        ctx.beginPath();
+        ctx.ellipse(cluster.x, cluster.y, cluster.rx, 2.6 * scale, -.25, 0, Math.PI * 2);
+        ctx.fill();
+      });
       if (snow) {
         polygon(ctx, [tip, { x: tip.x - size * .45, y: tip.y + tier.height * scale * .45 },
           { x: tip.x, y: tip.y + tier.height * scale * .34 },
@@ -547,7 +798,9 @@ const fernlightWorld = (() => {
         ctx.arc(base.x + size * 0.48, bottom - 17 * scale, 3 * scale, 0, Math.PI * 2);
         ctx.fill();
       }
+      outlinePolygon(ctx, [tip, left, right], "#29402fbb", 1.2 * scale);
     });
+    ctx.lineWidth = 1;
   }
 
   function drawRock(ctx, x, y, palette, scale = 1) {
@@ -563,14 +816,25 @@ const fernlightWorld = (() => {
     polygon(ctx, [peak, left, front], palette.rock);
     polygon(ctx, [peak, front, right], "#a69b83");
     polygon(ctx, [left, front, right], "#596a5f");
+    outlinePolygon(ctx, [peak, left, front, right], "#414b46cc", 1.4 * scale);
+    ctx.strokeStyle = "#d8d1b680";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(peak.x + 4 * scale, peak.y + 7 * scale);
+    ctx.lineTo(front.x - 4 * scale, front.y - 5 * scale);
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+
+  function buildingSize(kind) {
+    return kind === "gym"
+      ? { width: 70, depth: 28, height: 138, roofHeight: 38 }
+      : { width: 55, depth: 22, height: 108, roofHeight: 32 };
   }
 
   function drawBuilding(ctx, x, y, palette, kind, label = "") {
     const base = projectTile(x + 0.5, y + 0.5);
-    const width = kind === "gym" ? 45 : 35;
-    const depth = kind === "gym" ? 21 : 17;
-    const height = kind === "gym" ? 52 : 42;
-    const roofHeight = kind === "gym" ? 26 : 20;
+    const { width, depth, height, roofHeight } = buildingSize(kind);
     ctx.fillStyle = "#14241c70";
     ctx.beginPath();
     ctx.ellipse(base.x + 4, base.y + 7, width + 10, depth + 5, 0, 0, Math.PI * 2);
@@ -583,28 +847,86 @@ const fernlightWorld = (() => {
     const topRight = { x: right.x, y: right.y - height };
     const topFront = { x: front.x, y: front.y - height };
     const topLeft = { x: left.x, y: left.y - height };
-    const wall = kind === "gym" ? "#e1cba5" : "#e4d3ad";
-    polygon(ctx, [back, left, topLeft, topBack], "#9e8a70");
-    polygon(ctx, [left, front, topFront, topLeft], "#c5af8d");
-    polygon(ctx, [front, right, topRight, topFront], wall);
+    ctx.lineWidth = 1.25;
+    const wall = { gym: "#e1cba5", lab: "#d4e5d7", nursery: "#f0d7ca",
+      shop: "#d7e5d4", home: "#e4d3ad" }[kind];
+    const roof = { gym: "#536e8a", lab: "#567f82", nursery: "#b76771",
+      shop: "#648b75", home: palette.roof }[kind];
+    polygon(ctx, [back, left, topLeft, topBack], "#9e8a70", "#705a48");
+    polygon(ctx, [left, front, topFront, topLeft], "#c5af8d", "#705a48");
+    polygon(ctx, [front, right, topRight, topFront], wall, "#705a48");
     const ridgeBack = { x: base.x, y: topBack.y - roofHeight };
     const ridgeFront = { x: base.x, y: topFront.y - roofHeight };
     const eaveLeft = { x: topLeft.x - 8, y: topLeft.y + 4 };
     const eaveRight = { x: topRight.x + 8, y: topRight.y + 4 };
-    polygon(ctx, [ridgeBack, ridgeFront, topFront, topLeft, eaveLeft], palette.roof);
-    polygon(ctx, [ridgeBack, ridgeFront, topFront, topRight, eaveRight], "#754c48");
-    polygon(ctx, [ridgeBack, topBack, eaveLeft, topLeft], "#bb7861");
-    polygon(ctx, [ridgeBack, topBack, eaveRight, topRight], "#845451");
-    const doorTop = { x: base.x + 3, y: topFront.y + 10 };
+    polygon(ctx, [ridgeBack, ridgeFront, topFront, topLeft, eaveLeft], roof, "#5f443f");
+    polygon(ctx, [ridgeBack, ridgeFront, topFront, topRight, eaveRight], "#754c48", "#5f443f");
+    polygon(ctx, [ridgeBack, topBack, eaveLeft, topLeft], "#bb7861", "#5f443f");
+    polygon(ctx, [ridgeBack, topBack, eaveRight, topRight], "#845451", "#5f443f");
+    const doorWidth = kind === "gym" ? 46 : 36;
+    const doorHeight = kind === "gym" ? 96 : 78;
+    const rightFaceY = (x) => front.y - (x - base.x) * depth / width;
+    const doorLeft = base.x + 3;
+    const doorRight = doorLeft + doorWidth;
     polygon(ctx, [
-      { x: doorTop.x - 7, y: doorTop.y + 21 }, { x: doorTop.x + 6, y: doorTop.y + 17 },
-      { x: doorTop.x + 6, y: doorTop.y + 34 }, { x: doorTop.x - 7, y: doorTop.y + 37 }
+      { x: doorLeft, y: rightFaceY(doorLeft) - doorHeight },
+      { x: doorRight, y: rightFaceY(doorRight) - doorHeight },
+      { x: doorRight, y: rightFaceY(doorRight) },
+      { x: doorLeft, y: rightFaceY(doorLeft) }
+    ], "#eee0bf");
+    const innerLeft = doorLeft + 4, innerRight = doorRight - 4;
+    polygon(ctx, [
+      { x: innerLeft, y: rightFaceY(innerLeft) - doorHeight + 4 },
+      { x: innerRight, y: rightFaceY(innerRight) - doorHeight + 4 },
+      { x: innerRight, y: rightFaceY(innerRight) - 2 },
+      { x: innerLeft, y: rightFaceY(innerLeft) - 2 }
     ], "#624a3d");
+    const leftWindowLeft = base.x - width * .75, leftWindowRight = base.x - width * .4;
+    const leftFaceY = (x) => topFront.y + (x - base.x) * depth / width;
     polygon(ctx, [
-      { x: base.x - 22, y: topFront.y + 10 }, { x: base.x - 10, y: topFront.y + 7 },
-      { x: base.x - 10, y: topFront.y + 18 }, { x: base.x - 22, y: topFront.y + 21 }
-    ], "#9bd0d1");
+      { x: leftWindowLeft, y: leftFaceY(leftWindowLeft) + 25 },
+      { x: leftWindowRight, y: leftFaceY(leftWindowRight) + 25 },
+      { x: leftWindowRight, y: leftFaceY(leftWindowRight) + 48 },
+      { x: leftWindowLeft, y: leftFaceY(leftWindowLeft) + 48 }
+    ], "#9bd0d1", "#eee0bf");
+    const rightWindowLeft = base.x + width * .73, rightWindowRight = base.x + width * .95;
+    polygon(ctx, [
+      { x: rightWindowLeft, y: rightFaceY(rightWindowLeft) - height + 25 },
+      { x: rightWindowRight, y: rightFaceY(rightWindowRight) - height + 25 },
+      { x: rightWindowRight, y: rightFaceY(rightWindowRight) - height + 48 },
+      { x: rightWindowLeft, y: rightFaceY(rightWindowLeft) - height + 48 }
+    ], "#8dc6c7", "#eee0bf");
+    ctx.strokeStyle = "#f4ead4aa";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(leftWindowLeft + 5, leftFaceY(leftWindowLeft) + 29);
+    ctx.lineTo(leftWindowLeft + 5, leftFaceY(leftWindowLeft) + 44);
+    ctx.moveTo(rightWindowLeft + 5, rightFaceY(rightWindowLeft) - height + 29);
+    ctx.lineTo(rightWindowLeft + 5, rightFaceY(rightWindowLeft) - height + 44);
+    ctx.stroke();
+    ctx.lineWidth = 1;
     if (label) drawLabel(ctx, base.x, ridgeBack.y - 5, label);
+    return ridgeBack.y;
+  }
+
+  function drawBridge(ctx, x, y) {
+    const corners = [projectTile(x, y), projectTile(x + 2, y),
+      projectTile(x + 2, y + 1), projectTile(x, y + 1)];
+    const drop = (point) => ({ x: point.x, y: point.y + 9 });
+    polygon(ctx, [corners[1], corners[2], drop(corners[2]), drop(corners[1])], "#513f35");
+    polygon(ctx, [corners[2], corners[3], drop(corners[3]), drop(corners[2])], "#74513b");
+    polygon(ctx, corners, "#a7774d");
+    for (let plank = 0; plank < 8; plank++) {
+      const start = x + plank / 4;
+      const end = start + .25;
+      polygon(ctx, [projectTile(start, y), projectTile(end, y),
+        projectTile(end, y + 1), projectTile(start, y + 1)],
+      plank % 2 ? "#ba8a58" : "#8e6342");
+    }
+    drawBox(ctx, x + .12, y + .12, 9, 9, 18, "#553c32", "#c79a5e");
+    drawBox(ctx, x + 1.76, y + .12, 9, 9, 18, "#553c32", "#c79a5e");
+    drawBox(ctx, x + .12, y + .88, 9, 9, 18, "#553c32", "#c79a5e");
+    drawBox(ctx, x + 1.76, y + .88, 9, 9, 18, "#553c32", "#c79a5e");
   }
 
   function drawLabel(ctx, x, y, text) {
@@ -615,25 +937,6 @@ const fernlightWorld = (() => {
     ctx.fillStyle = "#fff6dc";
     ctx.textAlign = "center";
     ctx.fillText(text, x, y - 1, width - 8);
-  }
-
-  function drawPerson(ctx, x, y, palette, robe = "#557c9a") {
-    const base = projectTile(x + 0.5, y + 0.5);
-    ctx.fillStyle = "#17291d80";
-    ctx.beginPath();
-    ctx.ellipse(base.x, base.y + 3, 14, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-    polygon(ctx, [{ x: base.x - 7, y: base.y }, { x: base.x, y: base.y + 3 },
-      { x: base.x + 7, y: base.y }, { x: base.x + 5, y: base.y - 17 }, { x: base.x - 5, y: base.y - 17 }], "#394956");
-    polygon(ctx, [{ x: base.x - 10, y: base.y - 17 }, { x: base.x, y: base.y - 22 },
-      { x: base.x + 10, y: base.y - 17 }, { x: base.x + 8, y: base.y - 42 },
-      { x: base.x - 8, y: base.y - 42 }], robe);
-    ctx.fillStyle = "#e7b995";
-    ctx.beginPath();
-    ctx.arc(base.x, base.y - 51, 9, 0, Math.PI * 2);
-    ctx.fill();
-    polygon(ctx, [{ x: base.x - 9, y: base.y - 53 }, { x: base.x - 4, y: base.y - 63 },
-      { x: base.x + 8, y: base.y - 61 }, { x: base.x + 10, y: base.y - 51 }], "#4e403a");
   }
 
   function drawCrystal(ctx, x, y, palette, color = "#bd91df") {
@@ -679,6 +982,48 @@ const fernlightWorld = (() => {
     ctx.fill();
   }
 
+  function drawWildGrass(ctx, x, y, palette, art) {
+    const base = projectTile(x + .5, y + .5);
+    const foliage = palette.leaves;
+    polygon(ctx, [
+      { x: base.x - 30, y: base.y + 2 }, { x: base.x - 18, y: base.y - 8 },
+      { x: base.x, y: base.y - 11 }, { x: base.x + 19, y: base.y - 8 },
+      { x: base.x + 30, y: base.y - 1 }, { x: base.x + 18, y: base.y + 7 },
+      { x: base.x, y: base.y + 9 }, { x: base.x - 20, y: base.y + 6 }
+    ], `${foliage[0]}88`, "#193a2b99");
+    const blades = [-27, -20, -13, -6, 6, 13, 20, 27];
+    ctx.lineWidth = 1.1;
+    blades.forEach((offset, index) => {
+      const px = base.x + offset;
+      const groundY = base.y + 5 + index % 2;
+      const height = 15 + (x * 5 + y * 3 + index * 7) % 10;
+      const color = foliage[index % foliage.length];
+      polygon(ctx, [
+        { x: px - 5, y: groundY }, { x: px - 5, y: groundY - height * .48 },
+        { x: px - 1, y: groundY - height }, { x: px + 1, y: groundY - height * .42 },
+        { x: px + 5, y: groundY }
+      ], color, `${foliage[0]}cc`);
+      polygon(ctx, [
+        { x: px, y: groundY }, { x: px + 3, y: groundY - height * .4 },
+        { x: px + 8, y: groundY - height * .75 }, { x: px + 7, y: groundY }
+      ], foliage[(index + 2) % foliage.length]);
+      ctx.strokeStyle = `${foliage[2]}cc`;
+      ctx.lineWidth = .8;
+      ctx.beginPath();
+      ctx.moveTo(px, groundY - 2);
+      ctx.lineTo(px - 1, groundY - height * .62);
+      ctx.stroke();
+    });
+    if (art === "bellvine") {
+      ctx.fillStyle = "#f4d184";
+      ctx.beginPath();
+      ctx.arc(base.x - 19, base.y - 2, 2, 0, Math.PI * 2);
+      ctx.arc(base.x + 20, base.y - 3, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.lineWidth = 1;
+  }
+
   function drawFlower(ctx, x, y) {
     const base = projectTile(x + 0.5, y + 0.5);
     ctx.strokeStyle = "#356441";
@@ -698,8 +1043,8 @@ const fernlightWorld = (() => {
 
   function drawProps(ctx, scene, place, palette) {
     const art = place?.art || "forest";
-    if (["house", "neighbor-house", "lab"].includes(scene)) {
-      drawInterior(ctx, scene, palette);
+    if (isInterior(scene)) {
+      drawInterior(ctx, scene);
       return;
     }
     const trees = art === "frost"
@@ -708,7 +1053,7 @@ const fernlightWorld = (() => {
     trees.forEach(([x, y], index) => {
       if (["forest", "bellvine", "water", "frost"].includes(art)) {
         drawTree(ctx, x, y, palette, index % 3 === 0 ? 1.05 : .82, art === "bellvine", art === "frost");
-      } else {
+        } else {
         drawRock(ctx, x, y, palette, index % 2 ? .9 : 1.1);
       }
     });
@@ -735,29 +1080,122 @@ const fernlightWorld = (() => {
       drawLabel(ctx, projectTile(7.5, 1.5).x, projectTile(7.5, 1.5).y - 104, "HEARTROOT");
       drawCrystal(ctx, 5, 3, palette, "#9d78c9");
     } else if (place?.kind === "wild") {
+      drawWildGrass(ctx, 5, 3, palette, art);
       drawWildMon(ctx, 5, 3);
-    } else if (place?.kind === "trainer" || place?.kind === "champion" || place?.kind === "elite") {
-      drawPerson(ctx, 5, 3, palette, "#8c6174");
     } else if (place?.kind === "story" || place?.kind === "villain") {
       drawCrystal(ctx, 5, 3, palette);
-    } else {
+    } else if (!["trainer", "champion", "elite"].includes(place?.kind)) {
       drawRock(ctx, 5, 3, palette, 1.4);
     }
   }
 
-  function drawInterior(ctx, scene, palette) {
-    const lab = scene === "lab";
-    drawBox(ctx, 4.5, 5.1, 58, 21, 14, "#503a30", "#73503a");
-    if (lab) {
+  function drawInterior(ctx, scene) {
+    const home = scene === "house" || scene === "neighbor-house";
+    drawInteriorRug(ctx, home ? "#b35f54" : scene === "gym" ? "#74526c"
+      : scene === "nursery" ? "#d99a9d" : scene === "shop" ? "#6d9d89" : "#7ba9a4");
+    if (scene === "lab") {
       drawBox(ctx, 2.5, 2.5, 72, 26, 18, "#79563d", "#c69b62");
       drawBox(ctx, 7, 2.5, 65, 24, 16, "#637b77", "#a9d8d1");
-      drawPerson(ctx, 5, 2, palette, "#547d83");
+      drawBox(ctx, 2.5, 2.5, 25, 12, 12, "#668d85", "#d9f4de");
+      drawBox(ctx, 7, 2.5, 22, 12, 12, "#3d7c83", "#b2e8de");
+      drawShelf(ctx, 7.6, 1.2, "#5a7870", ["#dfc47b", "#99d7ce", "#d98880"]);
+      drawScreen(ctx, 2.5, 2.5, "#a9e3d6");
+      drawPlant(ctx, 8.5, 2.5);
       drawLabel(ctx, projectTile(5.5, 2.5).x, projectTile(5.5, 2.5).y - 64, "PROF. NARSTURK");
-    } else {
+    } else if (home) {
       drawBed(ctx, 2.5, 2.5);
-      drawBox(ctx, 7, 2.5, 50, 20, 35, "#76533d", "#b68759");
-      if (scene === "house") drawBox(ctx, 5, 1.5, 40, 18, 30, "#467c7e", "#92c5c8");
+      drawShelf(ctx, 7.6, 1.2, "#80583f", ["#dfb96e", "#8ba69a", "#d18570"]);
+      drawBox(ctx, 8.5, 2.5, 48, 23, 24, "#76533d", "#c89460");
+      drawPlant(ctx, 1.5, 1.5);
+      if (scene === "house") {
+        drawBox(ctx, 5, 1.5, 40, 18, 30, "#467c7e", "#92c5c8");
+        drawScreen(ctx, 5, 1.5, "#a9dcda");
+      } else {
+        drawBox(ctx, 5, 1.5, 48, 22, 20, "#76533d", "#d6ac79");
+        drawPlant(ctx, 5, 1.5, 20);
+      }
+    } else {
+      drawBox(ctx, 5, 1.5, 125, 35, 22, "#70513c",
+        scene === "nursery" ? "#d19b9c" : scene === "shop" ? "#7ba5a2" : "#b98e62");
+      if (scene === "nursery") {
+        drawBed(ctx, 2.5, 2.5);
+        drawBed(ctx, 8.4, 2.3);
+        drawShelf(ctx, 7.6, 1.2, "#a66970", ["#e8ddd0", "#9ecfc0", "#e7b5ab"]);
+        drawPlant(ctx, 1.5, 1.5);
+        drawMedicalCross(ctx, 5, 1.5);
+      } else if (scene === "shop") {
+        drawShelf(ctx, 2.2, 1.4, "#6b7660", ["#e1a96a", "#cc7773", "#9fc9bd"]);
+        drawShelf(ctx, 7.6, 1.2, "#6b7660", ["#d88b76", "#dfc16f", "#9fc9bd"]);
+        drawBox(ctx, 8.5, 2.5, 42, 20, 20, "#6b7660", "#b8cda9");
+        drawScreen(ctx, 5, 1.5, "#9ed6c4");
+      } else {
+        drawShelf(ctx, 2.2, 1.4, "#705b52", ["#d9b866", "#ede0a5", "#d9b866"]);
+        drawShelf(ctx, 7.6, 1.2, "#705b52", ["#d9b866", "#ede0a5", "#d9b866"]);
+        drawBox(ctx, 8.5, 2.5, 48, 22, 18, "#795f52", "#b99b7a");
+        drawPlant(ctx, 1.5, 2.5);
+      }
+      drawLabel(ctx, projectTile(5.5, 2.5).x, projectTile(5.5, 2.5).y - 64,
+        scene === "nursery" ? "NURSERY" : scene === "shop" ? "MONSTORE" : "GYM LEADER");
     }
+  }
+
+  function drawInteriorRug(ctx, color) {
+    const corners = (inset) => [
+      projectTile(3 + inset, 3 + inset), projectTile(6.7 - inset, 3 + inset),
+      projectTile(6.7 - inset, 4.7 - inset), projectTile(3 + inset, 4.7 - inset)
+    ];
+    polygon(ctx, corners(0), "#e8d5ae");
+    polygon(ctx, corners(.12), color);
+    polygon(ctx, corners(.25), "#ffffff22");
+  }
+
+  function drawShelf(ctx, x, y, color, items) {
+    const base = projectTile(x, y);
+    drawBox(ctx, x, y, 52, 22, 54, "#51443c", color);
+    for (let row = 0; row < 2; row++) {
+      for (let item = 0; item < 3; item++) {
+        ctx.fillStyle = items[(item + row) % items.length];
+        ctx.fillRect(base.x - 20 + item * 7, base.y - 47 + row * 16 + item * 3, 5, 10);
+      }
+    }
+  }
+
+  function drawPlant(ctx, x, y, height = 0) {
+    const base = projectTile(x, y, height);
+    polygon(ctx, [{ x: base.x - 9, y: base.y - 8 }, { x: base.x + 9, y: base.y - 8 },
+      { x: base.x + 6, y: base.y + 2 }, { x: base.x - 6, y: base.y + 2 }], "#b97858");
+    polygon(ctx, [{ x: base.x, y: base.y - 8 }, { x: base.x - 12, y: base.y - 21 },
+      { x: base.x - 2, y: base.y - 19 }, { x: base.x, y: base.y - 32 },
+      { x: base.x + 5, y: base.y - 18 }, { x: base.x + 13, y: base.y - 25 },
+      { x: base.x + 8, y: base.y - 10 }], "#54845d");
+  }
+
+  function drawScreen(ctx, x, y, color) {
+    const base = projectTile(x, y);
+    ctx.fillStyle = "#344d48";
+    ctx.fillRect(base.x - 12, base.y - 48, 24, 18);
+    ctx.fillStyle = color;
+    ctx.fillRect(base.x - 9, base.y - 45, 18, 12);
+  }
+
+  function drawMedicalCross(ctx, x, y) {
+    const base = projectTile(x, y);
+    ctx.fillStyle = "#fff4e8";
+    ctx.fillRect(base.x - 4, base.y - 36, 8, 20);
+    ctx.fillRect(base.x - 10, base.y - 30, 20, 8);
+  }
+
+  function drawInteriorExit(ctx) {
+    const corners = tileCorners(4, 5);
+    const center = projectTile(4.5, 5.5);
+    polygon(ctx, corners, "#477d62", "#e7f2bf");
+    polygon(ctx, [
+      { x: center.x + 17, y: center.y - 10 }, { x: center.x + 23, y: center.y - 7 },
+      { x: center.x - 1, y: center.y + 5 }, { x: center.x + 8, y: center.y + 6 },
+      { x: center.x - 18, y: center.y + 10 }, { x: center.x - 13, y: center.y - 4 },
+      { x: center.x - 8, y: center.y + 1 }
+    ], "#fff5c3");
+    drawLabel(ctx, center.x - 28, center.y + 43, "EXIT");
   }
 
   function drawInteriorBackdrop(ctx, scene) {
@@ -767,10 +1205,28 @@ const fernlightWorld = (() => {
     floor.addColorStop(1, lab ? "#624d3d" : "#6e5038");
     ctx.fillStyle = floor;
     ctx.fillRect(0, 0, 1000, 600);
-    ctx.fillStyle = lab ? "#c9d4c8" : "#e4d7ba";
-    ctx.fillRect(0, 0, 1000, 82);
-    ctx.fillStyle = lab ? "#566d64" : "#674b38";
-    ctx.fillRect(0, 78, 1000, 10);
+    const wall = scene === "nursery" ? "#edcfc4" : scene === "shop" ? "#d5e0cc"
+      : scene === "gym" ? "#d6c6b4" : lab ? "#c9d4c8" : "#e4d7ba";
+    polygon(ctx, [projectTile(0, 0), projectTile(10, 0),
+      projectTile(10, 0, 90), projectTile(0, 0, 90)], wall);
+    polygon(ctx, [projectTile(0, 0), projectTile(0, 6),
+      projectTile(0, 6, 90), projectTile(0, 0, 90)], lab ? "#a9bdb2" : "#c8b392");
+    for (const x of [2, 7]) drawInteriorWindow(ctx, x, scene === "gym");
+  }
+
+  function drawInteriorWindow(ctx, x, banner) {
+    const panel = (left, right, bottom, top) => [
+      projectTile(left, 0, bottom), projectTile(right, 0, bottom),
+      projectTile(right, 0, top), projectTile(left, 0, top)
+    ];
+    polygon(ctx, panel(x, x + .85, 23, 78), "#715b4b");
+    polygon(ctx, panel(x + .08, x + .77, 29, 72), banner ? "#9a5d68" : "#a8d7dc");
+    if (banner) {
+      polygon(ctx, panel(x + .31, x + .54, 41, 60), "#e9c77f");
+    } else {
+      polygon(ctx, panel(x + .39, x + .46, 29, 72), "#f3ead4");
+      polygon(ctx, panel(x + .08, x + .77, 48, 53), "#f3ead4");
+    }
   }
 
   function drawBox(ctx, x, y, width, depth, height, face, top) {
@@ -794,20 +1250,118 @@ const fernlightWorld = (() => {
       { x: base.x + 27, y: base.y - 12 }, { x: base.x + 1, y: base.y - 23 }], "#7396a0");
   }
 
-  function drawOverworld(canvas, scene, place = null) {
+  function drawConnected(ctx, world, areas, camera, foreground) {
+    const home = { id: null, name: "Fernlight Town", kind: "town", art: "forest", offset: 0 };
+    const currentOffset = camera.offset;
+    const playerPoint = projectTile(world.x + camera.offset + .5, world.y + .5);
+    const playerDepth = world.x + world.y + camera.offset;
+    const occluders = [];
+    for (const area of [home, ...areas].filter((entry) => Math.abs(entry.offset - currentOffset) <= outdoorSize.width)) {
+      ctx.setTransform(1, 0, 0, 1, camera.x + area.offset * iso.x, camera.y + area.offset * iso.y);
+      const palette = lowPolyPalettes[area.art] || lowPolyPalettes.forest;
+      const scene = area.id ? "region" : "town";
+      const renderBuilding = (x, y, kind, label = "") => {
+        const base = projectTile(x + area.offset + .5, y + .5);
+        const { width, depth, height, roofHeight } = buildingSize(kind);
+        const top = base.y - depth - height - roofHeight;
+        // Fade foreground buildings that would otherwise hide the player.
+        if (foreground && x + y + area.offset > playerDepth + 1 &&
+            Math.abs(base.x - playerPoint.x) < width + 40 &&
+            base.y + depth > playerPoint.y - 50 && top < playerPoint.y + 50) {
+          occluders.push({ x, y, kind, label, palette, offset: area.offset, depth: x + y + area.offset });
+        } else {
+          drawBuilding(ctx, x, y, palette, kind, label);
+        }
+        return top - area.offset * iso.y;
+      };
+      for (let depth = 0; depth < outdoorSize.width + outdoorSize.height; depth++) {
+        for (let x = 0; x < outdoorSize.width; x++) {
+          const y = depth - x;
+          if (y < 0 || y >= outdoorSize.height) continue;
+          drawTile(ctx, x, y, palette, "connected", area, (x * 3 + y * 5) % 3);
+          const building = (scene === "town" || area.kind === "town") &&
+            (["1,1", "2,1", "4,1", "5,1", "7,1", "8,1"].includes(`${x},${y}`) ||
+              neighborhoodBlocked.has(`${x},${y}`));
+          if (isBlocked(scene, x, y, area.kind === "town") && !building && (x + y) % 2 === 0) {
+            if (["forest", "bellvine", "water", "frost"].includes(area.art)) {
+              drawTree(ctx, x, y, palette, .76 + ((x * 3 + y * 5) % 4) * .09,
+                area.art === "bellvine", area.art === "frost");
+            } else drawRock(ctx, x, y, palette);
+          }
+        }
+      }
+      if (area.art === "water") drawBridge(ctx, 17, 3);
+      if (!area.id) {
+        [[2, 2, "home", "HOME"], [5, 2, "lab", "FIELD LAB"], [7, 2, "nursery", "NURSERY"],
+          [1, 5, "shop", "MONSTORE"], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]]
+          .forEach(([x, y, kind, label]) => renderBuilding(x, y, kind, label));
+      } else {
+        if (area.kind === "town") {
+          renderBuilding(3, 2, "nursery", "NURSERY");
+          renderBuilding(1, 5, "shop", "MONSTORE");
+          [3, 6, 8].forEach((x) => renderBuilding(x, 5, "home"));
+        }
+        for (const landmark of area.landmarks) {
+          const { x, y, kind } = landmark;
+          let buildingTop;
+          if (kind === "gym") buildingTop = renderBuilding(x, y, "gym", "GYM");
+          else if (kind === "wild") {
+            drawWildGrass(ctx, x, y, palette, area.art);
+            drawWildMon(ctx, x, y);
+          } else if (kind === "story" || kind === "villain") drawCrystal(ctx, x, y, palette);
+          const point = projectTile(x + .5, y + .5);
+          drawLabel(ctx, point.x, kind === "gym" ? buildingTop - 30 : point.y - 75, landmark.title);
+          if (landmark.id === "gloam-finale") {
+            drawTree(ctx, x + 2, y - 1, palette, 2.1, true);
+            drawLabel(ctx, point.x + 150, point.y - 130, "HEARTROOT");
+          }
+        }
+      }
+      const sign = projectTile(17.5, 3.5);
+      drawLabel(ctx, sign.x, sign.y - 25, "EAST →");
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (foreground) {
+      foreground.globalAlpha = .4;
+      occluders.sort((a, b) => a.depth - b.depth).forEach(({ x, y, kind, label, palette, offset }) => {
+        foreground.setTransform(1, 0, 0, 1, camera.x + offset * iso.x, camera.y + offset * iso.y);
+        drawBuilding(foreground, x, y, palette, kind, label);
+      });
+      foreground.globalAlpha = 1;
+      foreground.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  }
+
+  function drawOverworld(canvas, scene, place = null, world = null, areas = [], foregroundCanvas = null) {
     if (!canvas || typeof canvas.getContext !== "function") throw new TypeError("An overworld canvas is required.");
     canvas.width = 1000;
     canvas.height = 600;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("The browser could not create a 2D overworld canvas.");
+    let foreground = null;
+    if (foregroundCanvas) {
+      foregroundCanvas.width = 1000;
+      foregroundCanvas.height = 600;
+      foreground = foregroundCanvas.getContext("2d");
+      if (!foreground) throw new Error("The browser could not create a foreground canvas.");
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const art = place?.art || "forest";
-    const interior = ["house", "neighbor-house", "lab"].includes(scene);
+    const interior = isInterior(scene);
     const basePalette = lowPolyPalettes[art] || lowPolyPalettes.forest;
-    const palette = interior ? { ...basePalette, ground: ["#a97e55", "#b58b60", "#966e4d"], path: "#a97e55" } : basePalette;
+    const palette = interior ? { ...basePalette,
+      ground: scene === "lab" ? ["#bdc9b8", "#ced8c7", "#aebfac"] : ["#a97e55", "#b58b60", "#966e4d"],
+      path: "#a97e55" } : basePalette;
     if (interior) drawInteriorBackdrop(ctx, scene);
     else drawBackdrop(ctx, palette, art);
+    if (!interior && world) {
+      drawConnected(ctx, world, areas, cameraFor(world, areas), foreground);
+      drawLabel(ctx, 170, 39, "ASTERWILD");
+      drawLabel(ctx, 170, 65, (place?.name || "FERNLIGHT TOWN").toUpperCase());
+      return;
+    }
     drawBoard(ctx, palette, interior ? "interior" : scene, interior ? null : place);
+    if (interior) drawInteriorExit(ctx);
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) {
       ctx.fillStyle = "#563c7799";
       ctx.beginPath();
@@ -817,11 +1371,14 @@ const fernlightWorld = (() => {
     drawProps(ctx, scene, place, palette);
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) drawLabel(ctx, 515, 267, "GLOAM ACCORD");
     const label = place?.name || (scene === "lab" ? "PROFESSOR NARSTURK'S LAB"
-      : scene === "house" ? "YOUR HOME" : scene === "neighbor-house" ? "A NEIGHBOR'S HOME" : "FERNLIGHT TOWN");
+      : scene === "house" ? "YOUR HOME" : scene === "neighbor-house" ? "A NEIGHBOR'S HOME"
+        : scene === "nursery" ? "NURSERY" : scene === "shop" ? "MONSTORE"
+          : scene === "gym" ? "GYM" : "FERNLIGHT TOWN");
     drawLabel(ctx, 170, 39, "ASTERWILD");
     drawLabel(ctx, 170, 65, label.toUpperCase());
   }
 
-  return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, actionAt,
-    regionSvg, scenes, drawOverworld, avatarPosition };
+  return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, hasLineOfSight, actionAt,
+    regionSvg, scenes, drawOverworld, avatarPosition, peopleAt, buildAreas, migrateArea, dimensions, landmarkAt, exitAt,
+    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision };
 })();
