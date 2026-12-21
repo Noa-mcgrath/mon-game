@@ -15,10 +15,10 @@ const fernlightWorld = (() => {
       "2,1", "3,1", "6,1", "7,1", "0,5", "9,5"])
   };
   const actions = {
-    house: { "4,5": "leave-house" },
+    house: { "4,5": "leave-house", "5,2": "asteriastorage" },
     "neighbor-house": { "4,5": "leave-neighbor-house" },
     lab: { "4,5": "leave-lab", "5,2": "professor" },
-    nursery: { "4,5": "leave-building", "5,2": "nursery-counter" },
+    nursery: { "4,5": "leave-building", "5,2": "nursery-counter", "7,2": "asteriastorage" },
     shop: { "4,5": "leave-building", "5,2": "shop-counter" },
     gym: { "4,5": "leave-building", "5,2": "gym-leader" },
     town: { "2,2": "enter-house", "5,2": "enter-lab", "7,2": "nursery", "9,3": "route",
@@ -305,6 +305,8 @@ const fernlightWorld = (() => {
         <path d="M37 50 Q39 42 46 42 Q53 42 55 49 Q53 58 47 61 Q40 61 37 54Z
           M65 49 Q67 42 74 42 Q81 42 83 50 Q82 56 77 60 Q70 61 66 55Z"
           fill="#fffdf3" stroke="#302a32" stroke-width="2"/>
+        <path d="M37 49 Q41 41 48 42 Q53 42 55 48 M65 48 Q67 42 73 42 Q80 41 83 49"
+          fill="none" stroke="#302a32" stroke-width="2.8"/>
         <ellipse cx="46.5" cy="51" rx="4.6" ry="7.5" fill="url(#${id}-iris)" stroke="#294253" stroke-width="1"/>
         <ellipse cx="73.5" cy="51" rx="4.6" ry="7.5" fill="url(#${id}-iris)" stroke="#294253" stroke-width="1"/>
         <ellipse cx="46.5" cy="52" rx="2.1" ry="4.6" fill="#172b3b" stroke="none"/>
@@ -313,6 +315,7 @@ const fernlightWorld = (() => {
         <circle cx="72" cy="47.5" r="2" fill="#fff" stroke="none"/>
         <circle cx="49" cy="54" r="1.1" fill="#d9fff0" stroke="none"/>
         <circle cx="76" cy="54" r="1.1" fill="#d9fff0" stroke="none"/>
+        <path d="M43 57 Q46 59 49 57 M70 57 Q73 59 76 57" fill="none" stroke="#d9fff0" stroke-opacity=".6" stroke-width="1"/>
         <ellipse cx="41" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
         <ellipse cx="79" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
         <path d="M59 51 Q57 57 60 58 M54 65 Q60 69 66 65" fill="none" stroke="#855e55" stroke-width="1.5"/>
@@ -321,6 +324,8 @@ const fernlightWorld = (() => {
           : `<path d="M32 44 Q26 29 36 17 L32 9 L45 14 L51 6 L62 10 L67 4 L76 16 Q91 19 92 34 L87 46 Q83 35 77 31 L70 38 L62 34 L54 40 L47 36 L39 46 L35 54Z" fill="url(#${id}-hair)"/>`}
         <path d="M38 28 Q44 15 53 14 M56 15 Q67 10 75 18 M74 18 Q83 22 86 31"
           fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.8"/>
+        <path d="M39 32 Q43 24 48 23 M78 23 Q82 26 84 31"
+          fill="none" stroke="#fff6df" stroke-opacity=".42" stroke-width="1.3"/>
         ${style === "girl" ? `<path d="M34 42 Q29 57 33 72 M86 41 Q92 56 88 71" fill="none" stroke="${hairs[hair]}" stroke-width="8"/>` : ""}
       </g>
     </svg>`;
@@ -436,7 +441,6 @@ const fernlightWorld = (() => {
         <path d="M-7 32 72 0 152 32Z" fill="#558b8d" stroke="#674f40" stroke-width="5" stroke-linejoin="round"/>
         <path d="M0 37h145v16H0Z" fill="#dcbd79"/><rect x="55" y="65" width="35" height="45" rx="3" fill="#795541"/>
         <g fill="#a3cacc" stroke="#f4e5c7" stroke-width="4"><rect x="12" y="65" width="30" height="26"/><rect x="104" y="65" width="30" height="26"/></g>
-        <text x="72" y="28" text-anchor="middle" fill="#fff9e9" font-family="sans-serif" font-size="16" font-weight="bold">MONSTORE</text>
       </g>
       ${house(277, "#ae715a", "#e7d0ac")}
       ${house(577, "#8d7a9c", "#e5d7ba")}
@@ -453,13 +457,6 @@ const fernlightWorld = (() => {
     };
     const [tint, road] = palettes[place.art] || palettes.forest;
     const town = place.kind === "town";
-    const biomeNames = {
-      forest: "FERNLIGHT WOODLAND", water: "GLASSWATER COAST", frost: "FROSTLINE PASS",
-      cliffs: "MOONFALL HIGHLANDS", bellvine: "BELLVINE GROVE", storm: "THUNDERBLOOM RIDGE",
-      mire: "MIREGLASS WETLAND", caldera: "CALDERA RISE"
-    };
-    const title = place.kind === "wild" ? "WILD MON" : place.kind === "trainer" ? "TRAINER"
-      : place.kind === "story" || place.kind === "villain" ? "GLOAM ACCORD" : "CHALLENGE";
     const disturbed = place.kind === "story" || place.kind === "villain";
     const sanctuary = place.id === "gloam-finale";
     const flowers = [[155, 492], [213, 522], [287, 475], [716, 511], [780, 485], [848, 526]]
@@ -489,13 +486,14 @@ const fernlightWorld = (() => {
       <g fill="#674f40"><rect x="325" y="142" width="50" height="58" rx="4"/><rect x="625" y="142" width="50" height="58" rx="4"/></g>
       <g fill="#a3cacc" stroke="#f4e5c7" stroke-width="5"><rect x="240" y="110" width="48" height="38" rx="3"/><rect x="412" y="110" width="48" height="38" rx="3"/><rect x="540" y="110" width="48" height="38" rx="3"/><rect x="712" y="110" width="48" height="38" rx="3"/></g>
       <path d="M310 285 V205 H390 V285 M610 285 V205 H690 V285" fill="${road}" opacity=".8"/>
-      <g fill="#e7d49e"><circle cx="200" cy="228" r="8"/><circle cx="215" cy="238" r="6"/><circle cx="800" cy="228" r="8"/><circle cx="785" cy="238" r="6"/></g>
-      <g font-family="sans-serif" font-weight="bold" font-size="21" fill="#fff8e6" text-anchor="middle"><text x="350" y="68">NURSERY</text><text x="650" y="68">GYM</text></g>`
+      <g fill="#e7d49e"><circle cx="200" cy="228" r="8"/><circle cx="215" cy="238" r="6"/><circle cx="800" cy="228" r="8"/><circle cx="785" cy="238" r="6"/></g>`
       : `<g transform="translate(550 318)"><ellipse cy="28" rx="35" ry="12" fill="#20352877"/>
         ${place.kind === "wild"
           ? '<path d="M-50 30 Q-37 -2 -24 22 Q-12 -20 0 20 Q17 -13 27 23 Q42 0 51 30Z" fill="#456f48" stroke="#31523c" stroke-width="4"/><circle cy="-4" r="13" fill="#e8e1b5"/><circle cx="-4" cy="-7" r="2" fill="#26392d"/><circle cx="4" cy="-7" r="2" fill="#26392d"/>'
           : '<circle cy="-23" r="16" fill="#e8bc9c" stroke="#513e37" stroke-width="3"/><path d="M-24 28 L-20 -2 Q0 -15 20 -2 L24 28Z" fill="#8b6674" stroke="#513e37" stroke-width="4"/>'}
-        </g><rect x="463" y="370" width="174" height="30" rx="8" fill="#263e35" opacity=".9"/><text x="550" y="391" text-anchor="middle" fill="#fff6dc" font-family="sans-serif" font-weight="bold" font-size="16">${title}</text>`;
+        </g>${["story", "villain"].includes(place.kind)
+          ? '<rect x="463" y="370" width="174" height="30" rx="8" fill="#263e35" opacity=".9"/><text x="550" y="391" text-anchor="middle" fill="#fff6dc" font-family="sans-serif" font-weight="bold" font-size="16">GLOAM ACCORD</text>'
+          : ""}`;
     return `<svg viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <radialGradient id="heart-glow"><stop stop-color="#fff3bf" stop-opacity=".85"/><stop offset="1" stop-color="#b7e5a0" stop-opacity="0"/></radialGradient>
@@ -516,14 +514,6 @@ const fernlightWorld = (() => {
       ${gloamVeil}
       <g filter="url(#raised-shadow)">${marker}</g>
       ${town ? neighborhoodSvg() : ""}
-      <g>
-        <rect x="18" y="17" width="310" height="68" rx="16" fill="#10231bcc" stroke="#f2e7d0" stroke-opacity=".48" stroke-width="2"/>
-        <text x="38" y="47" fill="#fff8e6" font-family="sans-serif" font-size="19" font-weight="bold" letter-spacing="3">ASTERWILD</text>
-        <text x="39" y="69" fill="#e4edda" font-family="sans-serif" font-size="11" font-weight="bold" letter-spacing="1.5">${biomeNames[place.art] || "WILD COUNTRY"}</text>
-      </g>
-      <g font-family="sans-serif" font-weight="bold" font-size="19" fill="#fff8df" stroke="#344439" stroke-width="4" paint-order="stroke">
-        <text x="18" y="306">← WEST</text><text x="862" y="306">EAST →</text>
-      </g>
     </svg>`;
   }
 
@@ -565,7 +555,6 @@ const fernlightWorld = (() => {
       <path d="M90 73 L200 8 L310 73Z" fill="#a75e4c" stroke="#71483b" stroke-width="7"/><path d="M390 62 L500 3 L610 62Z" fill="#567f91" stroke="#415f67" stroke-width="7"/><path d="M690 73 L800 8 L910 73Z" fill="#ac7775" stroke="#775551" stroke-width="7"/>
       <g fill="#76513e"><rect x="225" y="137" width="42" height="63" rx="5"/><rect x="525" y="137" width="42" height="63" rx="5"/><rect x="725" y="137" width="42" height="63" rx="5"/></g>
       <g fill="#9ecbd0" stroke="#f5e7cc" stroke-width="6"><rect x="135" y="100" width="55" height="43"/><rect x="435" y="94" width="55" height="43"/><rect x="810" y="100" width="55" height="43"/></g>
-      <g font-family="sans-serif" font-weight="bold" font-size="22" fill="#fff7df" text-anchor="middle"><text x="200" y="57">HOME</text><text x="500" y="49">LAB</text><text x="800" y="57">NURSERY</text><text x="950" y="275">ROUTE 1 →</text></g>
       <g fill="#376b4a" stroke="#305d40" stroke-width="5"><circle cx="65" cy="60" r="52"/><circle cx="62" cy="515" r="70"/><circle cx="945" cy="70" r="55"/><circle cx="950" cy="530" r="65"/></g>
       <g fill="#efd88d"><circle cx="300" cy="485" r="6"/><circle cx="340" cy="470" r="5"/><circle cx="690" cy="490" r="6"/><circle cx="725" cy="455" r="5"/></g>
       <ellipse cx="505" cy="490" rx="100" ry="55" fill="#8bbec1" stroke="#ede2c5" stroke-width="12"/><ellipse cx="505" cy="490" rx="38" ry="20" fill="#d0e7dc"/>
@@ -1291,16 +1280,15 @@ const fernlightWorld = (() => {
     }
     if (scene === "town") {
       [
-        [2, 2, "home", "HOME"], [5, 2, "lab", "FIELD LAB"], [7, 2, "nursery", "NURSERY"],
-        [1, 5, "shop", "MONSTORE"], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]
+        [2, 2, "home", ""], [5, 2, "lab", ""], [7, 2, "nursery", ""],
+        [1, 5, "shop", ""], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]
       ].forEach(([x, y, kind, label]) => drawBuilding(ctx, x, y, palette, kind, label));
-      drawLabel(ctx, projectTile(9.5, 3.5).x, projectTile(9.5, 3.5).y - 14, "ROUTE 1");
       return;
     }
     if (place?.kind === "town") {
-      drawBuilding(ctx, 3, 2, palette, "nursery", "NURSERY");
-      drawBuilding(ctx, 6, 2, palette, "gym", "GYM");
-      drawBuilding(ctx, 1, 5, palette, "shop", "MONSTORE");
+      drawBuilding(ctx, 3, 2, palette, "nursery");
+      drawBuilding(ctx, 6, 2, palette, "gym");
+      drawBuilding(ctx, 1, 5, palette, "shop");
       [[3, 5], [6, 5], [8, 5]].forEach(([x, y]) => drawBuilding(ctx, x, y, palette, "home"));
       return;
     }
@@ -1348,7 +1336,9 @@ const fernlightWorld = (() => {
       if (scene === "nursery") {
         drawBed(ctx, 2.5, 2.5);
         drawBed(ctx, 8.4, 2.3);
-        drawShelf(ctx, 7.6, 1.2, "#a66970", ["#e8ddd0", "#9ecfc0", "#e7b5ab"]);
+        drawShelf(ctx, 2.2, 1.2, "#a66970", ["#e8ddd0", "#9ecfc0", "#e7b5ab"]);
+        drawBox(ctx, 7.5, 1.2, 45, 20, 42, "#467c7e", "#92c5c8");
+        drawScreen(ctx, 7.5, 1.2, "#a9dcda");
         drawPlant(ctx, 1.5, 1.5);
         drawMedicalCross(ctx, 5, 1.5);
       } else if (scene === "shop") {
@@ -1362,8 +1352,6 @@ const fernlightWorld = (() => {
         drawBox(ctx, 8.5, 2.5, 48, 22, 18, "#795f52", "#b99b7a");
         drawPlant(ctx, 1.5, 2.5);
       }
-      drawLabel(ctx, projectTile(5.5, 2.5).x, projectTile(5.5, 2.5).y - 64,
-        scene === "nursery" ? "NURSERY" : scene === "shop" ? "MONSTORE" : "GYM LEADER");
     }
   }
 
@@ -1534,37 +1522,35 @@ const fernlightWorld = (() => {
         drawRiverCrossing(ctx, 10, 4);
       }
       if (!area.id) {
-        [[2, 2, "home", "HOME"], [5, 2, "lab", "FIELD LAB"], [7, 2, "nursery", "NURSERY"],
-          [1, 5, "shop", "MONSTORE"], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]]
+        [[2, 2, "home", ""], [5, 2, "lab", ""], [7, 2, "nursery", ""],
+          [1, 5, "shop", ""], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]]
           .forEach(([x, y, kind, label]) => renderBuilding(x, y, kind, label));
       } else {
         if (area.kind === "town") {
-          renderBuilding(3, 2, "nursery", "NURSERY");
-          renderBuilding(1, 5, "shop", "MONSTORE");
+          renderBuilding(3, 2, "nursery");
+          renderBuilding(1, 5, "shop");
           [3, 6, 8].forEach((x) => renderBuilding(x, 5, "home"));
         }
         area.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, area.art));
         area.evolutionSites?.forEach((site) => {
           drawCrystal(ctx, site.x, site.y, palette);
-          const point = projectTile(site.x + .5, site.y + .5);
-          drawLabel(ctx, point.x, point.y - 75, site.name);
         });
         for (const landmark of area.landmarks) {
           const { x, y, kind } = landmark;
           let buildingTop;
-          if (kind === "gym") buildingTop = renderBuilding(x, y, "gym", "GYM");
+          if (kind === "gym") buildingTop = renderBuilding(x, y, "gym");
           else if (kind === "story" || kind === "villain") drawCrystal(ctx, x, y, palette);
           if (kind === "wild") continue;
           const point = projectTile(x + .5, y + .5);
-          drawLabel(ctx, point.x, kind === "gym" ? buildingTop - 30 : point.y - 75, landmark.title);
+          if (["gym", "trainer", "elite", "champion", "story", "villain"].includes(kind)) {
+            drawLabel(ctx, point.x, kind === "gym" ? buildingTop - 30 : point.y - 75, landmark.title);
+          }
           if (landmark.id === "gloam-finale") {
             drawTree(ctx, x + 2, y - 1, palette, 2.1, true);
             drawLabel(ctx, point.x + 150, point.y - 130, "HEARTROOT");
           }
         }
       }
-      const sign = projectTile(17.5, 3.5);
-      drawLabel(ctx, sign.x, sign.y - 25, "EAST →");
     }
     ctx.setTransform(1, 0, 0, 1, padding.x, padding.y);
     if (foreground) {
@@ -1604,8 +1590,6 @@ const fernlightWorld = (() => {
     ctx.setTransform(1, 0, 0, 1, padding.x, padding.y);
     if (!interior && world) {
       drawConnected(ctx, world, areas, cameraFor(world, areas), foreground, padding);
-      drawLabel(ctx, 170, 39, "ASTERWILD");
-      drawLabel(ctx, 170, 65, (place?.name || "FERNLIGHT TOWN").toUpperCase());
       return;
     }
     drawBoard(ctx, palette, interior ? "interior" : scene, interior ? null : place);
@@ -1618,12 +1602,6 @@ const fernlightWorld = (() => {
     }
     drawProps(ctx, scene, place, palette);
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) drawLabel(ctx, 515, 267, "GLOAM ACCORD");
-    const label = place?.name || (scene === "lab" ? "PROFESSOR NARSTURK'S LAB"
-      : scene === "house" ? "YOUR HOME" : scene === "neighbor-house" ? "A NEIGHBOR'S HOME"
-        : scene === "nursery" ? "NURSERY" : scene === "shop" ? "MONSTORE"
-          : scene === "gym" ? "GYM" : "FERNLIGHT TOWN");
-    drawLabel(ctx, 170, 39, "ASTERWILD");
-    drawLabel(ctx, 170, 65, label.toUpperCase());
   }
 
   return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,

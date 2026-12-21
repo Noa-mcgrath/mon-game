@@ -1,0 +1,110 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const THREE = require("three");
+
+const source = fs.readFileSync(path.join(__dirname, "..", "prototype-3d.js"), "utf8");
+
+function prototype({ webgl = true } = {}) {
+  class Element {
+    constructor() { this.listeners = {}; this.children = []; this.hidden = false; }
+    addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
+    dispatch(type, options = {}) {
+      for (const handler of this.listeners[type] || []) handler({ preventDefault() {}, ...options });
+    }
+    append(child) { this.children.push(child); child.parent = this; }
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this); }
+    focus() { this.focused = true; }
+    showModal() { this.open = true; }
+    close() { this.open = false; this.dispatch("close"); }
+    setPointerCapture() {}
+  }
+  const elements = Object.fromEntries(["prototype-dialog", "prototype-view", "prototype-message",
+    "home-prototype", "prototype-close"].map((id) => [id, new Element()]));
+  elements["prototype-view"].clientWidth = 1000;
+  elements["prototype-view"].clientHeight = 600;
+  const buttons = ["up", "left", "down", "right"].map((direction) => {
+    const button = new Element();
+    button.dataset = { prototypeDirection: direction };
+    return button;
+  });
+  elements["prototype-dialog"].querySelectorAll = () => buttons;
+  const callbacks = new Map(), errors = [], renders = [], renderers = [];
+  let nextFrame = 0;
+  const win = new Element();
+  win.devicePixelRatio = 2;
+  win.requestAnimationFrame = (callback) => { callbacks.set(++nextFrame, callback); return nextFrame; };
+  win.cancelAnimationFrame = (id) => callbacks.delete(id);
+  class Renderer {
+    constructor() {
+      if (!webgl) throw new Error("WebGL unavailable");
+      this.domElement = new Element();
+      renderers.push(this);
+    }
+    setPixelRatio() {}
+    setSize() {}
+    render(scene) { renders.push(scene); }
+    dispose() { this.disposed = true; }
+  }
+  vm.runInNewContext(source, {
+    THREE: { ...THREE, WebGLRenderer: Renderer },
+    document: { getElementById: (id) => elements[id] },
+    window: win, console: { error: (...args) => errors.push(args) }
+  });
+  function tick(time) {
+    const [id, callback] = callbacks.entries().next().value;
+    callbacks.delete(id);
+    callback(time);
+  }
+  return { elements, buttons, callbacks, errors, renders, renderers, win, tick };
+}
+
+test("3D prototype moves a trainer with Frostlet, supports controls, and cleans up on exit", () => {
+  const p = prototype();
+  const dialog = p.elements["prototype-dialog"];
+  p.elements["home-prototype"].dispatch("click");
+  assert.equal(dialog.open, true);
+  assert.equal(p.elements["prototype-view"].children.length, 1);
+  const scene = p.renders.at(-1);
+  const trainer = scene.getObjectByName("prototype-trainer");
+  const frostlet = scene.getObjectByName("prototype-frostlet");
+  assert.ok(trainer && frostlet);
+  p.tick(0);
+  dialog.dispatch("keydown", { key: "d" });
+  for (let i = 1; i <= 30; i++) p.tick(i * 50);
+  dialog.dispatch("keyup", { key: "d" });
+  assert.ok(trainer.position.x > 4);
+  assert.ok(frostlet.position.x > 1.2, "Frostlet follows the trainer");
+  const before = trainer.position.x;
+  p.buttons[3].dispatch("pointerdown", { button: 0, pointerId: 1 });
+  p.tick(1550);
+  p.buttons[3].dispatch("pointercancel", { pointerId: 1 });
+  assert.ok(trainer.position.x > before);
+  const stopped = trainer.position.x;
+  p.tick(1600);
+  assert.equal(trainer.position.x, stopped);
+  p.buttons[0].dispatch("click", { detail: 0 });
+  assert.ok(trainer.position.z < 0, "keyboard activation of a movement button works");
+  p.elements["prototype-close"].dispatch("click");
+  assert.equal(dialog.open, false);
+  assert.equal(p.callbacks.size, 0);
+  assert.equal(p.elements["prototype-view"].children.length, 0);
+  assert.equal(p.renderers[0].disposed, true);
+  assert.equal(p.elements["home-prototype"].focused, true);
+  p.elements["home-prototype"].dispatch("click");
+  assert.equal(p.renders.at(-1).getObjectByName("prototype-trainer").position.x, 0);
+  p.elements["prototype-close"].dispatch("click");
+});
+
+test("3D prototype reports unavailable WebGL and remains closable", () => {
+  const p = prototype({ webgl: false });
+  p.elements["home-prototype"].dispatch("click");
+  assert.equal(p.elements["prototype-dialog"].open, true);
+  assert.equal(p.elements["prototype-message"].hidden, false);
+  assert.match(p.elements["prototype-message"].textContent, /WebGL/);
+  assert.equal(p.errors.length, 1);
+  p.elements["prototype-close"].dispatch("click");
+  assert.equal(p.callbacks.size, 0);
+});

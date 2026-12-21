@@ -11,7 +11,7 @@
       --bg: #101312;
       --panel: #191e1c;
       --panel-soft: #202724;
-      --line: #303936;
+      --line: #3a4b43;
       --text: #f0f3ef;
       --muted: #9aa8a0;
       --lime: #c6f36b;
@@ -28,7 +28,8 @@
       min-height: 100vh;
       margin: 0;
       background:
-        radial-gradient(ellipse at 82% 4%, rgba(116, 150, 79, .12), transparent 34rem),
+        radial-gradient(ellipse at 82% 4%, rgba(172, 197, 118, .16), transparent 34rem),
+        radial-gradient(ellipse at 5% 45%, rgba(89, 143, 149, .08), transparent 30rem),
         var(--bg);
       color: var(--text);
       font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -94,16 +95,16 @@
     [hidden] { display: none !important; }
     button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
     .home-screen { max-width: 1000px; margin: 0 auto; }
-    .home-hero { padding: clamp(24px, 5vw, 56px); border: 1px solid #485442; border-radius: 24px; background: linear-gradient(90deg, #16231cf5, #16231c88), url("art/areas/forest.png") center / cover; }
-    .home-hero h1 { max-width: 540px; margin: 14px 0; font-size: clamp(36px, 5vw, 58px); }
+    .home-hero { padding: clamp(24px, 5vw, 56px); border: 1px solid #70836a; border-radius: 24px; background: linear-gradient(120deg, #16231cf5 12%, #263b32c9 58%, #b4c98522), url("art/areas/forest.png") center / cover; box-shadow: inset 0 1px #f7ffd526, 0 14px 36px #07120d66; }
+    .home-hero h1 { max-width: 540px; margin: 14px 0; font-size: clamp(36px, 5vw, 58px); text-shadow: 0 3px 0 #15291f, 0 6px 18px #09120d99; }
     .home-hero p { max-width: 470px; margin: 0; color: #c3d0c3; }
     .home-section-title { margin: 30px 0 14px; color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
     .home-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .home-option { display: grid; grid-template-columns: 44px 1fr 20px; align-items: start; gap: 16px; min-height: 150px; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
-    .home-option:hover:not(:disabled) { border-color: #819875; background: #232d25; }
+    .home-option { display: grid; grid-template-columns: 44px 1fr 20px; align-items: start; gap: 16px; min-height: 150px; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(145deg, #25332b, var(--panel) 70%); box-shadow: inset 0 1px #e6ffd91a, 0 4px 0 #101b16; color: var(--text); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+    .home-option:hover:not(:disabled) { border-color: #a4bd87; background: linear-gradient(145deg, #354a35, #232d25 75%); }
     .home-option:disabled { opacity: .5; cursor: not-allowed; }
     .home-option.featured { border-color: #7a9e4c; background: #253220; }
-    .home-option-icon { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #ffffff20; border-radius: 13px; color: var(--lime); font-size: 23px; }
+    .home-option-icon { display: grid; width: 44px; height: 44px; place-items: center; border: 1px solid #d5efae40; border-radius: 13px; background: linear-gradient(145deg, #87ae543d, #20352d); box-shadow: inset 0 1px #ffffff30; color: var(--lime); font-size: 23px; }
     .home-option strong { display: block; margin: 1px 0 7px; font-size: 19px; font-weight: 650; }
     .home-option small { display: block; max-width: 300px; color: #b0bdb3; font-size: 13px; line-height: 1.6; }
     .home-option-arrow { margin-top: 6px; color: var(--muted); }
@@ -134,7 +135,7 @@
     .intro p { max-width: 600px; margin: 0; color: var(--muted); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
     .main-column { display: grid; gap: 18px; min-width: 0; }
-    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgba(25, 30, 28, .94); box-shadow: 0 18px 50px #00000018; }
+    .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: rgba(25, 30, 28, .94); box-shadow: inset 0 1px #e8ffd914, 0 18px 50px #00000018; }
     .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
     .panel-heading h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: .04em; }
     .match-label, .small-label { color: var(--muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -170,6 +171,8 @@
       background-position: 0 0; image-rendering: pixelated; transform-origin: center bottom;
       animation: mon-idle 2s ease-in-out infinite;
     }
+    .creature-image { filter: saturate(1.08) contrast(1.03); }
+    .creature-sprite { filter: saturate(1.08) contrast(1.03) drop-shadow(0 1px 1px #172a26a8); }
     .creature-sprite.attacking { animation: mon-attack .6s ease-in-out; }
     .creature-art > :is(.creature-image, .creature-sprite, .creature-fallback),
     .world-partner > :is(.creature-image, .creature-sprite, .creature-fallback),
@@ -353,9 +356,10 @@
     .arena-open .battle-stage {
       min-height: 510px; padding: 30px clamp(18px, 5vw, 64px) 65px;
       background:
-        radial-gradient(ellipse at 50% 5%, #c5f3d54a, transparent 38%),
-        repeating-linear-gradient(105deg, transparent 0 11%, #c3f6e70b 11.2% 12%, transparent 12.2% 23%),
-        linear-gradient(180deg, #263d49 0%, #52746e 43%, #344f48 44%, #1b302c 100%);
+        radial-gradient(ellipse at 72% 5%, #fff4bb45, transparent 35%),
+        radial-gradient(ellipse at 18% 24%, #a4dfec24, transparent 34%),
+        repeating-linear-gradient(105deg, transparent 0 11%, #e0ffec12 11.2% 12%, transparent 12.2% 23%),
+        linear-gradient(180deg, #304a60 0%, #678c82 43%, #426458 44%, #1b302c 100%);
     }
     .arena-open .battle-stage::before, .arena-open .battle-stage::after {
       right: auto; bottom: auto; left: auto; width: 42%; height: 22%; border: 2px solid #c9efbc70;
@@ -374,7 +378,7 @@
     }
     .arena-open .combatant-info {
       min-width: 0; padding: 12px 14px; border: 1px solid #a9c5ae80; border-radius: 12px;
-      background: #172620e8; box-shadow: 0 8px 20px #0005;
+      background: linear-gradient(145deg, #304b3feb, #172620f2); box-shadow: inset 0 1px #e7ffd326, 0 4px 0 #10211b, 0 8px 20px #0005;
     }
     .arena-open .health-track { width: clamp(70px, 10vw, 145px); }
     .arena-open .battle-message {
@@ -470,6 +474,7 @@
     .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
     .world-map { position: absolute; top: 50%; left: 50%; width: min(100%, 166.6667vh); width: min(100%, 166.6667dvh); aspect-ratio: 5 / 3; overflow: hidden; background: #263b3b; transform: translate(-50%, -50%); outline-offset: -3px; touch-action: manipulation; }
     .world-map > canvas { display: block; width: 100%; height: 100%; }
+    .world-map > canvas:not(.world-foreground) { filter: saturate(1.08) contrast(1.03) brightness(1.02); }
     [data-direction] { touch-action: none; }
     .world-map > .world-foreground { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
     .world-map > canvas.world-pan { position: absolute; width: 116%; height: 120%; left: -8%; top: -10%; }
@@ -491,6 +496,9 @@
     .monstore h3, .monstore p { margin: 0; }
     .monstore h3 { font-size: 14px; color: var(--lime); }
     .monstore p { flex: 1 1 240px; color: var(--text); font-size: 12px; }
+    .storage-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .storage-list { display: grid; align-content: start; gap: 8px; }
+    .storage-list button { text-align: left; }
     .character-setup { max-width: 680px; margin: auto; }
     .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
     .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: #344c36; }
@@ -500,6 +508,18 @@
     .character-fields { display: grid; gap: 12px; }
     .character-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
     .character-fields select, .character-fields input { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+    .prototype-dialog { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #192b2d; color: var(--text); }
+    .prototype-dialog::backdrop { background: #101b18; }
+    .prototype-view { position: absolute; inset: 0; }
+    .prototype-view canvas { display: block; width: 100%; height: 100%; }
+    .prototype-header, .prototype-controls { position: absolute; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .prototype-header { top: 0; right: 0; left: 0; justify-content: space-between; padding: 12px; background: linear-gradient(#10221fdd, transparent); }
+    .prototype-header h2, .prototype-header p { margin: 0; text-shadow: 0 2px 3px #10221f; }
+    .prototype-header h2 { font-size: 17px; }
+    .prototype-header p { font-size: 12px; }
+    .prototype-controls { right: 0; bottom: 0; left: 0; justify-content: center; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #10221fdd); }
+    .prototype-controls button { min-width: 46px; touch-action: none; }
+    .prototype-message { position: absolute; z-index: 2; top: 50%; left: 50%; width: min(90%, 500px); transform: translate(-50%, -50%); text-align: center; text-shadow: 0 1px 3px #000; }
     .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
     @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .world-avatar.world-walking svg { animation: none; } .screen-fade { animation-duration: .01s; } }
@@ -629,6 +649,21 @@
           <button class="home-option" id="home-dex" type="button">
             <span class="home-option-icon" aria-hidden="true">&#9776;</span>
             <span><strong>Asteriadex</strong><small>Explore every Mon, its moves, evolutions, habitats, and type matchups.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-locations" type="button" disabled>
+            <span class="home-option-icon" aria-hidden="true">&#9670;</span>
+            <span><strong>Locations</strong><small>View the region and fast travel to unlocked locations.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-prototype" type="button">
+            <span class="home-option-icon" aria-hidden="true">&#10022;</span>
+            <span><strong>3D Prototype</strong><small>Explore a small clearing with a 3D trainer and Frostlet.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-live-events" type="button">
+            <span class="home-option-icon" aria-hidden="true">&#10023;</span>
+            <span><strong>Live Events</strong><small>Receive special online gifts directly into your Adventure party.</small></span>
             <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
           </button>
         </nav>
@@ -787,7 +822,7 @@
 
       <section class="panel campaign-panel" id="campaign-panel" aria-labelledby="campaign-heading">
         <div class="panel-heading">
-          <h2 id="campaign-heading">ASTERWILD REGION</h2>
+          <h2 id="campaign-heading" tabindex="-1">ASTERWILD REGION</h2>
           <div class="campaign-progress">
             <span>Badges <strong id="badge-count">0 / 8</strong></span>
             <span>Clues <strong id="clue-count">0 / 3</strong></span>
@@ -942,6 +977,55 @@
     </div>
     <div class="type-chart-scroll" id="type-chart-content" role="region" aria-label="Scrollable type matchup table" tabindex="0"></div>
     <button class="onboarding-secondary type-chart-close" id="close-type-chart" type="button" autofocus>CLOSE</button>
+  </dialog>
+  <dialog class="prototype-dialog" id="prototype-dialog" aria-labelledby="prototype-title" aria-describedby="prototype-help">
+    <div class="prototype-view" id="prototype-view" role="img" aria-label="A 3D forest clearing with a trainer and Frostlet"></div>
+    <div class="prototype-header">
+      <div>
+        <h2 id="prototype-title">Frostlet's 3D clearing</h2>
+        <p id="prototype-help">Move with WASD, arrow keys, or the controls below. This demo does not change your save.</p>
+      </div>
+      <button class="onboarding-secondary" id="prototype-close" type="button">EXIT DEMO</button>
+    </div>
+    <p class="prototype-message" id="prototype-message" role="status" hidden></p>
+    <div class="prototype-controls" aria-label="3D demo movement controls">
+      <button class="onboarding-secondary" data-prototype-direction="up" type="button" aria-label="Move up">↑</button>
+      <button class="onboarding-secondary" data-prototype-direction="left" type="button" aria-label="Move left">←</button>
+      <button class="onboarding-secondary" data-prototype-direction="down" type="button" aria-label="Move down">↓</button>
+      <button class="onboarding-secondary" data-prototype-direction="right" type="button" aria-label="Move right">→</button>
+    </div>
+  </dialog>
+  <dialog class="dex-dialog" id="live-event-dialog" aria-labelledby="live-event-title">
+    <div class="dex-header">
+      <h2 id="live-event-title">Live Events</h2>
+      <button class="onboarding-secondary" id="close-live-event" type="button">CLOSE</button>
+    </div>
+    <p>Luminieve and Twinkindle, both level 50, join your Adventure party together. Claim once per save after choosing your starter.</p>
+    <p id="live-event-schedule"></p>
+    <p id="live-event-message" role="status" aria-live="polite"></p>
+    <div class="storage-list" id="live-event-party"></div>
+    <div class="onboarding-actions">
+      <button class="onboarding-primary" id="claim-live-event" type="button" disabled>CLAIM BOTH MYTHICALS</button>
+      <button class="onboarding-secondary" id="live-event-free-slots" type="button" hidden>I'LL FREE SLOTS FIRST</button>
+    </div>
+  </dialog>
+  <dialog class="dex-dialog" id="asteriastorage-dialog" aria-labelledby="asteriastorage-title">
+    <div class="dex-header">
+      <h2 id="asteriastorage-title">Asteriastorage</h2>
+      <button class="onboarding-secondary" id="close-asteriastorage" type="button">CLOSE</button>
+    </div>
+    <p>Move Asteriamon between your party and storage. To swap a full party, store a party member first.</p>
+    <p id="asteriastorage-message" role="status"></p>
+    <div class="storage-columns">
+      <section aria-labelledby="asteriastorage-party-title">
+        <h3 id="asteriastorage-party-title">Party</h3>
+        <div class="storage-list" id="asteriastorage-party"></div>
+      </section>
+      <section aria-labelledby="asteriastorage-box-title">
+        <h3 id="asteriastorage-box-title">Stored Asteriamon</h3>
+        <div class="storage-list" id="asteriastorage-box"></div>
+      </section>
+    </div>
   </dialog>
   <dialog class="dex-dialog" id="dex-dialog" aria-labelledby="dex-heading">
     <div class="dex-header">
@@ -1285,6 +1369,7 @@
     let gameMode = "adventure";
     let quickArenaOpen = false;
     let worldMenuOpen = false;
+    let locationsOpen = false;
     let homeOpen = true;
     let friendsOpen = false;
     let catalogueQuery = "";
@@ -1312,7 +1397,7 @@
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
         starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
-        professor: "woman", trainerVictories: {}, complete: false
+        professor: "woman", trainerVictories: {}, claimedLiveEvents: [], complete: false
       };
     }
 
@@ -1380,6 +1465,9 @@
         starterCreatureId,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
         world, sharedJourney: saved.sharedJourney ?? null,
+        claimedLiveEvents: Array.isArray(saved.claimedLiveEvents)
+          ? [...new Set(saved.claimedLiveEvents.filter((id) => typeof id === "string" && /^[a-z0-9-]{1,60}$/.test(id)))]
+          : [],
         trainerVictories: Object.fromEntries(campaignEvents.filter((event) => isTrainerEvent(event) &&
           Number.isSafeInteger(saved.trainerVictories?.[event.id]) && saved.trainerVictories[event.id] >= 0)
           .map((event) => [event.id, saved.trainerVictories[event.id]])),
@@ -1939,6 +2027,7 @@
       $("page-navigation").hidden = homeOpen || showMap || state.active;
       $("online-room").hidden = !friendsOpen;
       $("journey-dashboard").hidden = !campaign.starterCreatureId;
+      $("home-locations").disabled = !campaign.starterCreatureId || saveReadError;
       $("home-continue").disabled = !campaign.started || saveReadError;
       $("home-start").disabled = saveReadError;
       $("home-start").classList.toggle("featured", !campaign.started);
@@ -2104,9 +2193,10 @@
             : place ? place.name : "Fernlight Town";
       $("world-objective").textContent = interior
         ? world.scene === "lab" ? `Talk to Professor Narsturk. ${exitDirections}`
-          : world.scene === "nursery" || world.scene === "shop" ? `Talk to the attendant. ${exitDirections}`
+          : world.scene === "nursery" ? `Talk to the attendant or use Asteriastorage. ${exitDirections}`
+            : world.scene === "shop" ? `Talk to the attendant. ${exitDirections}`
             : world.scene === "gym" ? `Approach the Gym Leader. ${exitDirections}`
-          : exitDirections
+          : house ? `Use the Asteriastorage terminal at home. ${exitDirections}` : exitDirections
         : place ? place.eventIndices.includes(progress.campaign.nextEventIndex)
           ? `${campaignEvents[progress.campaign.nextEventIndex].title} · Find its landmark; other paths are open to explore.`
           : "Explore the branching paths, revisit wild Mon, or walk through an edge exit."
@@ -2393,6 +2483,7 @@
         "enter-lab": "Walk into Professor Narsturk’s lab to enter.",
         professor: "Professor Narsturk is ready to talk. Press interact.",
         "nursery-counter": "Press interact to restore your party.",
+        asteriastorage: "Press interact to use Asteriastorage.",
         "shop-counter": "Press interact to buy Mon Orbs.",
         "gym-leader": "The Gym Leader is ready to battle.",
         nursery: "Walk into Fernlight Nursery to restore your party.",
@@ -2623,6 +2714,13 @@
         const wild = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
         startWorldEncounter(wild);
         return;
+      } else if (action === "asteriastorage") {
+        stopWorldWalking();
+        $("asteriastorage-message").textContent = "";
+        renderAsteriastorage();
+        $("asteriastorage-dialog").showModal();
+        $("close-asteriastorage").focus();
+        return;
       } else if (action === "shop-counter") {
         $("monstore").hidden = false;
         renderMonstore();
@@ -2741,7 +2839,7 @@
     function renderCampaignMap() {
       const campaign = progress.campaign;
       const map = $("campaign-map");
-      $("campaign-panel").hidden = gameMode !== "adventure";
+      $("campaign-panel").hidden = gameMode !== "adventure" || !locationsOpen;
       if (gameMode !== "adventure") return;
       $("badge-count").textContent = `${campaign.badges} / 8`;
       $("clue-count").textContent = `${campaign.clues} / 3`;
@@ -2817,6 +2915,7 @@
           $("town-notice").textContent = "";
           saveProgress();
           worldMenuOpen = false;
+          locationsOpen = false;
           renderSelection();
           if (landmark.kind === "gym") interactInWorld(true);
           else checkTrainerSight();
@@ -2860,12 +2959,214 @@
       }
     }
 
+    function renderAsteriastorage() {
+      const party = progress.campaign.partyIds;
+      const stored = progress.campaign.unlockedCreatureIds.filter((id) => !party.includes(id));
+      $("asteriastorage-party-title").textContent = `Party (${party.length}/${MAX_PARTY})`;
+      $("asteriastorage-box-title").textContent = `Stored Asteriamon (${stored.length})`;
+      for (const [ids, listId, inParty] of [
+        [party, "asteriastorage-party", true], [stored, "asteriastorage-box", false]
+      ]) {
+        const list = $(listId);
+        list.replaceChildren();
+        if (!ids.length) {
+          const empty = document.createElement("p");
+          empty.textContent = inParty ? "Your party is empty." : "No Asteriamon in storage.";
+          list.append(empty);
+        }
+        ids.forEach((id) => {
+          const creature = creatures.find((entry) => entry.id === id);
+          const saved = creatureProgress(creature);
+          const name = formAtLevel(creature, saved.level, false).name;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "onboarding-secondary";
+          button.dataset.creatureId = id;
+          button.textContent = `${inParty ? "Store" : "Add to party"}: ${name} · Lv. ${saved.level}`;
+          button.disabled = !inParty && party.length >= MAX_PARTY;
+          button.addEventListener("click", () => moveAsteriastorageCreature(id, inParty));
+          list.append(button);
+        });
+      }
+    }
+
+    function moveAsteriastorageCreature(id, inParty) {
+      if (!$("asteriastorage-dialog").open || gameMode !== "adventure" || state.active) return;
+      const campaign = progress.campaign;
+      const index = campaign.partyIds.indexOf(id);
+      if (!campaign.unlockedCreatureIds.includes(id) ||
+          (inParty ? index < 0 : index >= 0 || campaign.partyIds.length >= MAX_PARTY)) return;
+      const previous = campaign.partyIds.slice();
+      if (inParty) campaign.partyIds.splice(index, 1);
+      else campaign.partyIds.push(id);
+      state.team = campaign.partyIds.map((memberId) => creatures.find((creature) => creature.id === memberId));
+      if (!saveProgress()) {
+        campaign.partyIds = previous;
+        state.team = previous.map((memberId) => creatures.find((creature) => creature.id === memberId));
+        $("asteriastorage-message").textContent = "Could not save your party change. Restore browser storage and try again.";
+      } else {
+        const creature = creatures.find((entry) => entry.id === id);
+        $("asteriastorage-message").textContent = `${formAtLevel(creature, creatureProgress(creature).level, false).name} ${inParty ? "was sent to Asteriastorage" : "joined your party"}.`;
+        renderSelection();
+      }
+      renderAsteriastorage();
+      $("close-asteriastorage").focus();
+    }
+
     function unlockCampaignCreature(creatureId, startingLevel = 1) {
       const creature = creatures.find((entry) => entry.id === creatureId);
       if (!creature || progress.campaign.unlockedCreatureIds.includes(creatureId)) return "";
       progress.campaign.unlockedCreatureIds.push(creatureId);
       progress.creatures[creatureId] = { level: startingLevel, xp: 0 };
-      return `${formAtLevel(creature, startingLevel).name} joined your collection.`;
+      const name = formAtLevel(creature, startingLevel, false).name;
+      if (progress.campaign.partyIds.length < MAX_PARTY) {
+        progress.campaign.partyIds.push(creatureId);
+        if (gameMode === "adventure") state.team.push(creature);
+        return `${name} joined your party.`;
+      }
+      return `${name} was sent to Asteriastorage.`;
+    }
+
+    let liveEvent = null;
+    let liveEventBusy = false;
+    const liveEventStoredIds = new Set();
+    const mythicalGiftIds = ["luminieve", "twinkindle"];
+
+    async function requestLiveEvent(claiming = false) {
+      if (location.protocol === "file:") throw new Error("Live events require the game server. Run npm start and open its web address.");
+      const response = await fetch(claiming ? "/api/live-event/claim" : "/api/live-event", {
+        method: claiming ? "POST" : "GET",
+        ...(claiming ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}),
+        cache: "no-store", signal: AbortSignal.timeout(10000)
+      });
+      if (!(response.headers.get("content-type") || "").includes("application/json")) {
+        throw new Error("This server does not support live events. Restart the updated game server with npm start.");
+      }
+      const event = await response.json();
+      if (!response.ok) throw new Error(event.error || "The live event server rejected this request.");
+      if (!event || typeof event.id !== "string" || !/^[a-z0-9-]{1,60}$/.test(event.id) ||
+          typeof event.title !== "string" || !Number.isFinite(Date.parse(event.startsAt)) ||
+          !Number.isFinite(Date.parse(event.endsAt)) ||
+          !["active", "disabled", "upcoming", "ended"].includes(event.status) ||
+          !Array.isArray(event.rewards) || event.rewards.length !== mythicalGiftIds.length ||
+          !mythicalGiftIds.every((id) => event.rewards.some((reward) => reward.id === id && reward.level === 50))) {
+        throw new Error("The live event server returned invalid event details.");
+      }
+      return event;
+    }
+
+    function liveEventBlockReason() {
+      if (saveReadError) return "This save could not be read. Choose a working save before claiming.";
+      if (state.active || window.multiplayer?.rivalBattleBlockReason?.()) return "Finish your battle before claiming.";
+      if (!progress.campaign.starterCreatureId) return "Choose your Adventure starter before claiming.";
+      if (!liveEvent) return "Check the live event server before claiming.";
+      if (progress.campaign.claimedLiveEvents.includes(liveEvent.id)) return "Already claimed in this save.";
+      return {
+        disabled: "The host has disabled this event.",
+        upcoming: "This event has not started yet.",
+        ended: "This event has ended."
+      }[liveEvent.status] || "";
+    }
+
+    function liveEventPartyIds() {
+      return [...progress.campaign.partyIds.filter((id) => !liveEventStoredIds.has(id)),
+        ...mythicalGiftIds.filter((id) => !progress.campaign.partyIds.includes(id))];
+    }
+
+    function renderLiveEvent() {
+      const reason = liveEventBlockReason();
+      const needed = Math.max(0, liveEventPartyIds().length - MAX_PARTY);
+      $("live-event-title").textContent = liveEvent?.title || "Live Events";
+      $("live-event-schedule").textContent = liveEvent
+        ? `${new Date(liveEvent.startsAt).toLocaleString()} to ${new Date(liveEvent.endsAt).toLocaleString()} (end exclusive, times shown in your timezone).`
+        : "";
+      $("live-event-message").textContent = liveEventBusy ? "Checking with the event server..."
+        : reason || (needed ? `Free ${needed} more party slot${needed === 1 ? "" : "s"} first, or select members below to move to Asteriastorage when you claim.`
+          : "Both mythicals are ready to join. Selected party members move to storage only after a successful claim.");
+      $("claim-live-event").disabled = liveEventBusy || Boolean(reason) || needed > 0;
+      $("live-event-free-slots").hidden = Boolean(reason) || !liveEventStoredIds.size && needed === 0;
+      const list = $("live-event-party");
+      list.replaceChildren();
+      if (reason) return;
+      progress.campaign.partyIds.filter((id) => !mythicalGiftIds.includes(id)).forEach((id) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "onboarding-secondary";
+        button.dataset.creatureId = id;
+        button.setAttribute("aria-pressed", String(liveEventStoredIds.has(id)));
+        button.textContent = `${liveEventStoredIds.has(id) ? "Move to storage" : "Keep in party"}: ${formAtLevel(creature, creatureProgress(creature).level, false).name}`;
+        button.disabled = liveEventBusy;
+        button.addEventListener("click", () => {
+          if (liveEventStoredIds.has(id)) liveEventStoredIds.delete(id);
+          else liveEventStoredIds.add(id);
+          renderLiveEvent();
+        });
+        list.append(button);
+      });
+    }
+
+    async function openLiveEvent() {
+      if (liveEventBusy) return;
+      liveEvent = null;
+      liveEventStoredIds.clear();
+      liveEventBusy = true;
+      renderLiveEvent();
+      $("live-event-dialog").showModal();
+      try {
+        liveEvent = await requestLiveEvent();
+        renderLiveEvent();
+      } catch (error) {
+        console.error("Could not check live events.", error);
+        $("live-event-message").textContent = `Could not check live events. ${error.message}`;
+      } finally {
+        liveEventBusy = false;
+        $("claim-live-event").disabled = Boolean(liveEventBlockReason()) || liveEventPartyIds().length > MAX_PARTY;
+      }
+      if (liveEvent) renderLiveEvent();
+    }
+
+    async function claimLiveEvent() {
+      if (liveEventBusy || !$("live-event-dialog").open) return;
+      const reason = liveEventBlockReason();
+      if (reason || liveEventPartyIds().length > MAX_PARTY) {
+        renderLiveEvent();
+        return;
+      }
+      const eventId = liveEvent.id;
+      liveEventBusy = true;
+      renderLiveEvent();
+      try {
+        const authorized = await requestLiveEvent(true);
+        if (!$("live-event-dialog").open) return;
+        liveEvent = authorized;
+        if (authorized.id !== eventId || authorized.status !== "active") throw new Error("The event changed. Close Live Events and check again.");
+        const blocked = liveEventBlockReason();
+        if (blocked) throw new Error(blocked);
+        if (liveEventPartyIds().length > MAX_PARTY) throw new Error("Your party changed. Free enough slots and try again.");
+        const snapshot = JSON.stringify(progress);
+        const partyIds = liveEventPartyIds();
+        authorized.rewards.forEach(({ id, level }) => unlockCampaignCreature(id, level));
+        progress.campaign.partyIds = partyIds;
+        progress.campaign.claimedLiveEvents.push(eventId);
+        if (!saveProgress()) {
+          progress = JSON.parse(snapshot);
+          if (gameMode === "adventure") state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
+          throw new Error("Could not save your gifts. Nothing was changed. Restore browser storage and try again.");
+        }
+        if (gameMode === "adventure") state.team = partyIds.map((id) => creatures.find((creature) => creature.id === id));
+        liveEventStoredIds.clear();
+        renderSelection();
+        renderLiveEvent();
+        $("live-event-message").textContent = "Luminieve and Twinkindle joined your party! Your gifts and party changes are saved.";
+      } catch (error) {
+        console.error("Could not claim live event gifts.", error);
+        $("live-event-message").textContent = error.message;
+      } finally {
+        liveEventBusy = false;
+        $("claim-live-event").disabled = Boolean(liveEventBlockReason()) || liveEventPartyIds().length > MAX_PARTY;
+        for (const button of $("live-event-party").children) button.disabled = false;
+      }
     }
 
     function completeCampaignEvent(event) {
@@ -2927,6 +3228,9 @@
       else journey.wonEvent = null;
       if (!saveProgress()) {
         progress = JSON.parse(snapshot);
+        if (gameMode === "adventure") {
+          state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
+        }
         $("online-message").textContent = "Could not save your shared journey. Restore browser storage and try again.";
         return false;
       }
@@ -3344,7 +3648,10 @@
       if (!state.active) return;
       state.active = false;
       state.waiting = false;
-      if (gameMode === "adventure") worldMenuOpen = true;
+      if (gameMode === "adventure") {
+        worldMenuOpen = true;
+        locationsOpen = false;
+      }
       $("match-label").textContent = playerWon ? "Victory" : "Defeat";
       if (gameMode === "adventure") {
         if (playerWon) {
@@ -3523,11 +3830,12 @@
       renderSelection();
     }
 
-    function setGameMode(mode) {
+    function setGameMode(mode, { showLocations = false } = {}) {
       if (state.active || !["adventure", "quick"].includes(mode)) return;
       homeOpen = false;
       friendsOpen = false;
       gameMode = mode;
+      locationsOpen = mode === "adventure" && showLocations;
       quickArenaOpen = false;
       const ids = mode === "adventure" ? progress.campaign.partyIds : progress.quickTeam.map((entry) => entry.id);
       state.team = ids.map((id) => creatures.find((creature) => creature.id === id));
@@ -3552,6 +3860,7 @@
       homeOpen = true;
       friendsOpen = false;
       quickArenaOpen = false;
+      locationsOpen = false;
       $("monstore").hidden = true;
       renderSelection();
       $("home-title").focus();
@@ -3642,6 +3951,7 @@
       if (starterCreatureIds.includes(creature.id)) sources.push("Starter choice at the research center");
       if (postgameGiftIds.includes(creature.id)) sources.push("Reward after the Heartroot finale");
       if (frostGymRewardIds.includes(creature.id)) sources.push("Reward for defeating Frostwatch Gym");
+      if (mythicalGiftIds.includes(creature.id)) sources.push("Level 50 gift through Home > Live Events while the host's online event is live; once per save");
       if (routes.length) sources.push(`Wild encounter or first-visit reward for this evolution line: ${routes.join("; ")}`);
       if (!sources.length) sources.push("No wild encounter or gift is currently assigned to this line");
       section("Where to find", `${sources.join(". ")}. Habitat note: ${creature.unlock}. Wild forms depend on encounter level and evolution progress; evolve a member of the line to obtain other forms.`);
@@ -3709,6 +4019,11 @@
     }
 
     $("back-home").addEventListener("click", openHome);
+    $("home-live-events").addEventListener("click", openLiveEvent);
+    $("claim-live-event").addEventListener("click", claimLiveEvent);
+    for (const id of ["close-live-event", "live-event-free-slots"]) {
+      $(id).addEventListener("click", () => $("live-event-dialog").close());
+    }
     $("home-dex").addEventListener("click", () => {
       filterDex();
       $("dex-dialog").showModal();
@@ -3769,6 +4084,12 @@
       worldMenuOpen = true;
       setGameMode("adventure");
       $("intro-heading").focus();
+    });
+    $("home-locations").addEventListener("click", () => {
+      if (!progress.campaign.starterCreatureId || saveReadError) return;
+      worldMenuOpen = true;
+      setGameMode("adventure", { showLocations: true });
+      $("campaign-heading").focus();
     });
     const catalogueTypes = [...new Set([...Object.keys(typeChart),
       ...creatures.flatMap((creature) => quickStages(creature).flatMap((stage) => stage.types))])].sort();
@@ -3903,6 +4224,7 @@
       homeOpen = false;
       friendsOpen = false;
       worldMenuOpen = false;
+      locationsOpen = false;
       renderSelection();
       $("world-map").focus();
     }
@@ -3982,6 +4304,10 @@
       $("monstore").hidden = true;
       $("world-map").focus();
       worldHint();
+    });
+    $("close-asteriastorage").addEventListener("click", () => $("asteriastorage-dialog").close());
+    $("asteriastorage-dialog").addEventListener("close", () => {
+      if (!$("world-screen").hidden) $("world-map").focus();
     });
     document.addEventListener("keydown", (event) => {
       if ($("world-screen").hidden || !$("world-screen").contains(event.target) || event.altKey || event.ctrlKey || event.metaKey ||
@@ -4083,5 +4409,6 @@
     if (!$("world-screen").hidden) $("world-map").focus();
   </script>
   <script src="multiplayer.js"></script>
+  <script src="prototype-3d.js"></script>
 </body>
 </html>

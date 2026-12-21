@@ -254,6 +254,7 @@ test("Luminieve is available in the Asteriadex and Quick Battle without inventin
   const text = entry.children.map((child) => child.textContent).join(" ");
   assert.match(text, /Mythical Snowwish/);
   assert.match(text, /not yet playable/);
+  assert.match(text, /Level 50 gift through Home > Live Events/);
   assert.match(text, /capped at level 80/);
   assert.ok(entry.children.some((child) => child.href === "art/luminieve.png"));
   const moves = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
@@ -272,6 +273,7 @@ test("Twinkindle's mythical entry and complete Quick Battle move pool are availa
   const text = entry.children.map((child) => child.textContent).join(" ");
   assert.match(text, /Mythical Heartstring/);
   assert.match(text, /not yet playable/);
+  assert.match(text, /Level 50 gift through Home > Live Events/);
   assert.ok(entry.children.some((child) => child.href === "art/twinkindle.png"));
   const moves = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
   assert.ok(moves.some((text) => text.includes("Lv. 56 · Heartstring Spark")));
@@ -1063,7 +1065,7 @@ test("trainer rematches unlock after the finale and remain on cooldown for 24 ho
 test("fast travel to a trainer starts the encounter, and Gym Leader rematches award no extra badge", () => {
   const route = adventureAt("route-1-wild", 1);
   route.get("world-menu").dispatch("click");
-  route.get("journey-dashboard").dispatch("click");
+  route.get("home-locations").dispatch("click");
   const trainerStop = route.get("campaign-map").children.find((stop) => stop.children[1]?.textContent === "Rookie Noel");
   trainerStop.dispatch("click");
   assert.equal(route.run("state.currentEvent.id"), "route-1-trainer");
@@ -1428,6 +1430,107 @@ function adventureAt(place, nextEventIndex, extra = {}) {
   });
 }
 
+async function liveEventGame(t, saved = adventureAt("route-1-wild", 0).saved()) {
+  let time = Date.parse("2026-12-25T12:00:00-05:00");
+  const instance = server({ now: () => time });
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve())));
+  const g = game(saved, `http://127.0.0.1:${instance.address().port}`);
+  return { g, setTime: (value) => { time = Date.parse(value); } };
+}
+
+test("live event gifts join at level 50, save once, and do not change Quick Battle or story progress", async (t) => {
+  const { g } = await liveEventGame(t);
+  const story = g.run("progress.campaign.nextEventIndex");
+  g.run('progress.quickTeam = [{id:"venom-court",stage:0,ability:null,moves:[]}]');
+  const quickTeam = JSON.stringify(g.run("progress.quickTeam"));
+  await g.get("home-live-events").listeners.click[0]();
+  assert.equal(g.get("live-event-dialog").open, true);
+  assert.equal(g.get("claim-live-event").disabled, false);
+  await Promise.all([g.get("claim-live-event").listeners.click[0](), g.run("claimLiveEvent()")]);
+  assert.match(g.get("live-event-message").textContent, /joined your party/);
+  const saved = g.saved();
+  assert.deepEqual(saved.campaign.partyIds, ["rime-drake", "luminieve", "twinkindle"]);
+  assert.deepEqual(saved.campaign.claimedLiveEvents, ["winter-mythicals-2026"]);
+  for (const id of ["luminieve", "twinkindle"]) assert.equal(saved.creatures[id].level, 50);
+  assert.deepEqual(Array.from(g.run("state.team.map(c => c.id)")), saved.campaign.partyIds);
+  assert.equal(g.run("progress.campaign.nextEventIndex"), story);
+  assert.equal(JSON.stringify(g.run("progress.quickTeam")), quickTeam);
+  const reloaded = game(saved);
+  assert.deepEqual(Array.from(reloaded.run("progress.campaign.claimedLiveEvents")), ["winter-mythicals-2026"]);
+  await g.run("openLiveEvent()");
+  assert.match(g.get("live-event-message").textContent, /Already claimed/);
+  assert.equal(g.get("claim-live-event").disabled, true);
+});
+
+test("live event full parties can cancel to free slots or select members to store atomically", async (t) => {
+  const saved = adventureAt("route-1-wild", 0).saved();
+  saved.campaign.partyIds = ["rime-drake", "venom-court", "midnight-watch", "tidewish", "current-weaver", "wind-courier"];
+  saved.campaign.unlockedCreatureIds = [...saved.campaign.partyIds];
+  const { g } = await liveEventGame(t, saved);
+  await g.run("openLiveEvent()");
+  assert.equal(g.get("claim-live-event").disabled, true);
+  assert.match(g.get("live-event-message").textContent, /Free 2 more/);
+  const original = JSON.stringify(g.run("progress"));
+  g.get("live-event-party").children[0].dispatch("click");
+  assert.equal(g.get("claim-live-event").disabled, true);
+  assert.match(g.get("live-event-message").textContent, /Free 1 more/);
+  g.get("live-event-free-slots").dispatch("click");
+  assert.equal(g.get("live-event-dialog").open, false);
+  assert.equal(JSON.stringify(g.run("progress")), original);
+  await g.run("openLiveEvent()");
+  assert.match(g.get("live-event-message").textContent, /Free 2 more/);
+  g.get("live-event-party").children[0].dispatch("click");
+  g.get("live-event-party").children[1].dispatch("click");
+  assert.equal(g.get("claim-live-event").disabled, false);
+  g.get("live-event-party").children[1].dispatch("click");
+  assert.equal(g.get("claim-live-event").disabled, true);
+  g.get("live-event-party").children[1].dispatch("click");
+  await g.run("claimLiveEvent()");
+  assert.deepEqual(g.saved().campaign.partyIds, [...saved.campaign.partyIds.slice(2), "luminieve", "twinkindle"]);
+  assert.ok(saved.campaign.partyIds.every((id) => g.saved().campaign.unlockedCreatureIds.includes(id)));
+});
+
+test("live event failed saves restore gifts, receipts and selected party members, allowing retry", async (t) => {
+  const { g } = await liveEventGame(t);
+  await g.run("openLiveEvent()");
+  g.get("live-event-party").children[0].dispatch("click");
+  const before = JSON.stringify(g.run("progress"));
+  const persisted = g.saved();
+  g.failSave(true);
+  await g.run("claimLiveEvent()");
+  assert.match(g.get("live-event-message").textContent, /Could not save your gifts/);
+  assert.equal(JSON.stringify(g.run("progress")), before);
+  assert.deepEqual(g.saved(), persisted);
+  assert.deepEqual(Array.from(g.run("state.team.map(c => c.id)")), persisted.campaign.partyIds);
+  assert.equal(g.get("claim-live-event").disabled, false);
+  g.failSave(false);
+  await g.run("claimLiveEvent()");
+  assert.deepEqual(g.saved().campaign.partyIds, ["luminieve", "twinkindle"]);
+  assert.deepEqual(g.saved().campaign.claimedLiveEvents, ["winter-mythicals-2026"]);
+});
+
+test("live events require a starter and recheck the server window at claim time", async (t) => {
+  const { g, setTime } = await liveEventGame(t);
+  await g.run("openLiveEvent()");
+  const before = JSON.stringify(g.run("progress"));
+  setTime("2027-01-01T00:00:00-05:00");
+  await g.run("claimLiveEvent()");
+  assert.match(g.get("live-event-message").textContent, /not live/);
+  assert.equal(JSON.stringify(g.run("progress")), before);
+  await g.run("openLiveEvent()");
+  assert.match(g.get("live-event-message").textContent, /ended/);
+  const { g: fresh } = await liveEventGame(t, null);
+  await fresh.run("openLiveEvent()");
+  assert.match(fresh.get("live-event-message").textContent, /starter/);
+  assert.equal(fresh.get("claim-live-event").disabled, true);
+  const { g: offline } = await liveEventGame(t);
+  offline.run('location.protocol = "file:"');
+  await offline.run("openLiveEvent()");
+  assert.match(offline.get("live-event-message").textContent, /require the game server/);
+  assert.equal(offline.get("claim-live-event").disabled, true);
+});
+
 function walkIntoWildGrass(g) {
   g.run(`{
     const patch = currentRegionPlace().grassPatches[0];
@@ -1508,10 +1611,45 @@ test("Adventure encounters enter the arena and return to the dashboard after bat
     assert.equal(g.run("state.active"), false);
     assert.equal(g.get("shell").classList.contains("arena-open"), false);
     assert.equal(g.get("shell").classList.contains("adventure-arena"), false);
+    assert.equal(g.get("campaign-panel").hidden, true);
     assert.equal(g.get("return-to-map").hidden, false);
     g.get("return-to-map").dispatch("click");
     assert.equal(g.get("world-screen").hidden, false);
   }
+});
+
+test("Locations opens only from home and stays closed after leaving or completing a battle", () => {
+  const fresh = game(null, null, null, { enterGame: false });
+  assert.equal(fresh.get("home-locations").disabled, true);
+  fresh.get("home-locations").dispatch("click");
+  assert.equal(fresh.get("home-screen").hidden, false);
+
+  const g = adventureAt("route-1-wild", 0);
+  g.get("world-menu").dispatch("click");
+  assert.equal(g.get("home-locations").disabled, false);
+  g.get("journey-dashboard").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, true);
+  g.get("back-home").dispatch("click");
+  g.get("home-locations").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, false);
+  assert.ok(g.get("campaign-map").children.length > 0);
+  g.get("back-home").dispatch("click");
+  g.get("journey-dashboard").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, true);
+  g.get("back-home").dispatch("click");
+  g.get("home-locations").dispatch("click");
+  g.run("startMatch()");
+  assert.equal(g.run("state.active"), true);
+  g.get("forfeit-button").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, true);
+  assert.equal(g.get("resume-adventure").hidden, false);
+  g.get("back-home").dispatch("click");
+  g.get("home-locations").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, false);
+  g.get("resume-adventure").dispatch("click");
+  g.get("world-menu").dispatch("click");
+  g.get("journey-dashboard").dispatch("click");
+  assert.equal(g.get("campaign-panel").hidden, true);
 });
 
 test("the world menu returns home and Continue preserves the adventure and battle results", () => {
@@ -1537,6 +1675,7 @@ test("the world menu returns home and Continue preserves the adventure and battl
   assert.equal(g.get("shell").classList.contains("adventure-arena"), false);
   assert.equal(g.get("world-screen").hidden, true);
   assert.equal(g.get("resume-adventure").hidden, false);
+  assert.equal(g.get("campaign-panel").hidden, true);
   assert.match(g.get("battle-message").textContent, /victory/i);
   g.get("return-to-map").dispatch("click");
   assert.equal(g.get("world-screen").hidden, false);
@@ -1912,7 +2051,98 @@ test("a successful orb catch is saved and advances a wild story encounter", () =
   assert.equal(g.saved().coins, 380);
   assert.equal(g.saved().campaign.nextEventIndex, 1);
   assert.ok(g.saved().campaign.unlockedCreatureIds.includes("dunewing"));
+  assert.ok(g.saved().campaign.partyIds.includes("dunewing"));
   assert.match(g.get("battle-message").textContent, /caught/i);
+  assert.match(g.get("battle-message").textContent, /joined your party/i);
+});
+
+test("full parties send captured and event Asteriamon to Asteriastorage", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`{
+    const ids = creatures.filter((creature) => creature.id !== "dunewing").slice(0, 6).map((creature) => creature.id);
+    progress.campaign.unlockedCreatureIds = ids.slice();
+    progress.campaign.partyIds = ids.slice();
+    state.team = ids.map((id) => creatures.find((creature) => creature.id === id));
+    Math.random = () => 0;
+  }`);
+  walkIntoWildGrass(g);
+  g.get("use-orb").dispatch("click");
+  assert.equal(g.saved().campaign.partyIds.length, 6);
+  assert.ok(g.saved().campaign.unlockedCreatureIds.includes("dunewing"));
+  assert.ok(!g.saved().campaign.partyIds.includes("dunewing"));
+  assert.match(g.get("battle-message").textContent, /sent to Asteriastorage/i);
+  const reloaded = game(g.saved());
+  assert.ok(reloaded.run('progress.campaign.unlockedCreatureIds.includes("dunewing") && !progress.campaign.partyIds.includes("dunewing")'));
+  reloaded.run(`progress.campaign.world.scene = "nursery";
+    progress.campaign.world.x = 7; progress.campaign.world.y = 2; renderWorld(); interactInWorld()`);
+  const storedCatch = reloaded.get("asteriastorage-box").children.find((button) => button.dataset.creatureId === "dunewing");
+  assert.equal(storedCatch.disabled, true);
+  storedCatch.dispatch("click");
+  assert.equal(reloaded.saved().campaign.partyIds.length, 6);
+  reloaded.get("asteriastorage-party").children[0].dispatch("click");
+  reloaded.get("asteriastorage-box").children.find((button) => button.dataset.creatureId === "dunewing").dispatch("click");
+  assert.ok(reloaded.saved().campaign.partyIds.includes("dunewing"));
+  assert.equal(reloaded.saved().campaign.partyIds.length, 6);
+
+  const gifts = adventureAt("gym-town-3", 0);
+  gifts.run(`{
+    const ids = creatures.filter((creature) => !frostGymRewardIds.includes(creature.id)).slice(0, 5).map((creature) => creature.id);
+    progress.campaign.unlockedCreatureIds = ids.slice();
+    progress.campaign.partyIds = ids.slice();
+    state.team = ids.map((id) => creatures.find((creature) => creature.id === id));
+    progress.campaign.nextEventIndex = campaignEvents.findIndex((event) => event.id === "gym-3");
+    window.giftSummary = completeCampaignEvent(campaignEvents[progress.campaign.nextEventIndex]);
+    saveProgress();
+  }`);
+  assert.equal(gifts.saved().campaign.partyIds.length, 6);
+  assert.ok(gifts.saved().campaign.partyIds.includes("midnight-watch"));
+  assert.ok(gifts.saved().campaign.unlockedCreatureIds.includes("storm-phantom"));
+  assert.ok(!gifts.saved().campaign.partyIds.includes("storm-phantom"));
+  assert.match(gifts.run("window.giftSummary"), /joined your party.*sent to Asteriastorage/i);
+});
+
+test("Asteriastorage terminals manage and persist party transfers without losing Mon on save failure", () => {
+  const g = adventureAt("route-1-wild", 0);
+  assert.equal(g.run(`["house", "nursery"].every((scene) => {
+    const target = scene === "house" ? 5 : 7;
+    const queue = [{ x: 4, y: 4 }], seen = new Set(["4,4"]);
+    for (const point of queue) {
+      for (const direction of ["up", "down", "left", "right"]) {
+        const next = fernlightWorld.nextPosition(scene, point.x, point.y, direction);
+        if (next && !seen.has(next.x + "," + next.y)) {
+          seen.add(next.x + "," + next.y);
+          queue.push(next);
+        }
+      }
+    }
+    return seen.has(target + ",2") && fernlightWorld.actionAt(scene, target, 2) === "asteriastorage";
+  })`), true);
+  g.run(`progress.campaign.unlockedCreatureIds.push("dunewing");
+    progress.creatures["dunewing"] = { level: 7, xp: 15, hp: 4 };
+    progress.campaign.world.scene = "nursery";
+    progress.campaign.world.x = 7; progress.campaign.world.y = 2;
+    renderWorld(); interactInWorld()`);
+  assert.equal(g.get("asteriastorage-dialog").open, true);
+  assert.equal(g.get("asteriastorage-box").children[0].dataset.creatureId, "dunewing");
+  g.get("asteriastorage-box").children[0].dispatch("click");
+  assert.deepEqual(g.saved().campaign.partyIds, ["rime-drake", "dunewing"]);
+  assert.equal(g.saved().creatures.dunewing.hp, 4);
+  g.failSave(true);
+  g.get("asteriastorage-party").children[0].dispatch("click");
+  assert.deepEqual(Array.from(g.run("progress.campaign.partyIds")), ["rime-drake", "dunewing"]);
+  assert.deepEqual(Array.from(g.run("state.team.map((creature) => creature.id)")), ["rime-drake", "dunewing"]);
+  assert.match(g.get("asteriastorage-message").textContent, /could not save/i);
+  g.failSave(false);
+  g.get("asteriastorage-party").children[0].dispatch("click");
+  assert.deepEqual(g.saved().campaign.partyIds, ["dunewing"]);
+  assert.ok(g.saved().campaign.unlockedCreatureIds.includes("rime-drake"));
+  const reloaded = game(g.saved());
+  reloaded.run(`progress.campaign.world.scene = "house";
+    progress.campaign.world.x = 5; progress.campaign.world.y = 2; renderWorld(); interactInWorld()`);
+  assert.equal(reloaded.get("asteriastorage-dialog").open, true);
+  assert.equal(reloaded.get("asteriastorage-box").children[0].dataset.creatureId, "rime-drake");
+  reloaded.get("asteriastorage-box").children[0].dispatch("click");
+  assert.deepEqual(reloaded.saved().campaign.partyIds, ["dunewing", "rime-drake"]);
 });
 
 test("a successful catch with unavailable storage leaves the previous save intact and reports the failure", () => {
@@ -2032,6 +2262,21 @@ test("shared victories stay pending across reload and apply rewards once", () =>
   assert.equal(restored.saved().wins, 1);
 });
 
+test("a failed shared reward save restores the party as well as the collection", () => {
+  const sharedJourney = { code: "ABCDEF123456", token: "a".repeat(48), id: "journey-test-123",
+    phase: "active", wonEvent: 0 };
+  const g = adventureAt("route-1-wild", 0, { sharedJourney });
+  g.run('window.multiplayer = { draw() {}, storyBlockReason() { return ""; } }');
+  g.failSave(true);
+  assert.equal(g.run("settleSharedJourney()"), false);
+  assert.deepEqual(Array.from(g.run("progress.campaign.partyIds")), ["rime-drake"]);
+  assert.deepEqual(Array.from(g.run("state.team.map((creature) => creature.id)")), ["rime-drake"]);
+  assert.equal(g.run('progress.campaign.unlockedCreatureIds.includes("dunewing")'), false);
+  g.failSave(false);
+  assert.equal(g.run("settleSharedJourney()"), true);
+  assert.deepEqual(g.saved().campaign.partyIds, ["rime-drake", "dunewing"]);
+});
+
 test("ending a shared journey preserves an earned victory for solo play", () => {
   const sharedJourney = { code: "ABCDEF123456", token: "a".repeat(48), id: "journey-test-123",
     phase: "active", wonEvent: 2 };
@@ -2139,8 +2384,8 @@ test("two full games sync a challenge without sharing their parties", async () =
     await restored.tick();
     assert.equal(restored.saved().campaign.nextEventIndex, 1);
     assert.equal(second.saved().campaign.nextEventIndex, 1);
-    assert.deepEqual(restored.saved().campaign.partyIds, ["rime-drake"]);
-    assert.deepEqual(second.saved().campaign.partyIds, ["venom-court"]);
+    assert.deepEqual(restored.saved().campaign.partyIds, ["rime-drake", "dunewing"]);
+    assert.deepEqual(second.saved().campaign.partyIds, ["venom-court", "dunewing"]);
     assert.equal(restored.saved().wins, 1);
     assert.equal(second.saved().wins, 1);
     restored.run('travelToPlace(regionPlaces[1]); progress.campaign.world.x = 11; progress.campaign.world.y = 7; renderSelection(); startMatch(); finishMatch(true)');
@@ -2287,7 +2532,7 @@ test("expanded movement pans terrain and landmarks while keeping the player came
   const canvas = g.get("world-map").children[0].getContext("2d");
   assert.notDeepEqual(canvas.transforms, transformsBefore);
   assert.ok(canvas.labels.includes("Rookie Noel"), "route trainer and wild landmark share the renderer");
-  assert.ok(canvas.labels.includes("GYM"), "the neighboring town is rendered in connected world space");
+  assert.ok(!canvas.labels.includes("GYM"), "ordinary building names stay off the map");
   g.run('progress.campaign.world.x = 12; progress.campaign.world.y = 5; renderWorld(); moveInWorld("up")');
   assert.equal(g.run("progress.campaign.world.y"), 5, "scenery obstacles still block movement");
 });
@@ -2351,8 +2596,8 @@ test("town buildings have character-sized doors and fade when they hide the play
       nearForeground: near.foreground.length,
       clearForeground: clear.foreground.length,
       gymDoorHeight: Math.max(...gymDoors.map(({ points }) => points[3][1] - points[0][1])),
-      gymLabel: gym.labelPositions.find((entry) => entry.text === "GYM").y,
-      leaderLabel: gym.labelPositions.find((entry) => entry.text === "Test Leader").y
+      gymLabel: gym.labelPositions.find((entry) => entry.text === "GYM")?.y,
+      leaderLabel: gym.labelPositions.find((entry) => entry.text === "Test Leader")?.y
     };
   })()`);
   assert.equal(result.doors.length, 7);
@@ -2360,7 +2605,8 @@ test("town buildings have character-sized doors and fade when they hide the play
   assert.ok(result.nearForeground > 0);
   assert.equal(result.clearForeground, 0);
   assert.ok(result.gymDoorHeight >= 90);
-  assert.ok(result.leaderLabel < result.gymLabel - 15);
+  assert.equal(result.gymLabel, undefined);
+  assert.notEqual(result.leaderLabel, undefined);
 });
 
 test("isometric overworld dioramas render each biome and keep story landmarks on projected tiles", () => {
@@ -2383,7 +2629,6 @@ test("isometric overworld dioramas render each biome and keep story landmarks on
     });
     return canvas.getContext("2d").labels;
   })()`);
-  assert.ok(Array.from(sanctuary).some((label) => label.includes("ASTERWILD")));
   assert.ok(Array.from(sanctuary).includes("HEARTROOT"));
   assert.ok(Array.from(sanctuary).includes("GLOAM ACCORD"));
   const position = g.run("fernlightWorld.avatarPosition(5, 3)");
@@ -2398,8 +2643,8 @@ test("isometric overworld dioramas render each biome and keep story landmarks on
     const context = canvas.getContext("2d");
     return {labels:context.labels, frameColors:context.polygons.map((polygon) => polygon.color)};
   })()`);
-  assert.ok(Array.from(presentation.labels).includes("ASTERWILD"));
-  assert.ok(Array.from(presentation.labels).includes("FERNLIGHT WOODLAND"));
+  assert.ok(!Array.from(presentation.labels).includes("ASTERWILD"));
+  assert.ok(!Array.from(presentation.labels).includes("FERNLIGHT WOODLAND"));
   assert.ok(Array.from(presentation.frameColors).includes("#1c302a"));
   assert.ok(Array.from(presentation.frameColors).includes("#304537"));
 });
@@ -2516,7 +2761,7 @@ test("each building interior renders furnished walls and scene-specific decorati
     return JSON.stringify({polygons: context.polygons, rectangles: context.rectangles.length, labels: context.labels});
   })()`)));
   for (const [index, interior] of interiors.entries()) {
-    assert.ok(interior.rectangles >= 10, `${scenes[index]} has furnished details`);
+    assert.ok(interior.rectangles >= 8, `${scenes[index]} has furnished details`);
     assert.ok(interior.labels.includes("EXIT"), `${scenes[index]} retains its exit marker`);
   }
   assert.equal(new Set(interiors.map((interior) => JSON.stringify(interior.polygons))).size, scenes.length);

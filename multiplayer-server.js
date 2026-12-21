@@ -297,9 +297,37 @@ function handleApi(req, res, body) {
   respond(res, 404, { error: "Unknown room action." });
 }
 
-function server() {
+function server({ liveEventConfigPath = path.join(root, "live-event.json"), now = Date.now } = {}) {
+  function liveEventResponse(res, claiming = false) {
+    let event;
+    try {
+      const config = JSON.parse(fs.readFileSync(liveEventConfigPath, "utf8"));
+      const start = Date.parse(config.startsAt);
+      const end = Date.parse(config.endsAt);
+      if (typeof config.id !== "string" || !/^[a-z0-9-]{1,60}$/.test(config.id) ||
+          typeof config.title !== "string" || !config.title.trim() || config.title.length > 100 ||
+          typeof config.enabled !== "boolean" || !Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+        throw new Error("Invalid live event configuration.");
+      }
+      const time = now();
+      event = {
+        id: config.id, title: config.title, startsAt: config.startsAt, endsAt: config.endsAt,
+        status: !config.enabled ? "disabled" : time < start ? "upcoming" : time >= end ? "ended" : "active",
+        rewards: [{ id: "luminieve", level: 50 }, { id: "twinkindle", level: 50 }]
+      };
+    } catch (error) {
+      console.error("Could not load live event configuration.", error);
+      return respond(res, 503, { error: "Live events are unavailable. The server owner must check the event configuration." });
+    }
+    if (claiming && event.status !== "active") {
+      return respond(res, 409, { error: "This event is not live. It may have ended or been disabled by the host." });
+    }
+    respond(res, 200, event);
+  }
+
   return http.createServer((req, res) => {
     if (req.url.startsWith("/api/")) {
+      if (req.url === "/api/live-event" && req.method === "GET") return liveEventResponse(res);
       if (req.method !== "POST" || req.headers["content-type"] !== "application/json") {
         return respond(res, 400, { error: "Expected a JSON POST request." });
       }
@@ -313,6 +341,7 @@ function server() {
         let body;
         try { body = JSON.parse(raw); } catch { return respond(res, 400, { error: "Invalid JSON." }); }
         if (!body || typeof body !== "object" || Array.isArray(body)) return respond(res, 400, { error: "Invalid request." });
+        if (req.url === "/api/live-event/claim") return liveEventResponse(res, true);
         handleApi(req, res, body);
       });
       return;
@@ -325,7 +354,7 @@ function server() {
     try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
     catch { res.writeHead(400).end(); return; }
     if (pathname === "/") pathname = "/index.html";
-    const allowed = /^\/(?:index\.html|new-mons\.js|move-animations\.js|battle-effects\.js|fernlight-world\.js|fernlight-3d\.js|multiplayer\.js|node_modules\/three\/build\/three\.min\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
+    const allowed = /^\/(?:index\.html|new-mons\.js|move-animations\.js|battle-effects\.js|fernlight-world\.js|fernlight-3d\.js|prototype-3d\.js|multiplayer\.js|node_modules\/three\/build\/three\.min\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
     const filename = path.resolve(root, `.${pathname}`);
     if (!allowed.test(pathname) || !filename.startsWith(root + path.sep) || pathname.split("/").includes("..")) {
       res.writeHead(404).end();

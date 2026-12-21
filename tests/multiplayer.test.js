@@ -5,6 +5,47 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { server } = require("../multiplayer-server.js");
 
+test("live events use server time, include the last day, and respect host changes on every claim", async (t) => {
+  const directory = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "mon-game-event-"));
+  const configPath = path.join(directory, "event.json");
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "live-event.json"), "utf8"));
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  let time = Date.parse(config.startsAt) - 1;
+  const instance = server({ liveEventConfigPath: configPath, now: () => time });
+  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
+    fs.unlinkSync(configPath);
+    fs.rmdirSync(directory);
+  });
+  const base = `http://127.0.0.1:${instance.address().port}`;
+  const claim = () => fetch(`${base}/api/live-event/claim`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+  });
+  let response = await fetch(`${base}/api/live-event`);
+  assert.equal((await response.json()).status, "upcoming");
+  assert.equal((await claim()).status, 409);
+  time++;
+  response = await claim();
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.deepEqual((await response.json()).rewards, [{ id: "luminieve", level: 50 }, { id: "twinkindle", level: 50 }]);
+  time = Date.parse(config.endsAt) - 1;
+  assert.equal((await claim()).status, 200);
+  time++;
+  assert.equal((await claim()).status, 409);
+  assert.equal((await (await fetch(`${base}/api/live-event`)).json()).status, "ended");
+  time = Date.parse(config.startsAt);
+  fs.writeFileSync(configPath, JSON.stringify({ ...config, enabled: false }));
+  assert.equal((await claim()).status, 409);
+  assert.equal((await (await fetch(`${base}/api/live-event`)).json()).status, "disabled");
+  fs.writeFileSync(configPath, JSON.stringify(config));
+  assert.equal((await claim()).status, 200);
+  fs.writeFileSync(configPath, JSON.stringify({ ...config, endsAt: config.startsAt }));
+  assert.equal((await claim()).status, 503);
+  assert.equal((await fetch(`${base}/live-event.json`)).status, 404);
+});
+
 test("private rooms share presence without sharing saves", async () => {
   const instance = server();
   await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
@@ -46,6 +87,7 @@ test("private rooms share presence without sharing saves", async () => {
     assert.equal(animations.status, 200);
     assert.match(animations.headers.get("content-type"), /javascript/);
     assert.equal((await fetch(`${base}/fernlight-3d.js`)).status, 200);
+    assert.equal((await fetch(`${base}/prototype-3d.js`)).status, 200);
     assert.equal((await fetch(`${base}/node_modules/three/build/three.min.js`)).status, 200);
     assert.equal((await fetch(`${base}/node_modules/three/package.json`)).status, 404);
     assert.equal((await fetch(`${base}/.git/config`)).status, 404);
