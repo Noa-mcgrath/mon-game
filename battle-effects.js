@@ -7,7 +7,10 @@ function installBattleEffects() {
   const signaturePp = {
     "Special Delivery": 15, "Aurora Requiem": 10, "Tectonic Shift": 10,
     "Starfall Wish": 10, "Brimstone Belch": 10, "Timberfrost Charge": 10, "Drowned Haunt": 10,
-    "Faultbreaker": 10
+    "Faultbreaker": 10, "Orbital Alignment": 10, "Haven Veil": 10,
+    "Eclipse Passage": 10, "Masquerade Mind": 10, "Delirium Venom": 10,
+    "Falseleaf Rend": 10, "Lilywake": 10, "Mourning Current": 10, "Glacier Press": 10, "Wishfoam": 10,
+    "Sovereign Current": 10, "Undertow Thread": 10
   };
   const contactMoves = new Set([
     "Tackle", "Scratch", "Peck", "Quick Attack", "Wing Attack", "Aerial Ace", "Brave Bird",
@@ -18,22 +21,26 @@ function installBattleEffects() {
     "Liquidation", "Wave Crash", "Close Combat", "Drill Peck", "Dune Talon",
     "Shadow Claw", "Midnight Dive", "Phantom Force", "Pursuit Dive", "Double-Edge",
     "U-turn", "Facade", "Stomping Tantrum", "Head Smash", "Body Press", "Horn Leech",
-    "Faultbreaker", "Metal Claw", "Slash", "Iron Head", "Heavy Slam", "Knock Off"
+    "Faultbreaker", "Glacier Press", "Metal Claw", "Slash", "Iron Head", "Heavy Slam", "Knock Off",
+    "Falseleaf Rend", "Bug Bite", "Leech Life", "Lunge", "Feint", "Sucker Punch",
+    "Night Slash", "Throat Chop", "Slash", "X-Scissor", "Wrap", "Dragon Tail", "Dragon Rush", "Outrage", "Skitter Smack", "Razor Shell"
   ]);
   const soundMoves = new Set(["Aurora Requiem", "Hyper Voice", "Bug Buzz", "Disarming Voice", "Perish Song", "Growl"]);
   const moveAccuracy = {
     "Toxic": .9, "Poison Gas": .9, "Will-O-Wisp": .85, "Leech Seed": .9, "Confuse Ray": 1,
     "Fire Spin": .85, "Whirlpool": .85, "Mud Bomb": .85, "Smog": .7, "Stone Edge": .8,
     "Head Smash": .8, "Hurricane": .7, "Blizzard": .7, "Hydro Pump": .8, "Fire Blast": .85,
-    "Draco Meteor": .9, "Icicle Crash": .9, "Rock Slide": .9
+    "Draco Meteor": .9, "Icicle Crash": .9, "Rock Slide": .9, "Sweet Kiss": .75,
+    "Wrap": .9, "Dragon Tail": .9, "Dragon Rush": .75, "String Shot": .95, "Skitter Smack": .9, "Razor Shell": .95
   };
   const freshBoosts = () => ({ atk: 0, def: 0, spa: 0, spd: 0, spe: 0, accuracy: 0 });
   let battle = null;
+  const falseFrontUsed = new WeakMap();
 
   function makeCombatant(creature, level, enemy = false) {
     const stats = creatureStats(creature, level, !enemy);
     const available = stats.form.abilities || [];
-    const savedAbility = enemy ? null : creatureProgress(creature).ability;
+    const savedAbility = enemy ? null : stats.ability;
     const ability = available.includes(savedAbility) ? savedAbility : available[0] || null;
     const pp = {};
     stats.moves.forEach((move) => {
@@ -77,7 +84,7 @@ function installBattleEffects() {
       changeBoost(source, stat, amount, mon, true);
       return;
     }
-    if (amount < 0 && source !== mon && (mon.ability === "White Smoke" || battle.sides[side].mist ||
+    if (amount < 0 && source !== mon && (mon.ability === "White Smoke" || (battle.sides[side].mist && source.ability !== "Infiltrator") ||
         (stat === "def" && mon.ability === "Big Pecks") || (stat === "accuracy" && mon.ability === "Keen Eye"))) {
       addLog(`${label(mon)}'s ${battle.sides[side].mist ? "Mist" : mon.ability} prevented the stat drop.`);
       return;
@@ -88,10 +95,11 @@ function installBattleEffects() {
     if (mon.boosts[stat] !== previous) addLog(`${label(mon)}'s ${names[stat]} ${amount > 0 ? "rose" : "fell"}.`);
   }
 
-  function setStatus(mon, status) {
+  function setStatus(mon, status, source = null) {
     if (mon.hp <= 0 || mon.status) return false;
+    if (source && source.ability !== "Infiltrator" && battle.sides[mon === battle.enemy ? "enemy" : "player"].safeguard) return false;
     if (battle.misty && !mon.form.types.includes("Flying") && mon.ability !== "Levitate") return false;
-    if ((status === "burn" && (mon.form.types.includes("Fire") || mon.ability === "Water Veil")) ||
+    if ((status === "burn" && (mon.form.types.includes("Fire") || ["Water Veil", "Water Bubble"].includes(mon.ability))) ||
         (status === "freeze" && mon.form.types.includes("Ice")) ||
         (status === "paralysis" && mon.form.types.includes("Electric")) ||
         (["poison", "toxic"].includes(status) && (mon.form.types.includes("Steel") ||
@@ -110,6 +118,8 @@ function installBattleEffects() {
   }
 
   function enter(side, mon) {
+    falseFrontUsed.set(mon, false);
+    mon.riverSovereignUsed = false;
     const conditions = battle.sides[side];
     if (conditions.rocks && mon.hp > 0 && mon.ability !== "Magic Guard") {
       const effectiveness = typeEffectiveness("Rock", mon.form.types);
@@ -123,6 +133,9 @@ function installBattleEffects() {
         conditions.toxicSpikes = 0;
         addLog(`${label(mon)} absorbed the Toxic Spikes.`);
       } else setStatus(mon, conditions.toxicSpikes > 1 ? "toxic" : "poison");
+    }
+    if (conditions.stickyWeb && !mon.form.types.includes("Flying") && mon.ability !== "Levitate") {
+      changeBoost(mon, "spe", -1, actor(other(side)));
     }
     if (mon.ability === "Snow Warning") setWeather("snow");
     if (mon.ability === "Sand Stream") setWeather("sand");
@@ -166,6 +179,7 @@ function installBattleEffects() {
       if (field.fog) conditions.push(`${side} accuracy fog (${field.fog})`);
       if (field.rocks) conditions.push(`${side} Stealth Rock`);
       if (field.toxicSpikes) conditions.push(`${side} Toxic Spikes (${field.toxicSpikes})`);
+      if (field.stickyWeb) conditions.push(`${side} Sticky Web`);
       if (field.mist) conditions.push(`${side} Mist (${field.mist})`);
       if (field.veil) conditions.push(`${side} Aurora Veil (${field.veil})`);
     });
@@ -188,6 +202,9 @@ function installBattleEffects() {
     previous.roost = false;
     previous.trap = null;
     previous.confused = 0;
+    previous.aquaRing = false;
+    previous.outrageTurns = 0;
+    if (previous.originalForm) { previous.form = previous.originalForm; previous.originalForm = null; }
     previous.infatuated = false;
     previous.perish = 0;
     previous.leechSeed = null;
@@ -229,7 +246,7 @@ function installBattleEffects() {
       button.type = "button";
       button.className = "onboarding-secondary";
       button.textContent = `Switch to ${label(mon)} (${mon.hp}/${mon.maxHp})`;
-      button.disabled = !battle.switchChoice && (state.waiting || Boolean(player().trap));
+      button.disabled = !battle.switchChoice && (state.waiting || Boolean(player().trap) || Boolean(player().outrageTurns));
       button.addEventListener("click", () => {
         if (battle.switchChoice) {
           const resolve = battle.switchChoice;
@@ -244,7 +261,8 @@ function installBattleEffects() {
   }
 
   function availableMoves(mon) {
-    return mon.moves.filter((move) => mon.pp[move.name] !== 0 && mon.disabled?.name !== move.name);
+    return mon.moves.filter((move) => mon.pp[move.name] !== 0 && mon.disabled?.name !== move.name &&
+      (!mon.outrageTurns || move.name === "Outrage"));
   }
 
   renderMoves = function () {
@@ -257,7 +275,7 @@ function installBattleEffects() {
     const noMoves = availableMoves(mon).length === 0;
     document.querySelectorAll(".move-button").forEach((button, index) => {
       const move = noMoves && index === 0 ? { name: "Struggle", type: "Normal", category: "Physical", power: 12, displayPower: 50 } : mon.moves[index];
-      const blocked = !move || (!noMoves && (mon.pp[move.name] === 0 || mon.disabled?.name === move.name));
+      const blocked = !move || (!noMoves && !availableMoves(mon).includes(move));
       button.disabled = state.waiting || blocked || (noMoves && index !== 0);
       button.querySelector("strong").textContent = move ? move.name : "Move";
       const pp = move && mon.pp[move.name] !== undefined ? ` · PP ${mon.pp[move.name]}/${signaturePp[move.name]}` : "";
@@ -278,6 +296,7 @@ function installBattleEffects() {
     let value = mon.form.spe * stageMultiplier(mon.boosts.spe);
     if (battle.sides[side].tailwind) value *= 2;
     if (mon.ability === "Swift Swim" && battle.weather?.kind === "rain") value *= 2;
+    if (mon.ability === "Slush Rush" && battle.weather?.kind === "snow") value *= 2;
     if (mon.ability === "Sand Rush" && battle.weather?.kind === "sand") value *= 2;
     if (mon.status === "paralysis") value *= .5;
     return value;
@@ -354,6 +373,8 @@ function installBattleEffects() {
     if (attacker.ability === "Frost Chorus" && soundMoves.has(move.name)) modifier *= 1.3;
     if (attacker.ability === "Overgrow" && attacker.hp <= attacker.maxHp / 3 && move.type === "Grass") modifier *= 1.5;
     if (attacker.ability === "Torrent" && attacker.hp <= attacker.maxHp / 3 && move.type === "Water") modifier *= 1.5;
+    if (attacker.ability === "Swarm" && attacker.hp <= attacker.maxHp / 3 && move.type === "Bug") modifier *= 1.5;
+    if (attacker.ability === "Water Bubble" && move.type === "Water") modifier *= 2;
     if (attacker.ability === "Ember Bloom" && ["Grass", "Fire"].includes(move.type)) modifier *= 1.2;
     if (attacker.ability === "Lantern Lure" && move.type === "Ghost") modifier *= 1.2;
     if (move.refrigerated) modifier *= 1.2;
@@ -362,7 +383,9 @@ function installBattleEffects() {
     if (defender.ability === "Eerie Armor" && ["Ghost", "Dark"].includes(move.type)) modifier *= .75;
     if (defender.ability === "Filter" && result.effectiveness > 1) modifier *= .75;
     if (defender.ability === "Multiscale" && defender.hp === defender.maxHp) modifier *= .5;
-    if (battle.sides[other(side)].veil) modifier *= .5;
+    if (defender.ability === "Thick Fat" && ["Fire", "Ice"].includes(move.type)) modifier *= .5;
+    if (defender.ability === "Water Bubble" && move.type === "Fire") modifier *= .5;
+    if (battle.sides[other(side)].veil && attacker.ability !== "Infiltrator") modifier *= .5;
     if (battle.misty && move.type === "Dragon" && !defenderTypes.includes("Flying") && defender.ability !== "Levitate") modifier *= .5;
     if (move.name === "Facade" && attacker.status) modifier *= 2;
     if (move.name === "Venoshock" && ["poison", "toxic"].includes(defender.status)) modifier *= 2;
@@ -393,8 +416,9 @@ function installBattleEffects() {
     const opposing = battle.sides[other(side)];
     const selfBoosts = {
       "Agility": { spe: 2 }, "Rock Polish": { spe: 2 }, "Harden": { def: 1 },
-      "Withdraw": { def: 1 }, "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 },
-      "Calm Mind": { spa: 1, spd: 1 }, "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }
+      "Withdraw": { def: 1 }, "Defense Curl": { def: 1 }, "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 },
+      "Calm Mind": { spa: 1, spd: 1 }, "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 },
+      "Coil": { atk: 1, def: 1, accuracy: 1 }
     };
     if (selfBoosts[move.name]) {
       Object.entries(selfBoosts[move.name]).forEach(([stat, amount]) => changeBoost(attacker, stat, amount));
@@ -402,6 +426,21 @@ function installBattleEffects() {
       const weatherHeal = ["Synthesis", "Moonlight"].includes(move.name) && battle.weather ? .25 : .5;
       heal(attacker, weatherHeal, `with ${move.name}`);
       if (move.name === "Roost") attacker.roost = true;
+    } else if (["Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish"].includes(move.name)) {
+      const fraction = ["Life Dew", "Haven Veil", "Wishfoam"].includes(move.name) ? .25 : move.name === "Heal Pulse" ? .5 : 1;
+      heal(attacker, fraction, `with ${move.name}`);
+      if (["Haven Veil", "Wishfoam"].includes(move.name)) attacker.confused = 0;
+    } else if (move.name === "Aqua Ring") {
+      attacker.aquaRing = true;
+      addLog(`${label(attacker)} surrounded itself with an Aqua Ring.`);
+    } else if (move.name === "Safeguard") {
+      own.safeguard = 5;
+      addLog(`${label(attacker)} protected its side with Safeguard.`);
+    } else if (move.name === "Rest") {
+      if (attacker.hp === attacker.maxHp) addLog("Rest failed.");
+      else { attacker.hp = attacker.maxHp; attacker.status = "sleep"; attacker.sleepTurns = 2; addLog(`${label(attacker)} rested and fell asleep.`); }
+    } else if (move.name === "Helping Hand") {
+      addLog("Helping Hand requires an ally in battle.");
     } else if (move.name === "Mist") {
       own.mist = 5;
       addLog(`${label(attacker)} protected its side with Mist.`);
@@ -420,18 +459,30 @@ function installBattleEffects() {
     } else if (move.name === "Toxic Spikes") {
       opposing.toxicSpikes = Math.min(2, opposing.toxicSpikes + 1);
       addLog("Toxic Spikes were scattered on the opposing side.");
+    } else if (move.name === "Sticky Web") {
+      opposing.stickyWeb = true;
+      addLog("Sticky Web was spread on the opposing side.");
     } else if (move.name === "Perish Song") {
       [attacker, defender].forEach((mon) => {
         if (mon.ability === "Soundproof") addLog(`${label(mon)} blocked Perish Song with Soundproof.`);
         else { mon.perish = 3; addLog(`${label(mon)} heard the Perish Song.`); }
       });
-    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack"].includes(move.name)) {
-      changeBoost(defender, move.name === "Sand Attack" ? "accuracy" : "atk", move.name === "Growl" || move.name === "Sand Attack" ? -1 : -2, attacker);
+    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
+      changeBoost(defender, move.name === "Sand Attack" ? "accuracy" : move.name === "Tail Whip" ? "def" : "atk", ["Growl", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
+    } else if (move.name === "Strength Sap") {
+      heal(attacker, defender.form.atk * stageMultiplier(defender.boosts.atk) / attacker.maxHp, "with Strength Sap");
+      changeBoost(defender, "atk", -1, attacker);
+    } else if (move.name === "String Shot") {
+      changeBoost(defender, "spe", -2, attacker);
+    } else if (move.name === "Soak") {
+      defender.originalForm ||= defender.form;
+      defender.form = { ...defender.form, types: ["Water"] };
+      addLog(`${label(defender)} became Water-type.`);
     } else if (["Poison Gas", "Toxic", "Will-O-Wisp"].includes(move.name)) {
-      setStatus(defender, move.name === "Will-O-Wisp" ? "burn" : move.name === "Toxic" ? "toxic" : "poison");
-    } else if (move.name === "Confuse Ray") {
-      defender.confused = 3;
-      addLog(`${label(defender)} became confused.`);
+      setStatus(defender, move.name === "Will-O-Wisp" ? "burn" : move.name === "Toxic" ? "toxic" : "poison", attacker);
+    } else if (["Confuse Ray", "Sweet Kiss"].includes(move.name)) {
+      if (opposing.safeguard && attacker.ability !== "Infiltrator") addLog("Safeguard prevented confusion.");
+      else { defender.confused = 3; addLog(`${label(defender)} became confused.`); }
     } else if (move.name === "Leech Seed") {
       if (defender.form.types.includes("Grass") || defender.leechSeed) addLog(`Leech Seed failed against ${label(defender)}.`);
       else { defender.leechSeed = side; addLog(`${label(defender)} was seeded.`); }
@@ -445,6 +496,7 @@ function installBattleEffects() {
       return;
     }
     if (!canAct(attacker)) return;
+    if (move.name === "Outrage" && !attacker.outrageTurns) attacker.outrageTurns = 2 + Math.floor(Math.random() * 2);
     const defender = actor(other(side));
     if (attacker.pp[move.name] !== undefined) attacker.pp[move.name]--;
     move = { ...move, previousMoveFailed: attacker.lastMoveFailed };
@@ -455,8 +507,8 @@ function installBattleEffects() {
     }
     animateAttack(side);
     $("battle-message").textContent = `${label(attacker)} used ${move.name}!`;
-    if (["Hail", "Rain Dance", "Sandstorm"].includes(move.name)) {
-      setWeather(move.name === "Hail" ? "snow" : move.name === "Sandstorm" ? "sand" : "rain");
+    if (["Hail", "Snowscape", "Rain Dance", "Sandstorm"].includes(move.name)) {
+      setWeather(["Hail", "Snowscape"].includes(move.name) ? "snow" : move.name === "Sandstorm" ? "sand" : "rain");
       return;
     }
     if (move.name === "Wish") {
@@ -470,12 +522,14 @@ function installBattleEffects() {
     }
     const selfStatus = ["Agility", "Rock Polish", "Harden", "Withdraw", "Iron Defense", "Dragon Dance",
       "Calm Mind", "Cosmic Power", "Swords Dance", "Roost", "Recover", "Slack Off", "Synthesis",
-      "Moonlight", "Mist", "Tailwind", "Aurora Veil", "Misty Terrain", "Stealth Rock", "Toxic Spikes", "Perish Song"];
+      "Moonlight", "Mist", "Tailwind", "Aurora Veil", "Misty Terrain", "Stealth Rock", "Toxic Spikes", "Perish Song",
+      "Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish", "Aqua Ring", "Safeguard", "Rest", "Helping Hand", "Defense Curl", "Coil", "Sticky Web"];
     if (move.category === "Status" && selfStatus.includes(move.name)) {
       statusMove(side, attacker, defender, move);
       return;
     }
     if (Math.random() >= hitChance(attacker, defender, side, move)) {
+      if (move.name === "Outrage") attacker.outrageTurns = 0;
       addLog(`${label(attacker)}'s ${move.name} missed.`);
       attacker.lastMoveFailed = true;
       return;
@@ -524,14 +578,20 @@ function installBattleEffects() {
       window.setTimeout(() => $(`${other(side)}-card`).classList.remove("hit"), 250);
     }
     addLog(`${label(attacker)} used ${move.name} for ${dealt} damage${effectiveness === 0 ? " — no effect!" : effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
-    if (!dealt) { attacker.lastMoveFailed = true; return; }
+    if (!dealt) { if (move.name === "Outrage") attacker.outrageTurns = 0; attacker.lastMoveFailed = true; return; }
+    if (defender.ability === "False Front" && contactMoves.has(move.name) &&
+        defender.hp > 0 && !falseFrontUsed.get(defender)) {
+      falseFrontUsed.set(defender, true);
+      changeBoost(attacker, "def", -1, defender);
+      addLog(`${label(defender)}'s False Front reduced ${label(attacker)}'s Defense.`);
+    }
 
-    if (move.name === "Starfall Wish") {
+    if (["Starfall Wish", "Lilywake"].includes(move.name)) {
       const healed = Math.min(attacker.maxHp - attacker.hp, Math.floor(dealt / 4));
       attacker.hp += healed;
       if (healed) addLog(`${label(attacker)} restored ${healed} HP.`);
     }
-    if (["Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech"].includes(move.name)) {
+    if (["Absorb", "Mega Drain", "Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech", "Leech Life"].includes(move.name)) {
       const fraction = move.name === "Draining Kiss" ? .75 : .5;
       const amount = Math.min(attacker.maxHp - attacker.hp, Math.max(1, Math.floor(dealt * fraction)));
       attacker.hp += amount;
@@ -542,36 +602,48 @@ function installBattleEffects() {
       addLog("Stealth Rock was set on the opposing side.");
     }
     if (defender.hp > 0) {
-      if (["Drowned Haunt", "Fire Spin", "Whirlpool", "Infestation", "Sand Tomb"].includes(move.name)) {
+      if (["Drowned Haunt", "Fire Spin", "Whirlpool", "Infestation", "Sand Tomb", "Wrap"].includes(move.name)) {
         defender.trap = { turns: 4 + Math.floor(Math.random() * 2), source: attacker, name: move.name };
         addLog(`${label(defender)} was trapped by ${move.name}.`);
       }
       const secondary = defender.ability !== "Shield Dust";
+      if (secondary && move.name === "Sovereign Current" && Math.random() < .2) changeBoost(defender, "def", -1, attacker);
+      if (secondary && move.name === "Undertow Thread" && Math.random() < .3) changeBoost(defender, "spe", -1, attacker);
+      if (secondary && move.name === "Skitter Smack") changeBoost(defender, "spa", -1, attacker);
+      if (secondary && move.name === "Lunge") changeBoost(defender, "atk", -1, attacker);
+      if (secondary && move.name === "Razor Shell" && Math.random() < .5) changeBoost(defender, "def", -1, attacker);
+      if (secondary && move.name === "Glacier Press" && Math.random() < .3) changeBoost(defender, "spe", -1, attacker);
+      if (secondary && move.name === "Mourning Current" && Math.random() < .3) changeBoost(defender, "spa", -1, attacker);
       if (secondary && move.name === "Aurora Requiem" && Math.random() < .2) changeBoost(defender, "spe", -1, attacker);
-      if (secondary && move.name === "Timberfrost Charge" && Math.random() < .2) setStatus(defender, "freeze");
+      if (secondary && move.name === "Timberfrost Charge" && Math.random() < .2) setStatus(defender, "freeze", attacker);
       if (secondary && move.name === "Brimstone Belch") {
         const roll = Math.random();
-        if (roll < .2) setStatus(defender, "toxic");
-        else if (roll < .4) setStatus(defender, "burn");
+        if (roll < .2) setStatus(defender, "toxic", attacker);
+        else if (roll < .4) setStatus(defender, "burn", attacker);
       }
       if (secondary && ["Mud-Slap", "Mud Bomb", "Mirror Shot"].includes(move.name) && (move.name === "Mud-Slap" || Math.random() < .3)) changeBoost(defender, "accuracy", -1, attacker);
       if (secondary && ["Bulldoze", "Rock Tomb", "Icy Wind"].includes(move.name)) changeBoost(defender, "spe", -1, attacker);
       if (secondary && ["Rock Smash", "Liquidation"].includes(move.name) && Math.random() < (move.name === "Rock Smash" ? .5 : .2)) changeBoost(defender, "def", -1, attacker);
       if (secondary && move.name === "Faultbreaker" && Math.random() < .3) changeBoost(defender, "def", -1, attacker);
+      if (secondary && move.name === "Orbital Alignment" && Math.random() < .3) changeBoost(defender, "spd", -1, attacker);
+      if (secondary && move.name === "Eclipse Passage" && Math.random() < .2) changeBoost(defender, "spd", -1, attacker);
+      if (secondary && move.name === "Masquerade Mind" && Math.random() < .3) changeBoost(defender, "spa", -1, attacker);
+      if (secondary && move.name === "Delirium Venom" && Math.random() < .3) defender.confused = 3;
       if (secondary && ["Struggle Bug", "Moonblast"].includes(move.name) && (move.name === "Struggle Bug" || Math.random() < .3)) changeBoost(defender, "spa", -1, attacker);
       if (secondary && ["Acid", "Shadow Ball", "Earth Power", "Energy Ball"].includes(move.name) && Math.random() < .1) changeBoost(defender, "spd", -1, attacker);
-      if (secondary && ["Poison Sting", "Sludge", "Sludge Bomb", "Smog"].includes(move.name) && Math.random() < (move.name === "Smog" ? .4 : .3)) setStatus(defender, "poison");
-      if (secondary && ["Ember", "Flamethrower", "Fire Blast", "Lava Plume", "Scald", "Flame Wheel"].includes(move.name) && Math.random() < (["Lava Plume", "Scald"].includes(move.name) ? .3 : .1)) setStatus(defender, "burn");
-      if (secondary && ["Powder Snow", "Ice Beam", "Blizzard", "Ice Fang", "Freeze-Dry"].includes(move.name) && Math.random() < .1) setStatus(defender, "freeze");
-      if (secondary && ["Dragon Breath", "Thunder Shock", "Discharge", "Thunderbolt"].includes(move.name) && Math.random() < (["Dragon Breath", "Discharge"].includes(move.name) ? .3 : .1)) setStatus(defender, "paralysis");
-      if (secondary && ["Water Pulse", "Hurricane"].includes(move.name) && Math.random() < (move.name === "Water Pulse" ? .2 : .3)) {
+      if (secondary && ["Poison Sting", "Sludge", "Sludge Bomb", "Smog"].includes(move.name) && Math.random() < (move.name === "Smog" ? .4 : .3)) setStatus(defender, "poison", attacker);
+      if (secondary && ["Ember", "Flamethrower", "Fire Blast", "Lava Plume", "Scald", "Flame Wheel"].includes(move.name) && Math.random() < (["Lava Plume", "Scald"].includes(move.name) ? .3 : .1)) setStatus(defender, "burn", attacker);
+      if (secondary && ["Powder Snow", "Ice Beam", "Blizzard", "Ice Fang", "Freeze-Dry"].includes(move.name) && Math.random() < .1) setStatus(defender, "freeze", attacker);
+      if (secondary && ["Dragon Breath", "Thunder Shock", "Discharge", "Thunderbolt"].includes(move.name) && Math.random() < (["Dragon Breath", "Discharge"].includes(move.name) ? .3 : .1)) setStatus(defender, "paralysis", attacker);
+      if (secondary && (!battle.sides[other(side)].safeguard || attacker.ability === "Infiltrator") && ["Water Pulse", "Hurricane"].includes(move.name) && Math.random() < (move.name === "Water Pulse" ? .2 : .3)) {
         defender.confused = 3;
         addLog(`${label(defender)} became confused.`);
       }
       if (move.name === "Clear Smog") { defender.boosts = freshBoosts(); addLog(`${label(defender)}'s stat changes were cleared.`); }
       if (secondary && !defender.acted && ((attacker.ability === "Stench" && Math.random() < .1) ||
           (["Air Slash", "Rock Slide", "Icicle Crash"].includes(move.name) && Math.random() < .3) ||
-          (move.name === "Astonish" && Math.random() < .3))) defender.flinched = true;
+          (move.name === "Astonish" && Math.random() < .3) ||
+          (["Twister", "Dragon Rush"].includes(move.name) && Math.random() < .2))) defender.flinched = true;
     }
     if (move.name === "Flame Charge") changeBoost(attacker, "spe", 1);
     if (move.name === "Charge Beam" && Math.random() < .7) changeBoost(attacker, "spa", 1);
@@ -580,6 +652,7 @@ function installBattleEffects() {
     if (move.name === "Close Combat") { changeBoost(attacker, "def", -1); changeBoost(attacker, "spd", -1); }
     if (defender.ability === "Cursed Body" && defender.hp > 0 && Math.random() < .3) {
       attacker.disabled = { name: move.name, turns: 5 };
+      if (move.name === "Outrage") attacker.outrageTurns = 0;
       addLog(`${label(defender)}'s Cursed Body disabled ${move.name}.`);
     }
     if (contactMoves.has(move.name) && attacker.hp > 0) {
@@ -596,6 +669,19 @@ function installBattleEffects() {
       const recoil = Math.min(attacker.hp, Math.max(1, Math.floor(dealt / (move.name === "Head Smash" ? 2 : 3))));
       attacker.hp -= recoil;
       addLog(`${label(attacker)} took ${recoil} recoil damage.`);
+    }
+    if (attacker.ability === "River Sovereign" && !attacker.riverSovereignUsed && move.type === "Water") {
+      attacker.riverSovereignUsed = true;
+      changeBoost(attacker, "spe", 1);
+      addLog(`${label(attacker)} gained momentum with River Sovereign.`);
+    }
+    if (move.name === "Outrage" && attacker.outrageTurns && --attacker.outrageTurns === 0) {
+      attacker.confused = 2 + Math.floor(Math.random() * 4);
+      addLog(`${label(attacker)} became confused after Outrage.`);
+    }
+    if (move.name === "Dragon Tail" && side === "enemy" && defender.hp > 0 && legalSwitches().length) {
+      const choices = legalSwitches();
+      switchPlayer(choices[Math.floor(Math.random() * choices.length)].index);
     }
     syncHealth();
     if (["Special Delivery", "U-turn"].includes(move.name) && side === "player" && defender.hp > 0 && attacker.hp > 0 && !attacker.trap && legalSwitches().length) {
@@ -669,6 +755,12 @@ function installBattleEffects() {
         mon.hp += amount;
         if (amount) addLog(`${label(mon)} restored ${amount} HP with ${mon.ability}.`);
       }
+      if (mon.hp > 0 && mon.aquaRing) heal(mon, 1 / 16, "with Aqua Ring");
+      if (mon.hp > 0 && battle.weather?.kind === "rain" && mon.ability === "Rain Dish") heal(mon, 1 / 16, "with Rain Dish");
+      if (mon.hp > 0 && mon.status && battle.weather?.kind === "rain" && mon.ability === "Hydration") {
+        mon.status = null;
+        addLog(`${label(mon)} was cured by Hydration.`);
+      }
       if (mon.hp > 0 && mon.status && mon.ability === "Shed Skin" && Math.random() < 1 / 3) {
         mon.status = null;
         addLog(`${label(mon)} shed its status condition.`);
@@ -701,6 +793,7 @@ function installBattleEffects() {
       if (field.fog) field.fog--;
       if (field.mist) field.mist--;
       if (field.veil) field.veil--;
+      if (field.safeguard) field.safeguard--;
     });
     if (battle.weather && --battle.weather.turns <= 0) {
       addLog(`The ${battle.weather.kind} ended.`);
@@ -712,6 +805,7 @@ function installBattleEffects() {
 
   async function takeTurn(action) {
     if (!state.active || state.waiting || !battle) return;
+    if (action.kind === "switch" && player().outrageTurns) return;
     const currentBattle = battle;
     const playerAtStart = player();
     const enemy = battle.enemy;
@@ -722,7 +816,7 @@ function installBattleEffects() {
     playerAtStart.acted = false;
     enemy.acted = false;
     renderMoves();
-    const priority = (move) => ["Quick Attack", "Ice Shard", "Aqua Jet", "Shadow Sneak"].includes(move.name) ? 1 : 0;
+    const priority = (move) => ["Quick Attack", "Ice Shard", "Aqua Jet", "Shadow Sneak"].includes(move.name) ? 1 : move.name === "Dragon Tail" ? -6 : 0;
     const playerPriority = action.kind === "move" ? priority(action.move) : 2;
     const enemyPriority = priority(enemyMove);
     const playerFirst = playerPriority !== enemyPriority ? playerPriority > enemyPriority : speed(playerAtStart, "player") >= speed(enemy, "enemy");
@@ -790,7 +884,7 @@ function installBattleEffects() {
     originalStart();
     if (wasActive || !state.active) return;
     battle = {
-      party: state.team.map((creature) => makeCombatant(creature, creatureProgress(creature).level)),
+      party: state.team.map((creature) => makeCombatant(creature, currentLevel(creature))),
       enemy: makeCombatant(state.enemy, state.enemyLevel, true),
       sides: {
         player: { rocks: false, toxicSpikes: 0, tailwind: 0, fog: 0, mist: 0, veil: 0, wish: null },

@@ -1,5 +1,5 @@
 (() => {
-  const key = "mon-game-room-session";
+  const key = activeSaveSlot === 1 ? "mon-game-room-session" : `mon-game-room-session-slot-${activeSaveSlot}`;
   const message = $("online-message");
   const create = $("online-create");
   const join = $("online-join");
@@ -15,6 +15,8 @@
   let verified = false;
   let consent = null;
   let lastBlock = "";
+  let lastRivalRound = null;
+  let lastRivalState = null;
 
   function validJourney(journey) {
     return journey && /^[A-F0-9]{12}$/.test(journey.code) && /^[a-f0-9]{48}$/.test(journey.token) &&
@@ -93,14 +95,15 @@
     const map = $("world-map");
     map.querySelector(".friend-avatar")?.remove();
     const own = ownState();
-    const world = progress.campaign.world;
     const visitor = fernlightWorld.localPosition(friend);
     const local = fernlightWorld.localPosition(own);
     if (!visitor || !visitor.visible || !local?.visible ||
         visitor.scene !== local.scene || visitor.place !== local.place) return;
     const avatar = document.createElement("div");
     avatar.className = "world-avatar friend-avatar";
-    const position = fernlightWorld.avatarPosition(visitor.x, visitor.y, fernlightWorld.cameraFor(world, regionAreas));
+    avatar.dataset.worldX = visitor.x;
+    avatar.dataset.worldY = visitor.y;
+    const position = fernlightWorld.avatarPosition(visitor.x, visitor.y, fernlightWorld.cameraFor(worldView(), regionAreas));
     avatar.style.left = `${position.left}%`;
     avatar.style.top = `${position.top}%`;
     avatar.style.zIndex = visitor.x + visitor.y > local.x + local.y ? "3" : "1";
@@ -232,13 +235,21 @@
   }
 
   function renderRival(duel) {
+    const snapshot = JSON.stringify(duel);
+    if (snapshot === lastRivalState) return;
+    lastRivalState = snapshot;
     const panel = $("online-rival-battle");
     const teams = $("online-rival-teams");
     const moves = $("online-rival-moves");
     panel.hidden = !duel;
     teams.innerHTML = "";
     moves.innerHTML = "";
-    if (!duel) return;
+    if (!duel) {
+      lastRivalRound = null;
+      return;
+    }
+    const newRound = lastRivalRound?.id === duel.id && duel.turn > lastRivalRound.turn;
+    lastRivalRound = { id: duel.id, turn: duel.turn };
     if (duel.phase === "inviting") {
       $("online-rival-message").textContent = duel.fromSelf
         ? "Waiting for your friend to accept the friendly rival battle."
@@ -254,35 +265,39 @@
         ? `Turn ${duel.turn}: waiting for your rival’s move.`
         : `Turn ${duel.turn}: choose a move. Rival battles do not change your adventure save.`;
     }
+    let restoreActive = false;
     [
-      { title: "Your party", party: duel.yourTeam, active: duel.yourActive },
-      { title: "Rival party", party: duel.friendTeam, active: duel.friendActive }
-    ].forEach(({ title, party, active }) => {
+      { title: "Your party", side: "you", party: duel.yourTeam, active: duel.yourActive },
+      { title: "Rival party", side: "friend", party: duel.friendTeam, active: duel.friendActive }
+    ].forEach(({ title, side, party, active }) => {
       const card = document.createElement("div");
       card.className = "rival-team";
       const heading = document.createElement("h4");
       heading.textContent = title;
       card.append(heading);
       const activeMon = party[active];
-      if (activeMon && duel.phase === "active") {
+      const move = newRound ? duel.lastMoves?.find((entry) => entry.side === side) : null;
+      const actingMon = move && party.find((mon) => mon.id === move.id && mon.name === move.name);
+      const displayedMon = actingMon || activeMon;
+      if (actingMon && actingMon !== activeMon) restoreActive = true;
+      if (displayedMon && ["active", "complete"].includes(duel.phase)) {
         const featured = document.createElement("div");
         featured.className = "rival-featured";
-        const sprite = document.createElement("img");
-        sprite.src = `art/sprites/${activeMon.id}.png`;
-        sprite.alt = activeMon.name;
+        const sprite = creatureArtwork({ name: displayedMon.name, emoji: "✦" });
         featured.append(sprite);
+        if (actingMon) animateMonAttack(sprite);
         const info = document.createElement("div");
         const name = document.createElement("strong");
-        name.textContent = `${activeMon.name} · Lv ${activeMon.level}`;
+        name.textContent = `${displayedMon.name} · Lv ${displayedMon.level}`;
         const types = document.createElement("small");
-        types.textContent = activeMon.types.join(" / ");
+        types.textContent = displayedMon.types.join(" / ");
         info.append(name, document.createElement("br"), types);
         featured.append(info);
         card.append(featured);
         const health = document.createElement("div");
         health.className = "rival-health";
         const fill = document.createElement("span");
-        fill.style.width = `${Math.max(0, activeMon.hp / activeMon.maxHp * 100)}%`;
+        fill.style.width = `${Math.max(0, displayedMon.hp / displayedMon.maxHp * 100)}%`;
         health.append(fill);
         card.append(health);
       }
@@ -297,6 +312,13 @@
       });
       teams.append(card);
     });
+    if (restoreActive) {
+      window.setTimeout(() => {
+        if (lastRivalState !== snapshot) return;
+        lastRivalState = null;
+        renderRival(duel);
+      }, 600);
+    }
     $("online-rival-log").textContent = [
       duel.weather ? `Weather: ${duel.weather}` : "",
       ...duel.log
@@ -305,7 +327,7 @@
     if (duel.phase === "active" && !duel.yourSubmitted && activeMon) {
       const availableMoves = activeMon.moves
         .map((move, index) => ({ move, index }))
-        .filter(({ move }) => activeMon.disabled !== move.name);
+        .filter(({ move }) => activeMon.disabled !== move.name && (!activeMon.lockedMove || activeMon.lockedMove === move.name));
       if (!availableMoves.length) availableMoves.push({
         move: { name: "Struggle", type: "Normal", category: "Physical", power: 12 }, index: -1
       });
@@ -318,7 +340,7 @@
         button.addEventListener("click", () => rivalMove(index));
         moves.append(button);
       });
-      if (!activeMon.trapped) {
+      if (!activeMon.trapped && !activeMon.lockedMove) {
         duel.yourTeam.forEach((mon, index) => {
           if (index === duel.yourActive || mon.hp <= 0) return;
           const button = document.createElement("button");

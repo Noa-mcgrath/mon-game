@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { createDuel, resolveRound } = require("../rival-combat.js");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "battle-effects.js"), "utf8");
 
@@ -58,6 +59,7 @@ function battle(player, enemy, options = {}) {
       return elements.get(id);
     },
     creatureProgress: (entry) => saved.get(entry.id),
+    currentLevel: (entry) => context.gameMode === "quick" ? 100 : saved.get(entry.id).level,
     creatureStats: (entry) => ({ form: entry.form, maxHp: 100, moves: entry.moves }),
     adventureHp: (entry) => saved.get(entry.id).hp ?? 100,
     typeEffectiveness: () => 1,
@@ -86,6 +88,160 @@ function battle(player, enemy, options = {}) {
     }
   };
 }
+
+test("River Sovereign activates only after Water damage, once per entry", async () => {
+  const g = battle(creature("player", "River Sovereign", [
+    move("Rain Dance", "Water"), move("Water Gun", "Water", "Special")
+  ]), creature("enemy", "Water Absorb", [move("Harden")]));
+  await g.turn(0);
+  await g.turn(1);
+  assert.ok(!g.logs.some((entry) => entry.includes("gained momentum")));
+
+  const mon = (name, ability, moves) => ({
+    name, level: 50, types: ["Water"], ability, maxHp: 200,
+    atk: 50, def: 100, spa: 50, spd: 100, spe: 50, moves
+  });
+  const duel = createDuel(["a", "b"], [[
+    mon("river", "River Sovereign", [move("Water Gun", "Water", "Special")]),
+    mon("backup", "Keen Eye", [move("Harden")])
+  ], [mon("foe", "Keen Eye", [move("Harden")])]]);
+  const turn = (a, b = 0) => {
+    duel.submissions.set("a", a);
+    duel.submissions.set("b", b);
+    resolveRound(duel, () => .5);
+  };
+  turn(0);
+  assert.equal(duel.teams[0][0].boosts.spe, 1);
+  turn(0);
+  assert.equal(duel.teams[0][0].boosts.spe, 1);
+  turn({ kind: "switch", index: 1 });
+  turn({ kind: "switch", index: 0 });
+  turn(0);
+  assert.equal(duel.teams[0][0].boosts.spe, 1);
+  assert.equal(duel.log.filter((line) => line.includes("gained momentum")).length, 2);
+});
+
+test("new signature moves apply their specified chances without contact", async () => {
+  for (const [name, type, stat, threshold] of [
+    ["Sovereign Current", "Water", "Defense", .2],
+    ["Undertow Thread", "Bug", "Speed", .3]
+  ]) {
+    for (const [random, expected] of [[threshold - .01, true], [threshold + .01, false]]) {
+      const g = battle(creature("player", "Keen Eye", [move(name, type, "Physical")]),
+        creature("enemy", "Flame Body", [move("Harden")]), { random });
+      await g.turn();
+      assert.equal(g.logs.some((entry) => entry.includes(`enemy's ${stat} fell`)), expected);
+      assert.ok(!g.logs.some((entry) => entry.includes("player was burned")));
+    }
+  }
+});
+
+test("Water Bubble strengthens Water, resists Fire, and prevents burns", async () => {
+  const offense = battle(creature("player", "Water Bubble", [move("Water Gun", "Water", "Special")]),
+    creature("enemy", "Keen Eye", [move("Harden")]));
+  await offense.turn();
+  assert.equal(offense.state.enemyHp, 20);
+  const defense = battle(creature("player", "Water Bubble", [move("Harden")]),
+    creature("enemy", "Keen Eye", [move("Flamethrower", "Fire", "Special")]), { enemyDamage: 40, random: .05 });
+  await defense.turn();
+  assert.equal(defense.state.playerHp, 80);
+  assert.ok(!defense.logs.some((entry) => entry.includes("player was burned")));
+});
+
+test("rival Sticky Web affects grounded switch-ins, Soak resets, and Outrage ends in confusion", () => {
+  const mon = (name, types, moves) => ({
+    name, level: 50, types, ability: "Keen Eye", maxHp: 200,
+    atk: 50, def: 100, spa: 50, spd: 100, spe: 50, moves
+  });
+  const duel = createDuel(["a", "b"], [[mon("weaver", ["Water", "Bug"], [
+    move("Sticky Web", "Bug"), move("Soak", "Water"), move("Outrage", "Dragon", "Physical")
+  ])], [mon("foe", ["Normal"], [move("Harden")]), mon("backup", ["Fire"], [move("Harden")])]]);
+  const turn = (a, b = 0) => {
+    duel.submissions.set("a", a);
+    duel.submissions.set("b", b);
+    resolveRound(duel, () => 0);
+  };
+  turn(0);
+  turn(1);
+  assert.deepEqual(duel.teams[1][0].types, ["Water"]);
+  turn(2, { kind: "switch", index: 1 });
+  assert.equal(duel.teams[1][1].boosts.spe, -1);
+  assert.deepEqual(duel.teams[1][0].types, ["Normal"]);
+  assert.equal(duel.teams[0][0].outrageTurns, 1);
+  turn(2);
+  assert.equal(duel.teams[0][0].outrageTurns, 0);
+  assert.ok(duel.teams[0][0].confused > 0);
+});
+
+test("Lilywake drains a quarter of damage and signature attacks can lower stats", async () => {
+  const lily = battle(creature("player", "Rain Dish", [move("Lilywake", "Grass", "Special")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), { gameMode: "adventure", hp: 50, random: .2 });
+  await lily.turn();
+  assert.equal(lily.state.enemyHp, 60);
+  assert.equal(lily.state.playerHp, 60);
+  for (const [name, type, stat] of [["Mourning Current", "Ghost", "Special Attack"], ["Glacier Press", "Ice", "Speed"]]) {
+    const g = battle(creature("player", "Keen Eye", [move(name, type, "Special")]),
+      creature("enemy", "Keen Eye", [move("Harden")]), { random: .2 });
+    await g.turn();
+    assert.ok(g.logs.some((entry) => entry.includes(`enemy's ${stat} fell`)));
+    const noDrop = battle(creature("player", "Keen Eye", [move(name, type, "Special")]),
+      creature("enemy", "Keen Eye", [move("Harden")]), { random: .4 });
+    await noDrop.turn();
+    assert.ok(!noDrop.logs.some((entry) => entry.includes(`enemy's ${stat} fell`)));
+  }
+});
+
+test("the new weather and defensive abilities affect battle", async () => {
+  const thickFat = battle(creature("player", "Keen Eye", [move("Powder Snow", "Ice", "Special")]),
+    creature("enemy", "Thick Fat", [move("Harden")]));
+  await thickFat.turn();
+  assert.equal(thickFat.state.enemyHp, 80);
+
+  const rain = battle(creature("player", "Rain Dish", [move("Rain Dance", "Water")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), { gameMode: "adventure", hp: 50 });
+  await rain.turn();
+  assert.equal(rain.state.playerHp, 56);
+
+  const hydration = battle(creature("player", "Hydration", [move("Rain Dance", "Water")]),
+    creature("enemy", "Keen Eye", [move("Will-O-Wisp", "Fire")]), { random: .5 });
+  await hydration.turn();
+  assert.ok(hydration.logs.some((entry) => entry.includes("cured by Hydration")));
+
+  const swift = creature("player", "Slush Rush", [move("Tackle", "Normal", "Physical")]);
+  swift.form.spe = 40;
+  const snow = battle(swift, creature("enemy", "Snow Warning", [move("Harden")]));
+  await snow.turn();
+  assert.ok(snow.logs.findIndex((entry) => entry.includes("player used Tackle")) <
+    snow.logs.findIndex((entry) => entry.includes("enemy's Defense rose")));
+});
+
+test("rival Wishfoam heals and clears confusion without curing status, and Lilywake drains", () => {
+  const mon = (name, selected, speed) => ({
+    name, level: 50, types: ["Water"], ability: "Water Veil", maxHp: 100,
+    atk: 100, def: 100, spa: 100, spd: 100, spe: speed, moves: [selected]
+  });
+  const passive = move("Harden");
+  const duel = createDuel(["a", "b"], [[mon("A", move("Wishfoam", "Fairy"), 100)], [mon("B", passive, 50)]]);
+  const user = duel.teams[0][0];
+  user.hp = 50;
+  user.status = "poison";
+  user.confused = 1;
+  duel.submissions.set("a", 0);
+  duel.submissions.set("b", 0);
+  resolveRound(duel, () => .5);
+  assert.equal(user.hp, 63);
+  assert.equal(user.confused, 0);
+  assert.equal(user.status, "poison");
+  user.moves = [move("Lilywake", "Grass", "Special")];
+  user.status = null;
+  user.hp = 50;
+  const target = duel.teams[1][0];
+  const before = target.hp;
+  duel.submissions.set("a", 0);
+  duel.submissions.set("b", 0);
+  resolveRound(duel, () => .5);
+  assert.equal(user.hp, 50 + Math.floor((before - target.hp) / 4));
+});
 
 test("orb catch chance increases with lower wild HP and failed throws use a turn", async () => {
   const g = battle(creature("player", "Keen Eye", [move("Tackle", "Normal", "Physical")]),
@@ -253,7 +409,7 @@ test("quick battle neither uses nor changes adventure health", async () => {
   assert.equal(game.saves, 0);
 });
 
-test("the eight new lines include their requested regular moves", () => {
+test("the fourteen new lines include their requested regular moves", () => {
   const data = fs.readFileSync(path.join(__dirname, "..", "new-mons.js"), "utf8");
   const lines = vm.runInNewContext(`${data}\nnewCreatures`);
   const expected = {
@@ -264,7 +420,13 @@ test("the eight new lines include their requested regular moves", () => {
     "sulfur-spring": "Poison Gas|Ember|Bubble|Smog|Poison Sting|Flame Wheel|Sludge|Clear Smog|Toxic|Mud Bomb|Fire Spin|Sludge Bomb|Flamethrower|Fire Blast|Earth Power|Toxic Spikes|Will-O-Wisp|Slack Off|Venoshock",
     "winter-grove": "Tackle|Leafage|Growl|Powder Snow|Leech Seed|Razor Leaf|Ice Shard|Ice Fang|Seed Bomb|Hail|Synthesis|Wood Hammer|Icicle Crash|Horn Leech|Swords Dance|Earthquake|Aurora Veil",
     "sunken-voyage": "Astonish|Water Gun|Withdraw|Bubble|Night Shade|Hex|Water Pulse|Shadow Sneak|Whirlpool|Confuse Ray|Brine|Shadow Ball|Hydro Pump|Scald|Hurricane|Rain Dance|Will-O-Wisp|Recover|Ice Beam",
-    "terrasteel-line": "Scratch|Defense Curl|Mud-Slap|Metal Claw|Rollout|Dig|Bulldoze|Slash|Iron Defense|Iron Head|Faultbreaker|Earthquake|Body Press|Heavy Slam|Rock Slide|Knock Off"
+    "terrasteel-line": "Scratch|Defense Curl|Mud-Slap|Metal Claw|Rollout|Dig|Bulldoze|Slash|Iron Defense|Iron Head|Faultbreaker|Earthquake|Body Press|Heavy Slam|Rock Slide|Knock Off",
+    "orraculon-line": "Confusion|Growl|Reflect|Swift|Psybeam|Hypnosis|Psyshock|Light Screen|Cosmic Power|Extrasensory|Future Sight|Psychic|Orbital Alignment|Gravity|Calm Mind|Stored Power|Recover|Healing Wish",
+    "havenna-line": "Confusion|Growl|Baby-Doll Eyes|Disarming Voice|Helping Hand|Psybeam|Reflect|Light Screen|Life Dew|Psyshock|Heal Pulse|Psychic|Safeguard|Calm Mind|Stored Power|Healing Wish|Haven Veil",
+    "eclipse-lynx": "Astonish|Growl|Confusion|Quick Attack|Confuse Ray|Shadow Sneak|Psybeam|Hex|Psyshock|Will-O-Wisp|Shadow Ball|Agility|Eclipse Passage|Psychic|Calm Mind|Phantom Force|Future Sight|Destiny Bond|Moonlight",
+    "masked-raven": "Peck|Leer|Confusion|Thief|Fake Tears|Assurance|Psybeam|Taunt|Torment|Psyshock|Foul Play|Masquerade Mind|Dark Pulse|Psychic|Trick|Nasty Plot|Future Sight|Roost|Memento",
+    "mindfang-serpent": "Poison Sting|Leer|Confusion|Wrap|Acid|Glare|Psybeam|Venoshock|Poison Fang|Hypnosis|Acid Spray|Psyshock|Gastro Acid|Delirium Venom|Psychic|Sludge Bomb|Coil|Calm Mind|Future Sight|Sludge Wave",
+    "falseleaf-line": "Struggle Bug|Leer|Bite|Sand Attack|Assurance|Bug Bite|Scary Face|Feint Attack|Taunt|Slash|Knock Off|Leech Life|Sucker Punch|Falseleaf Rend|Night Slash|X-Scissor|Agility|Lunge|Swords Dance|Throat Chop|Guillotine"
   };
   for (const [id, names] of Object.entries(expected)) {
     const line = lines.find((entry) => entry.id === id);

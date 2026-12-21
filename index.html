@@ -36,7 +36,7 @@
 
     button { font: inherit; }
     .shell { max-width: 1440px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 56px) 48px; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 36px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 36px; }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-mark {
       display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #495748;
@@ -46,6 +46,15 @@
     .brand-name { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: .13em; }
     .brand-sub { color: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
     .online-status { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+    .save-dialog { width: min(520px, calc(100% - 32px)); max-height: 85vh; overflow: auto; padding: 22px; border: 1px solid #799073; border-radius: 16px; background: #19221c; color: var(--text); }
+    .save-dialog::backdrop { background: #080e0ddd; }
+    .save-dialog h2 { margin: 0 0 8px; }
+    .save-dialog p { color: var(--muted); font-size: 12px; }
+    .save-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #202724; }
+    .save-slot-info { flex: 1 1 180px; }
+    .save-slot-info strong, .save-slot-info span { display: block; }
+    .save-slot-info span { color: var(--muted); font-size: 12px; }
+    .save-slot button { white-space: nowrap; }
     .online-status::before { width: 8px; height: 8px; content: ""; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px #c6f36b80; }
 
     .intro { margin-bottom: 28px; }
@@ -77,13 +86,37 @@
       font-size: 58px; filter: drop-shadow(0 10px 12px #00000055);
       transition: transform .25s ease, filter .25s ease;
     }
+    .creature-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .creature-image, .creature-fallback {
+      animation: mon-idle 2s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    .creature-image.attacking, .creature-fallback.attacking {
+      animation: mon-attack .6s ease-in-out;
+    }
     .creature-sprite {
       display: block; width: 75%; height: 100%; background-size: 400% 200%; background-repeat: no-repeat;
-      image-rendering: pixelated; animation: sprite-idle 1.6s steps(4, end) infinite;
+      image-rendering: pixelated; transform-origin: center bottom;
+      animation: sprite-idle 1.6s steps(4, end) infinite, mon-idle 2s ease-in-out infinite;
     }
-    .creature-sprite.attacking { animation: sprite-attack .6s steps(4, end) forwards; }
+    .creature-sprite.attacking { animation: sprite-attack .6s steps(4, end), mon-attack .6s ease-in-out; }
+    .creature-art > :is(.creature-image, .creature-sprite, .creature-fallback),
+    .world-partner > :is(.creature-image, .creature-sprite, .creature-fallback),
+    .evolution-figure > div > :is(.creature-image, .creature-sprite, .creature-fallback),
+    .rival-featured > :is(.creature-image, .creature-sprite, .creature-fallback) {
+      scale: var(--mon-size, 1); transform-origin: center bottom;
+    }
     @keyframes sprite-idle { from { background-position: 0 0; } to { background-position: 133.333333% 0; } }
     @keyframes sprite-attack { from { background-position: 0 100%; } to { background-position: 133.333333% 100%; } }
+    @keyframes mon-idle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-3%) scale(1.02, .98); }
+    }
+    @keyframes mon-attack {
+      0%, 100% { transform: translateX(0) scale(1); }
+      25% { transform: translateX(5%) scale(.96, 1.04); }
+      55% { transform: translateX(-12%) scale(1.08, .95); }
+    }
     .player .creature-art { transform: scaleX(-1); }
     .combatant.hit .creature-art { transform: translateX(14px) rotate(7deg); filter: brightness(1.7); }
     .player.hit .creature-art { transform: translateX(-14px) scaleX(-1) rotate(7deg); }
@@ -171,7 +204,8 @@
     .rival-team p { margin: 4px 0; overflow-wrap: anywhere; font-size: 10px; }
     .rival-mon-active { color: var(--text); font-weight: 750; }
     .rival-featured { display: flex; align-items: center; gap: 10px; min-height: 65px; margin: 7px 0; }
-    .rival-featured img { width: 58px; height: 58px; object-fit: contain; }
+    .rival-featured img, .rival-featured .creature-fallback { width: 58px; height: 58px; object-fit: contain; }
+    .rival-featured .creature-sprite { width: 43.5px; height: 58px; flex: 0 0 43.5px; }
     .rival-health { height: 6px; margin: 5px 0 8px; overflow: hidden; border-radius: 6px; background: #39413d; }
     .rival-health span { display: block; height: 100%; background: var(--lime); transition: width .25s ease; }
     .rival-moves { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -219,6 +253,71 @@
     .battle-conditions { margin: 0; padding: 8px 20px; color: var(--muted); font-size: 11px; }
     .battle-switches { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 20px 14px; }
     .battle-switches:empty { display: none; }
+    .quick-builder .battle-panel { display: none; }
+    .arena-open { max-width: 1500px; }
+    .arena-open > .topbar, .arena-open #online-room, .arena-open #resume-adventure,
+    .arena-open #game-content > .intro, .arena-open #campaign-panel,
+    .arena-open .roster-panel, .arena-open .side-section:not(.arena-log),
+    .arena-open .footer-note { display: none; }
+    .arena-open .layout { grid-template-columns: minmax(0, 1fr) 260px; }
+    .arena-open .side-panel { top: 28px; }
+    .arena-open .battle-panel { border-color: #536e65; background: #141d20; }
+    .arena-open .battle-panel .panel-heading { background: #182b2e; }
+    .arena-open .battle-terrain, .arena-open .battle-conditions { background: #182326; }
+    .arena-open .battle-stage {
+      min-height: 510px; padding: 30px clamp(18px, 5vw, 64px) 65px;
+      background:
+        radial-gradient(ellipse at 50% 5%, #c5f3d54a, transparent 38%),
+        repeating-linear-gradient(105deg, transparent 0 11%, #c3f6e70b 11.2% 12%, transparent 12.2% 23%),
+        linear-gradient(180deg, #263d49 0%, #52746e 43%, #344f48 44%, #1b302c 100%);
+    }
+    .arena-open .battle-stage::before, .arena-open .battle-stage::after {
+      right: auto; bottom: auto; left: auto; width: 42%; height: 22%; border: 2px solid #c9efbc70;
+      border-radius: 50%; background: radial-gradient(ellipse, #bce2a344, #6d94764a 55%, #1c373300 72%);
+      box-shadow: 0 12px 0 #172e2b55;
+    }
+    .arena-open .battle-stage::before { top: 29%; right: 3%; }
+    .arena-open .battle-stage::after { bottom: 11%; left: 3%; width: 49%; height: 25%; opacity: 1; }
+    .arena-open .combatant { width: min(440px, 90%); gap: 15px; }
+    .arena-open .combatant.enemy { margin: 0 0 40px auto; }
+    .arena-open .combatant.player { margin: 0 auto 0 0; }
+    .arena-open .creature-art {
+      flex-basis: clamp(125px, 17vw, 190px); width: clamp(125px, 17vw, 190px);
+      height: clamp(125px, 17vw, 190px); border: 0; border-radius: 0;
+      background: none; box-shadow: none; overflow: visible;
+    }
+    .arena-open .combatant-info {
+      min-width: 0; padding: 12px 14px; border: 1px solid #a9c5ae80; border-radius: 12px;
+      background: #172620e8; box-shadow: 0 8px 20px #0005;
+    }
+    .arena-open .health-track { width: clamp(70px, 10vw, 145px); }
+    .arena-open .battle-message {
+      right: 16px; bottom: 12px; left: 16px; padding: 10px 15px; border: 1px solid #75978a;
+      border-radius: 10px; background: #101e1ceF; color: #f0f3ef; font-size: 13px;
+    }
+    .arena-open:not(.adventure-arena) #use-tonic, .arena-open:not(.adventure-arena) #use-orb,
+    .arena-open #reset-button, .arena-open #return-to-map { display: none; }
+    .adventure-arena { max-width: 1280px; }
+    .adventure-arena .layout { grid-template-columns: minmax(0, 1fr); }
+    .adventure-arena .side-panel { position: static; }
+    .adventure-arena .battle-stage { min-height: 410px; height: clamp(410px, 56vh, 590px); }
+    .adventure-arena .combatant { position: absolute; inset: 0; width: auto; margin: 0; pointer-events: none; }
+    .adventure-arena .combatant.enemy, .adventure-arena .combatant.player { margin: 0; }
+    .adventure-arena .creature-art { position: absolute; width: clamp(150px, 24vw, 270px); height: clamp(150px, 24vw, 270px); }
+    .adventure-arena .enemy .creature-art { top: 8%; right: 9%; width: clamp(130px, 20vw, 220px); height: clamp(130px, 20vw, 220px); }
+    .adventure-arena .player .creature-art { bottom: 17%; left: 9%; }
+    .adventure-arena .combatant-info { position: absolute; width: min(36%, 320px); text-align: left; }
+    .adventure-arena .enemy .combatant-info { top: 8%; left: 5%; }
+    .adventure-arena .player .combatant-info { right: 5%; bottom: 23%; }
+    .adventure-arena .health-row { flex-direction: row; }
+    .adventure-arena .health-track { flex: 1; width: auto; }
+    .adventure-arena .battle-stage::before { top: 36%; right: 4%; }
+    .adventure-arena .battle-stage::after { bottom: 15%; left: 4%; }
+    .adventure-arena .battle-message { min-height: 48px; display: grid; align-items: center; text-align: left; }
+    .adventure-arena .battle-footer { justify-content: flex-start; gap: 20px; }
+    .adventure-arena .battle-footer .text-button { min-height: 36px; }
+    .arena-actions[hidden] { display: none; }
+    .arena-actions { display: flex; flex-wrap: wrap; gap: 16px; }
     .ability-select { display: block; max-width: 100%; margin-top: 5px; padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 10px; }
     .move-selectors { margin-top: 6px; color: var(--muted); font-size: 10px; }
     .move-selectors summary { cursor: pointer; }
@@ -261,7 +360,10 @@
     .professor-dialogue p { min-height: 5em; margin: 12px 0 0; color: #e1e9e1; font-size: 14px; line-height: 1.7; }
     .dialogue-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
     @keyframes mon-entrance { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .professor-sprite, .intro-mon, .creature-sprite, .creature-sprite.attacking { animation: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .professor-sprite, .intro-mon, .creature-sprite, .creature-sprite.attacking,
+      .creature-image, .creature-image.attacking, .creature-fallback, .creature-fallback.attacking { animation: none; }
+    }
     .starter-selection { max-width: 940px; margin: auto; text-align: center; }
     .starter-selection > p { color: var(--muted); }
     .starter-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
@@ -282,10 +384,14 @@
     .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
     .world-map { position: absolute; top: 50%; left: 50%; width: min(100%, 166.6667vh); width: min(100%, 166.6667dvh); aspect-ratio: 5 / 3; overflow: hidden; background: #263b3b; transform: translate(-50%, -50%); outline-offset: -3px; touch-action: manipulation; }
     .world-map > canvas { display: block; width: 100%; height: 100%; }
+    [data-direction] { touch-action: none; }
     .world-map > .world-foreground { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
-    .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
+    .world-map > canvas.world-pan { position: absolute; width: 116%; height: 120%; left: -8%; top: -10%; }
+    .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
     .world-avatar svg { width: 64%; height: 94%; transform: perspective(350px) rotateX(7deg); transform-origin: center bottom; filter: drop-shadow(0 2px 2px #07110d99); }
-    .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; transition: left .14s linear, top .14s linear; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
+    .world-avatar.world-walking svg { animation: world-walk .3s ease-in-out infinite alternate; }
+    @keyframes world-walk { to { transform: perspective(350px) rotateX(7deg) translateY(-4px) rotate(2deg); } }
+    .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
     .world-partner img { width: 75%; height: 75%; object-fit: contain; image-rendering: pixelated; }
     .world-partner .creature-sprite { width: 65%; height: 80%; image-rendering: pixelated; }
     .world-hud-bottom { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; max-height: 55%; overflow-y: auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #101b18ee 40%); }
@@ -301,12 +407,14 @@
     .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
     .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: #344c36; }
     .character-preview svg { width: 100%; max-height: 190px; }
+    .professor-preview { display: grid; place-items: center; width: 90px; height: 130px; margin-top: 6px; border-radius: 12px; background: #344c36; }
+    .professor-preview svg { width: 100%; height: 100%; }
     .character-fields { display: grid; gap: 12px; }
     .character-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
     .character-fields select, .character-fields input { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
     .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
     @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .world-avatar, .world-partner { transition: none; } .screen-fade { animation-duration: .01s; } }
+    @media (prefers-reduced-motion: reduce) { .world-avatar.world-walking svg { animation: none; } .screen-fade { animation-duration: .01s; } }
     @media (max-width: 420px) { .character-layout { grid-template-columns: 90px 1fr; gap: 12px; } }
     .evolution-overlay[hidden] { display: none; }
     .evolution-overlay { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 18px; background: #080e0ddd; }
@@ -330,7 +438,6 @@
       .campaign-map { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .creature-art { flex-basis: 84px; width: 84px; height: 84px; font-size: 48px; }
       .battle-stage { min-height: 320px; }
-      .creature-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
     }
     @media (max-width: 700px) {
       .shell { padding-top: 18px; }
@@ -351,6 +458,18 @@
       .starter-option small { font-size: 10px; }
       .side-panel .side-section { padding: 14px; }
       .side-panel .side-section:first-child { padding-top: 16px; }
+      .arena-open .layout { grid-template-columns: 1fr; }
+      .arena-open .side-panel { grid-row: auto; }
+      .arena-open .battle-stage { min-height: 410px; }
+      .arena-open .combatant.enemy { margin-bottom: 20px; }
+      .arena-open .creature-art { flex-basis: 120px; width: 120px; height: 120px; }
+      .adventure-arena .combatant-info { width: 46%; padding: 10px; }
+      .adventure-arena .combatant .name { font-size: 15px; }
+      .adventure-arena .enemy .combatant-info { left: 3%; }
+      .adventure-arena .player .combatant-info { right: 3%; bottom: 25%; }
+      .adventure-arena .player .creature-art { left: 3%; width: min(42%, 170px); height: auto; aspect-ratio: 1; }
+      .adventure-arena .enemy .creature-art { right: 3%; width: min(38%, 145px); height: auto; aspect-ratio: 1; }
+      .adventure-arena .battle-message { font-size: 12px; }
     }
     @media (max-width: 420px) {
       .battle-controls { padding-right: 12px; padding-left: 12px; }
@@ -368,7 +487,7 @@
   </style>
 </head>
 <body>
-  <div class="shell">
+  <div class="shell" id="shell">
     <header class="topbar" id="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">✦</div>
@@ -377,10 +496,11 @@
           <div class="brand-sub">Creature Arena</div>
         </div>
       </div>
-      <div class="online-status" id="connection-status">Creature RPG · Local play</div>
+      <div class="online-status"><span id="connection-status">Creature RPG · Local play</span><button class="onboarding-secondary" id="manage-saves" type="button">SAVE FILES</button></div>
     </header>
 
     <main>
+      <p id="save-load-error" role="alert" hidden>Could not read the current save. Progress will not be overwritten. Open Save Files to choose or delete a save.</p>
       <button class="onboarding-primary" id="resume-adventure" type="button" hidden>RESUME ADVENTURE</button>
       <section class="panel onboarding-panel" id="adventure-onboarding" aria-live="polite">
         <div class="onboarding-screen onboarding-start" id="onboarding-start">
@@ -437,6 +557,10 @@
               <label>Hair color
                 <select id="character-hair"><option value="brown">Brown</option><option value="black">Black</option><option value="blond">Blond</option><option value="auburn">Auburn</option><option value="silver">Silver</option></select>
               </label>
+              <label>Professor Narsturk
+                <select id="professor-preference"><option value="man">Man</option><option value="woman">Woman</option></select>
+                <span class="professor-preview" id="professor-preview" role="img" aria-label="Professor Narsturk preview"></span>
+              </label>
               <button class="onboarding-primary" id="character-submit" type="submit">WAKE UP IN FERNLIGHT</button>
             </div>
           </form>
@@ -448,12 +572,13 @@
           <div><h2 id="world-title">Your home</h2><p id="world-objective"></p></div>
           <div class="world-heading-actions">
             <button class="onboarding-secondary" id="edit-character" type="button">Change character</button>
+            <button class="onboarding-secondary" id="world-saves" type="button">Save files</button>
             <button class="onboarding-secondary" id="world-menu" type="button">MENU</button>
           </div>
         </div>
         <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Walk into doors to enter. Use arrow keys or WASD to move, Enter or Space to interact."></div>
         <div class="world-hud-bottom">
-          <p class="world-help">Walk into doors to enter. Focus the map to move with arrow keys or WASD and interact with Enter or Space, or use the controls below.</p>
+          <p class="world-help">Walk into doors to enter. Hold arrow keys or WASD to move, combine directions to walk diagonally, and use Enter or Space to interact. You can also hold the controls below.</p>
           <div class="world-controls" aria-label="Map controls">
             <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
             <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
@@ -466,6 +591,10 @@
             <h3>Monstore</h3>
             <p id="monstore-stock" role="status"></p>
             <button class="onboarding-primary" id="buy-orb" type="button">BUY MON ORB · 100 COINS</button>
+            <button class="onboarding-primary" id="buy-leaf-stone" type="button">BUY LEAF STONE · 500 COINS</button>
+            <button class="onboarding-primary" id="buy-dusk-stone" type="button">BUY DUSK STONE · 500 COINS</button>
+            <button class="onboarding-secondary" id="use-leaf-stone" type="button">USE LEAF STONE ON REEDRAFTER</button>
+            <button class="onboarding-secondary" id="use-dusk-stone" type="button">USE DUSK STONE ON REEDRAFTER AT NIGHT</button>
             <button class="onboarding-secondary" id="close-monstore" type="button">LEAVE STORE</button>
           </div>
         </div>
@@ -501,14 +630,15 @@
         <div class="online-actions">
           <button class="onboarding-primary" id="online-consent-accept" type="button">I AGREE</button>
           <button class="onboarding-secondary" id="online-consent-decline" type="button">NOT NOW</button>
+          <button class="onboarding-secondary" id="consent-saves" type="button">SAVE FILES</button>
         </div>
       </dialog>
       <div class="screen-fade" id="screen-fade" aria-hidden="true" hidden></div>
       <div id="game-content" hidden>
       <section class="intro">
-        <div class="eyebrow">Explore the region. Earn your place.</div>
-        <h1>Your journey starts here.</h1>
-        <p>Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.</p>
+        <div class="eyebrow" id="intro-eyebrow">Explore the region. Earn your place.</div>
+        <h1 id="intro-heading">Your journey starts here.</h1>
+        <p id="intro-description">Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.</p>
       </section>
 
       <section class="panel campaign-panel" id="campaign-panel" aria-labelledby="campaign-heading">
@@ -541,7 +671,7 @@
 
       <div class="layout">
         <div class="main-column">
-          <section class="panel" aria-labelledby="battle-heading">
+          <section class="panel battle-panel" aria-labelledby="battle-heading">
             <div class="panel-heading">
               <h2 id="battle-heading" tabindex="-1">ARENA BATTLE</h2>
               <span class="match-label" id="match-label">No active match</span>
@@ -588,16 +718,20 @@
               <button class="text-button" id="use-orb" type="button" disabled>Use Mon Orb (0)</button>
               <button class="text-button" id="reset-button">Reset battle</button>
               <button class="text-button" id="return-to-map" type="button" hidden>Return to map</button>
+              <div class="arena-actions" id="arena-actions" hidden>
+                <button class="text-button" id="arena-rematch" type="button" hidden>Battle again</button>
+                <button class="text-button" id="arena-back" type="button">Back to team</button>
+              </div>
             </div>
           </section>
 
           <section class="panel roster-panel">
             <div class="panel-heading">
               <h2>CREATURE INDEX</h2>
-              <span class="small-label">Your notes · 18 evolution lines</span>
+              <span class="small-label" id="roster-count"></span>
             </div>
             <div class="roster-list" id="roster-list"></div>
-            <p class="roster-tip">Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.</p>
+            <p class="roster-tip" id="roster-tip"></p>
           </section>
         </div>
 
@@ -610,6 +744,8 @@
               <button class="mode-button" id="quick-mode" type="button" aria-pressed="false">Quick battle</button>
             </div>
             <p class="mode-description" id="mode-description">Win battles to earn XP and level up your team.</p>
+            <button class="text-button" id="import-adventure-team" type="button" hidden>Copy Adventure team</button>
+            <p class="queue-note" id="quick-team-status" role="status" hidden></p>
             <button class="start-button" id="start-button" disabled>START ADVENTURE</button>
             <p class="queue-note" id="queue-note">Choose up to six Mon to enter the arena.</p>
           </section>
@@ -621,7 +757,7 @@
             </div>
             <p class="queue-note" id="save-state">Progress saved on this device</p>
           </section>
-          <section class="side-section">
+          <section class="side-section arena-log">
             <h2>Battle log</h2>
             <ul class="activity" id="battle-log" aria-live="polite">
               <li class="muted">Your battle updates will show up here.</li>
@@ -634,6 +770,13 @@
     </main>
   </div>
 
+  <dialog class="save-dialog" id="save-dialog" aria-labelledby="save-dialog-title">
+    <h2 id="save-dialog-title">Save files</h2>
+    <p>Choose one of three independent saves. Switching or deleting the current save reloads the game and ends any battle in progress.</p>
+    <div id="save-slots"></div>
+    <p id="save-dialog-message" role="status"></p>
+    <button class="onboarding-secondary" id="close-save-dialog" type="button">CLOSE</button>
+  </dialog>
   <div class="evolution-overlay" id="evolution-overlay" hidden>
     <div class="evolution-dialog" role="dialog" aria-modal="true" aria-labelledby="evolution-heading" aria-describedby="evolution-description">
       <h2 id="evolution-heading">Evolution!</h2>
@@ -643,6 +786,7 @@
       </div>
       <p id="evolution-description" aria-live="polite"></p>
       <button class="onboarding-primary" id="evolution-continue" type="button">Continue</button>
+      <button class="onboarding-secondary" id="evolution-saves" type="button">Save files</button>
     </div>
   </div>
   <script src="new-mons.js"></script>
@@ -743,6 +887,20 @@
     ];
 
     creatures.push(...newCreatures);
+    const creatureSizes = new Map();
+    const smallCreatureLines = new Set(["tidewish", "current-weaver", "wind-courier", "masked-raven", "falseleaf-line"]);
+    const largeCreatureLines = new Set(["rime-drake", "living-caldera", "river-sovereign", "glacier-sentinel", "deep-miner", "winter-grove", "sunken-voyage"]);
+    creatures.forEach((creature) => {
+      const sizes = smallCreatureLines.has(creature.id) ? [.48, .64, .8]
+        : largeCreatureLines.has(creature.id) ? [.62, .83, 1.08] : [.58, .77, .96];
+      creature.stages.forEach((form, index) => {
+        const finalStage = index === creature.stages.length - 1 && !creature.branches;
+        creatureSizes.set(form.name, sizes[index === 0 ? 0 : finalStage ? 2 : 1]);
+      });
+      Object.values(creature.branches || {}).forEach((form) => creatureSizes.set(form.name, sizes[2]));
+    });
+    creatureSizes.set("Bloomarsh", 1.02);
+    creatureSizes.set("Mourndrift", .9);
     creatures.forEach((creature) => {
       creature.stages.forEach((form) => { form.abilities ||= form.ability.split(/\s*(?:\/|· HA)\s*/); });
       creature.moves.forEach((move) => {
@@ -806,8 +964,8 @@
     ];
     const newWildHabitats = [
       [{ id: "wind-courier" }, { id: "winter-grove" }],
-      [{ id: "sunken-voyage" }],
-      [{ id: "frost-swan" }],
+      [{ id: "sunken-voyage" }, { id: "drifting-garden" }, { id: "tidewish" }, { id: "river-sovereign" }, { id: "current-weaver" }],
+      [{ id: "frost-swan" }, { id: "glacier-sentinel" }],
       [{ id: "deep-miner" }],
       [{ id: "winter-grove" }, { id: "wishing-star", minLevel: 30 }],
       [{ id: "wind-courier" }],
@@ -906,7 +1064,22 @@
     };
 
     const SAVE_KEY = "wildbound-rpg-save-v1";
+    const ACTIVE_SLOT_KEY = "mon-game-active-save-slot";
+    const SAVE_SLOT_COUNT = 3;
+    function saveKey(slot) {
+      return slot === 1 ? SAVE_KEY : `${SAVE_KEY}-slot-${slot}`;
+    }
+    let activeSaveSlot = 1;
+    try {
+      const selected = Number(sessionStorage.getItem(ACTIVE_SLOT_KEY));
+      if (Number.isInteger(selected) && selected >= 1 && selected <= SAVE_SLOT_COUNT) activeSaveSlot = selected;
+    } catch (error) {
+      console.error("Could not restore the selected save slot.", error);
+    }
+    let saveReadError = false;
+    let saveWriteError = false;
     const MAX_LEVEL = 80;
+    const QUICK_BATTLE_LEVEL = 100;
     const MAX_PARTY = 6;
     const ORB_PRICE = 100;
     const STARTING_COINS = 300;
@@ -918,10 +1091,17 @@
     const rosterList = $("roster-list");
     const battleLog = $("battle-log");
     let gameMode = "adventure";
+    let quickArenaOpen = false;
     let worldMenuOpen = false;
     let selectedStarterId = null;
     let dialogueIndex = 0;
     let partnerPosition = null;
+    let walkingPosition = null;
+    let renderedWorldCamera = null;
+    const heldWorldKeys = new Map();
+    const heldWorldPointers = new Map();
+    let worldWalkFrame = null;
+    let lastWorldWalkTime = null;
     const introDialogue = [
       { label: "Asterwild Field Research Center", text: "Welcome to Asterwild! I’m Professor Narsturk, and this is my companion Chipling. Together we study the remarkable Mon who inhabit our region." },
       { label: "Meet Chipling", text: "Chipling is a curious little Mon who loves exploring ancient stonework. Like Chipling, every Mon in Asterwild has its own story, strengths, and personality." },
@@ -936,7 +1116,7 @@
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
         starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
-        trainerVictories: {}, complete: false
+        professor: "man", trainerVictories: {}, complete: false
       };
     }
 
@@ -988,9 +1168,9 @@
           world.place = null;
         }
       }
-      if (world && (world.scene === "town" ||
-          (world.scene === "region" && regionPlaces.some((place) => place.id === world.place && place.kind === "town"))) &&
-          fernlightWorld.isBlocked(world.scene, world.x, world.y, true)) {
+      const worldPlace = world?.scene === "region" ? regionPlaces.find((place) => place.id === world.place) : null;
+      if (world && fernlightWorld.isBlocked(world.scene, world.x, world.y,
+          world.scene === "town" || worldPlace?.kind === "town", worldPlace)) {
         world.x = 2;
         world.y = 3;
       }
@@ -1000,6 +1180,7 @@
         clues: Number.isInteger(saved.clues) ? Math.max(0, Math.min(3, saved.clues)) : 0,
         started,
         introComplete: started && (saved.introComplete === true || legacyAdventure),
+        professor: saved.professor === "woman" ? "woman" : "man",
         starterCreatureId,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
         world, sharedJourney: saved.sharedJourney ?? null,
@@ -1011,13 +1192,15 @@
     }
 
     function emptyProgress() {
-      return { creatures: {}, wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, campaign: emptyCampaign() };
+      return { creatures: {}, quickTeam: [], wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, stones: { leaf: 0, dusk: 0 }, campaign: emptyCampaign() };
     }
 
     function loadProgress() {
       try {
-        const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-        if (!saved || typeof saved !== "object") return emptyProgress();
+        const raw = localStorage.getItem(saveKey(activeSaveSlot));
+        if (raw === null) return emptyProgress();
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Invalid save format.");
         return {
           creatures: saved.creatures && typeof saved.creatures === "object" ? saved.creatures : {},
           wins: Number.isSafeInteger(saved.wins) && saved.wins >= 0 ? saved.wins : 0,
@@ -1025,9 +1208,13 @@
           tonics: Number.isSafeInteger(saved.tonics) && saved.tonics >= 0 ? saved.tonics : 0,
           coins: Number.isSafeInteger(saved.coins) && saved.coins >= 0 ? saved.coins : STARTING_COINS,
           orbs: Number.isSafeInteger(saved.orbs) && saved.orbs >= 0 ? saved.orbs : STARTING_ORBS,
-          campaign: normalizeCampaign(saved.campaign)
+          stones: Object.fromEntries(["leaf", "dusk"].map((kind) =>
+            [kind, Number.isSafeInteger(saved.stones?.[kind]) && saved.stones[kind] >= 0 ? saved.stones[kind] : 0])),
+          campaign: normalizeCampaign(saved.campaign),
+          quickTeam: normalizeQuickTeam(saved.quickTeam)
         };
       } catch (error) {
+        saveReadError = true;
         console.error("Could not load the saved RPG progress.", error);
         return emptyProgress();
       }
@@ -1040,21 +1227,96 @@
     function creatureProgress(creature) {
       const saved = progress.creatures[creature.id];
       if (!saved || !Number.isInteger(saved.level) || saved.level < 1 || saved.level > MAX_LEVEL || !Number.isInteger(saved.xp) || saved.xp < 0) {
-        progress.creatures[creature.id] = { level: 1, xp: 0 };
+        progress.creatures[creature.id] = { level: 1, xp: 0, friendship: 0 };
       }
-      return progress.creatures[creature.id];
+      const current = progress.creatures[creature.id];
+      if (!Number.isInteger(current.friendship)) current.friendship = 0;
+      return current;
     }
 
     function xpForNextLevel(level) {
       return 45 + level * 5;
     }
 
-    function formAtLevel(creature, level = creatureProgress(creature).level) {
+    function quickStages(creature) {
+      return [...creature.stages, ...Object.values(creature.branches || {})];
+    }
+
+    function quickMoveRows(creature, form) {
+      const branch = Object.entries(creature.branches || {}).find(([, stage]) => stage === form)?.[0];
+      const stageIndex = creature.stages.indexOf(form);
+      const reachedStage = branch ? creature.stages.length : stageIndex;
+      const stageMoves = creature.stageEvolutionMoves || {};
+      const futureMoves = new Set(Object.entries(stageMoves)
+        .filter(([name]) => creature.stages.findIndex((stage) => stage.name === name) > reachedStage)
+        .map(([, move]) => move));
+      if (form !== creature.stages.at(-1) && !branch) {
+        (creature.evolutionMoves || []).forEach((move) => futureMoves.add(move[1]));
+      }
+      return [
+        ...creature.moves.filter((move) => !futureMoves.has(move[1])),
+        ...(branch ? creature.branchMoves?.[branch] || [] : []),
+        ...(form === creature.stages.at(-1) && !creature.branches ? creature.evolutionMoves || [] : [])
+      ].filter((move, index, rows) => rows.findIndex((other) => other[1] === move[1]) === index);
+    }
+
+    function normalizeQuickTeam(entries) {
+      if (!Array.isArray(entries)) return [];
+      const team = [];
+      entries.forEach((entry) => {
+        const creature = creatures.find((mon) => mon.id === entry?.id);
+        if (!creature || team.length >= MAX_PARTY || team.some((member) => member.id === creature.id)) return;
+        const form = quickStages(creature).find((stage) => stage.name === entry.form) || creature.stages[0];
+        const abilities = form.abilities || [];
+        const legalMoves = quickMoveRows(creature, form).map((move) => move[1]);
+        const moves = Array.isArray(entry.moves) ? entry.moves.filter((name, index) =>
+          legalMoves.includes(name) && entry.moves.indexOf(name) === index).slice(0, 4) : [];
+        team.push({ id: creature.id, form: form.name,
+          ability: abilities.includes(entry.ability) ? entry.ability : abilities[0] || null, moves });
+      });
+      return team;
+    }
+
+    function quickBuild(creature) {
+      return progress.quickTeam.find((entry) => entry.id === creature.id);
+    }
+
+    function currentLevel(creature) {
+      return gameMode === "quick" ? QUICK_BATTLE_LEVEL : creatureProgress(creature).level;
+    }
+
+    function formAtLevel(creature, level = currentLevel(creature), useQuick = gameMode === "quick") {
+      if (useQuick) {
+        return quickStages(creature).find((stage) => stage.name === quickBuild(creature)?.form) || creature.stages.at(-1);
+      }
+      const saved = creatureProgress(creature);
+      if (creature.branches && creature.branches[saved.branch] && level >= creature.stages.at(-1).level) {
+        return creature.branches[saved.branch];
+      }
+      if (creature.friendshipFinalLevel) {
+        return saved.friendshipEvolved && level >= creature.friendshipFinalLevel
+          ? creature.stages.at(-1)
+          : creature.stages.slice(0, -1).reduce((form, stage) => level >= stage.level ? stage : form, creature.stages[0]);
+      }
+      if (creature.friendshipEvolution && saved.friendship >= 255) {
+        return creature.stages.at(-1);
+      }
       return creature.stages.reduce((form, stage) => level >= stage.level ? stage : form, creature.stages[0]);
     }
 
-    function learnedMoves(creature, level) {
-      return creature.moves.filter(([learnLevel]) => learnLevel <= level)
+    function learnedMoves(creature, level, useQuick = gameMode === "quick") {
+      let rows;
+      if (useQuick) {
+        rows = quickMoveRows(creature, formAtLevel(creature, level, true));
+      } else {
+        const saved = creatureProgress(creature);
+        const branchMoves = creature.branches && formAtLevel(creature, level, false) === creature.branches[saved.branch]
+          ? creature.branchMoves[saved.branch] : [];
+        const evolutionMoves = creature.evolutionMoves && formAtLevel(creature, level, false) === creature.stages.at(-1)
+          ? creature.evolutionMoves : [];
+        rows = [...creature.moves, ...branchMoves, ...evolutionMoves].filter(([learnLevel]) => learnLevel <= level);
+      }
+      return rows
         .map(([, name, type, power, category, displayPower]) => ({
           name, type, category,
           power: category === "Status" ? 0 : power + Math.floor((level - 1) / 10),
@@ -1062,10 +1324,11 @@
         }));
     }
 
-    function creatureStats(creature, level = creatureProgress(creature).level, useSelection = true) {
-      const form = formAtLevel(creature, level);
-      const learned = learnedMoves(creature, level);
-      const saved = useSelection ? creatureProgress(creature).moves : null;
+    function creatureStats(creature, level = currentLevel(creature), useSelection = true, useQuick = gameMode === "quick") {
+      const form = formAtLevel(creature, level, useQuick);
+      const learned = learnedMoves(creature, level, useQuick);
+      const build = useSelection ? (useQuick ? quickBuild(creature) : creatureProgress(creature)) : null;
+      const saved = build?.moves;
       const selected = Array.isArray(saved) ? saved.filter((name, index) =>
         saved.indexOf(name) === index && learned.some((move) => move.name === name)
       ).slice(0, 4) : [];
@@ -1075,6 +1338,7 @@
       if (!Array.isArray(saved)) selected.reverse();
       return {
         level, form, maxHp: form.hp + Math.floor((level - 1) * 0.7),
+        ability: form.abilities?.includes(build?.ability) ? build.ability : form.abilities?.[0] || null,
         moves: selected.map((name) => learned.find((move) => move.name === name))
       };
     }
@@ -1111,15 +1375,113 @@
     }
 
     function saveProgress() {
+      if (saveReadError) {
+        $("save-state").textContent = "Save failed — this save file could not be read";
+        return false;
+      }
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+        localStorage.setItem(saveKey(activeSaveSlot), JSON.stringify(progress));
+        saveWriteError = false;
         $("save-state").textContent = "Progress saved on this device";
         return true;
       } catch (error) {
+        saveWriteError = true;
         console.error("Could not save the RPG progress.", error);
         $("save-state").textContent = "Save failed — browser storage is unavailable";
         return false;
       }
+    }
+
+    function renderSaveSlots() {
+      const slots = $("save-slots");
+      slots.replaceChildren();
+      $("save-dialog-message").textContent = "";
+      for (let slot = 1; slot <= SAVE_SLOT_COUNT; slot++) {
+        let raw;
+        try {
+          raw = localStorage.getItem(saveKey(slot));
+        } catch (error) {
+          console.error("Could not read the save files.", error);
+          $("save-dialog-message").textContent = "Could not read save files. Check browser storage and try again.";
+          return;
+        }
+        let saved = null;
+        let invalid = false;
+        if (raw !== null) {
+          try {
+            saved = JSON.parse(raw);
+            invalid = !saved || typeof saved !== "object" || Array.isArray(saved);
+          } catch (error) {
+            console.error(`Could not read save slot ${slot}.`, error);
+            invalid = true;
+          }
+        }
+        const row = document.createElement("div");
+        row.className = "save-slot";
+        const info = document.createElement("div");
+        info.className = "save-slot-info";
+        const title = document.createElement("strong");
+        title.textContent = `Save ${slot}${slot === activeSaveSlot ? " · Current" : ""}`;
+        const summary = document.createElement("span");
+        summary.textContent = invalid ? "Unreadable save" : !saved ? "Empty"
+          : saved.campaign?.starterCreatureId
+            ? `${Number.isInteger(saved.campaign.badges) ? saved.campaign.badges : 0} badges · Adventure`
+            : saved.campaign?.started ? "Adventure started" : "New adventure";
+        info.append(title, summary);
+        const choose = document.createElement("button");
+        choose.type = "button";
+        choose.className = "onboarding-primary";
+        choose.textContent = slot === activeSaveSlot ? "CURRENT" : saved ? "LOAD" : "NEW GAME";
+        choose.disabled = slot === activeSaveSlot || invalid;
+        choose.addEventListener("click", () => selectSaveSlot(slot));
+        row.append(info, choose);
+        if (raw !== null) {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "onboarding-secondary";
+          remove.textContent = "DELETE";
+          remove.setAttribute("aria-label", `Delete save ${slot}`);
+          remove.addEventListener("click", () => deleteSaveSlot(slot));
+          row.append(remove);
+        }
+        slots.append(row);
+      }
+    }
+
+    function selectSaveSlot(slot) {
+      if (slot === activeSaveSlot) return;
+      if ((state.active || window.multiplayer?.rivalBattleBlockReason?.()) &&
+          !window.confirm("Switching saves leaves your current battle. Continue?")) return;
+      try {
+        sessionStorage.setItem(ACTIVE_SLOT_KEY, String(slot));
+      } catch (error) {
+        console.error("Could not select the save slot.", error);
+        $("save-dialog-message").textContent = "Could not switch saves. Check browser storage and try again.";
+        return;
+      }
+      location.reload();
+    }
+
+    function deleteSaveSlot(slot) {
+      const warning = slot === activeSaveSlot
+        ? `Delete save ${slot}? This permanently erases its progress and reloads the game.`
+        : `Delete save ${slot}? This permanently erases its progress.`;
+      if (!window.confirm(warning)) return;
+      try {
+        sessionStorage.removeItem(slot === 1 ? "mon-game-room-session" : `mon-game-room-session-slot-${slot}`);
+        localStorage.removeItem(saveKey(slot));
+      } catch (error) {
+        console.error("Could not delete the save file.", error);
+        $("save-dialog-message").textContent = "Could not delete the save. Check browser storage and try again.";
+        return;
+      }
+      if (slot === activeSaveSlot) location.reload();
+      else renderSaveSlots();
+    }
+
+    function openSaveDialog() {
+      renderSaveSlots();
+      $("save-dialog").showModal();
     }
 
     function renderProfile() {
@@ -1128,15 +1490,42 @@
       const averageLevel = creatures.length
         ? Math.floor(creatures.reduce((sum, creature) => sum + creatureProgress(creature).level, 0) / creatures.length)
         : 1;
-      $("save-state").textContent = `Progress saved on this device · Creature average Lv. ${averageLevel}`;
+      $("save-state").textContent = saveReadError ? "Save unavailable — open Save Files"
+        : saveWriteError ? "Save failed — browser storage is unavailable"
+          : `Progress saved on this device · Creature average Lv. ${averageLevel}`;
     }
 
     function creatureArtwork(form) {
       const image = document.createElement("img");
+      image.className = "creature-image";
+      const size = creatureSizes.get(form.name) ?? 1;
+      image.style.setProperty("--mon-size", size);
       const filename = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      let artwork = image;
+      function replaceArtwork(next) {
+        const attacking = artwork.classList.contains("attacking");
+        next.style.setProperty("--mon-size", size);
+        artwork.replaceWith(next);
+        artwork = next;
+        if (attacking) animateMonAttack(next);
+      }
+      function showFallback() {
+        if (artwork !== image) return;
+        const fallback = document.createElement("span");
+        fallback.className = "creature-fallback";
+        fallback.setAttribute("role", "img");
+        fallback.setAttribute("aria-label", form.name);
+        fallback.textContent = form.emoji;
+        replaceArtwork(fallback);
+      }
       image.src = `art/${filename}.png`;
       image.alt = form.name;
-      image.addEventListener("error", () => image.replaceWith(document.createTextNode(form.emoji)), { once: true });
+      image.addEventListener("error", showFallback, { once: true });
+
+      if (["glimlet", "orbitelle", "orraculon", "hushkit", "havenna", "sprigpup", "reedrafter", "bloomarsh", "mourndrift", "chillusk", "tuskerry", "borealrus", "bubblush", "frillune", "nudilune",
+        "rillisk", "torrasil", "cataragon", "dewskiff", "rillweave", "skimmerach",
+        "wispurr", "penumbral", "eclipsynx", "rooklet", "masquill", "corvoracle",
+        "viplit", "mesmobra", "oracobra", "niphide", "veilnymph", "gloamantis"].includes(filename)) return image;
 
       const sheet = new Image();
       sheet.addEventListener("load", () => {
@@ -1145,7 +1534,7 @@
         sprite.setAttribute("role", "img");
         sprite.setAttribute("aria-label", form.name);
         sprite.style.backgroundImage = `url("art/sprites/${filename}.png")`;
-        image.replaceWith(sprite);
+        replaceArtwork(sprite);
       }, { once: true });
       sheet.addEventListener("error", () => {
         console.error(`Could not load sprite sheet for ${form.name}.`);
@@ -1154,11 +1543,22 @@
       return image;
     }
 
+    const attackTimers = new WeakMap();
+    function animateMonAttack(artwork) {
+      const previous = attackTimers.get(artwork);
+      if (previous !== undefined) window.clearTimeout(previous);
+      artwork.classList.remove("attacking");
+      void artwork.offsetWidth;
+      artwork.classList.add("attacking");
+      attackTimers.set(artwork, window.setTimeout(() => {
+        artwork.classList.remove("attacking");
+        attackTimers.delete(artwork);
+      }, 600));
+    }
+
     function animateAttack(side) {
-      const sprite = $(`${side}-art`).querySelector(".creature-sprite");
-      if (!sprite) return;
-      sprite.classList.add("attacking");
-      window.setTimeout(() => sprite.classList.remove("attacking"), 600);
+      const artwork = $(`${side}-art`).firstElementChild;
+      if (artwork) animateMonAttack(artwork);
     }
 
     let evolutionQueue = [];
@@ -1240,7 +1640,7 @@
 
     function renderDialogue() {
       const dialogue = introDialogue[dialogueIndex];
-      $("professor-sprite").innerHTML = fernlightWorld.avatarSvg(progress.campaign.world?.avatar, "professor");
+      $("professor-sprite").innerHTML = professorSprite();
       $("intro-scene").dataset.scene = dialogue.scene || "wilds";
       $("intro-scene-label").textContent = dialogue.label;
       $("dialogue-count").textContent = `${dialogueIndex + 1} / ${introDialogue.length}`;
@@ -1342,13 +1742,20 @@
       $("character-age").value = value.age;
       $("character-skin").value = value.skin;
       $("character-hair").value = value.hair;
+      $("professor-preference").value = progress.campaign.professor;
       renderCharacterPreview();
+    }
+
+    function professorSprite(preference = progress.campaign.professor) {
+      return fernlightWorld.avatarSvg({ ...fernlightWorld.defaultAvatar,
+        style: preference === "woman" ? "girl" : "boy" }, "professor");
     }
 
     function renderCharacterPreview() {
       const candidate = characterFormValue();
       candidate.age = fernlightWorld.normalizeAvatar(candidate)?.age || fernlightWorld.defaultAvatar.age;
       $("character-preview").innerHTML = fernlightWorld.avatarSvg(candidate);
+      $("professor-preview").innerHTML = professorSprite($("professor-preference").value);
     }
 
     function fadeScreen() {
@@ -1388,12 +1795,21 @@
       $("world-message").textContent = "Welcome to Fernlight Town!";
     }
 
+    function worldView() {
+      const world = progress.campaign.world;
+      if (!walkingPosition || walkingPosition.scene !== world.scene || walkingPosition.place !== world.place ||
+          walkingPosition.cellX !== world.x || walkingPosition.cellY !== world.y) return world;
+      return { ...world, x: walkingPosition.x, y: walkingPosition.y };
+    }
+
     function renderWorld() {
       const world = progress.campaign.world;
+      const view = worldView();
       const interior = fernlightWorld.isInterior(world.scene);
       const house = world.scene === "house";
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      const camera = fernlightWorld.cameraFor(world, regionAreas);
+      const camera = fernlightWorld.cameraFor(view, regionAreas);
+      renderedWorldCamera = camera;
       const exitDirections = world.x === 4 ? "Press Down to walk to the marked EXIT."
         : `Press ${world.x < 4 ? "Right" : "Left"} to line up with the marked EXIT, then press Down.`;
       $("world-title").textContent = house ? "Your home · Fernlight Town"
@@ -1418,12 +1834,17 @@
       const canvas = document.createElement("canvas");
       const foreground = document.createElement("canvas");
       foreground.className = "world-foreground";
+      if (!interior) {
+        canvas.className = "world-pan";
+        foreground.className += " world-pan";
+      }
       foreground.setAttribute("aria-hidden", "true");
       canvas.setAttribute("role", "img");
       canvas.setAttribute("aria-label", interior
         ? `${$("world-title").textContent}. ${exitDirections}`
         : `${place?.name || "Fernlight"} 2.5D overworld scene`);
-      fernlightWorld.drawOverworld(canvas, world.scene, place, world, regionAreas, foreground);
+      fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
+        interior ? undefined : { x: 80, y: 60 });
       map.replaceChildren(canvas, foreground);
       const partner = state.team[0];
       if (partner) {
@@ -1431,12 +1852,14 @@
             partnerPosition.playerX !== world.x || partnerPosition.playerY !== world.y) {
           const town = world.scene === "town" || (world.scene === "region" && place?.kind === "town");
           const position = ["down", "left", "right", "up"]
-            .map((direction) => fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town))
+            .map((direction) => fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place))
             .find(Boolean) || { x: world.x, y: world.y };
           partnerPosition = { ...position, scene: world.scene, place: world.place, playerX: world.x, playerY: world.y };
         }
         const follower = document.createElement("div");
         follower.className = "world-partner";
+        follower.dataset.worldX = partnerPosition.x;
+        follower.dataset.worldY = partnerPosition.y;
         const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y, camera);
         follower.style.left = `${followerPosition.left}%`;
         follower.style.top = `${followerPosition.top}%`;
@@ -1448,7 +1871,8 @@
       }
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
-      const position = fernlightWorld.avatarPosition(world.x, world.y, camera);
+      if (heldWorldKeys.size || heldWorldPointers.size) avatar.classList.add("world-walking");
+      const position = fernlightWorld.avatarPosition(view.x, view.y, camera);
       avatar.style.left = `${position.left}%`;
       avatar.style.top = `${position.top}%`;
       avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
@@ -1456,22 +1880,61 @@
       for (const person of fernlightWorld.peopleAt(world, regionAreas)) {
         const npc = document.createElement("div");
         npc.className = "world-avatar world-npc";
+        npc.dataset.worldX = person.x;
+        npc.dataset.worldY = person.y;
         const npcPosition = fernlightWorld.avatarPosition(person.x, person.y, camera);
         npc.style.left = `${npcPosition.left}%`;
         npc.style.top = `${npcPosition.top}%`;
-        npc.style.zIndex = person.x + person.y > world.x + world.y ? "3" : "1";
+        npc.style.zIndex = person.x + person.y > view.x + view.y ? "3" : "1";
         npc.setAttribute("role", "img");
         npc.setAttribute("aria-label", person.name);
-        npc.innerHTML = fernlightWorld.avatarSvg(world.avatar,
-          person.name === "Professor Narsturk" ? "professor" : "trainer");
+        npc.innerHTML = person.name === "Professor Narsturk" ? professorSprite()
+          : fernlightWorld.avatarSvg(world.avatar, "trainer");
         map.append(npc);
       }
       window.multiplayer?.draw();
     }
 
+    function updateWalkingView() {
+      const world = worldView();
+      const camera = fernlightWorld.cameraFor(world, regionAreas);
+      const map = $("world-map");
+      if (!fernlightWorld.isInterior(world.scene)) {
+        const left = -8 + (camera.x - renderedWorldCamera.x) / 10;
+        const top = -10 + (camera.y - renderedWorldCamera.y) / 6;
+        for (const canvas of map.querySelectorAll("canvas.world-pan")) {
+          canvas.style.left = `${left}%`;
+          canvas.style.top = `${top}%`;
+        }
+      }
+      for (const actor of map.querySelectorAll(".world-avatar, .world-partner")) {
+        const x = actor.dataset.worldX === undefined ? world.x : Number(actor.dataset.worldX);
+        const y = actor.dataset.worldY === undefined ? world.y : Number(actor.dataset.worldY);
+        if (actor.dataset.worldX === undefined) actor.classList.toggle("world-walking", Boolean(heldWorldKeys.size || heldWorldPointers.size));
+        const position = fernlightWorld.avatarPosition(x, y, camera);
+        actor.style.left = `${position.left}%`;
+        actor.style.top = `${position.top}%`;
+      }
+    }
+
     function renderMonstore() {
-      $("monstore-stock").textContent = `You have ${progress.coins} coins and ${progress.orbs} Mon Orbs. Each orb costs ${ORB_PRICE} coins.`;
+      $("monstore-stock").textContent = `You have ${progress.coins} coins, ${progress.orbs} Mon Orbs, ${progress.stones.leaf} Leaf Stones and ${progress.stones.dusk} Dusk Stones.`;
       $("buy-orb").disabled = progress.coins < ORB_PRICE || progress.orbs >= Number.MAX_SAFE_INTEGER;
+      const otter = creatures.find((creature) => creature.id === "drifting-garden");
+      const eligible = progress.campaign.unlockedCreatureIds.includes(otter.id) && formAtLevel(otter).name === "Reedrafter";
+      for (const kind of ["leaf", "dusk"]) {
+        $(`buy-${kind}-stone`).disabled = progress.coins < 500 || progress.stones[kind] >= Number.MAX_SAFE_INTEGER;
+        $(`use-${kind}-stone`).disabled = !eligible || !progress.stones[kind] || (kind === "dusk" && !isNight());
+      }
+    }
+
+    function isNight() {
+      const hour = new Date().getHours();
+      return hour >= 18 || hour < 6;
+    }
+
+    function equipEvolutionMove(creature, selected, name) {
+      creatureProgress(creature).moves = [...selected.filter((move) => move !== name), name].slice(-4);
     }
 
     function worldHint() {
@@ -1539,7 +2002,7 @@
         Math.abs(world.x - entry.x) + Math.abs(world.y - entry.y) <= 3 &&
         (world.x === entry.x || world.y === entry.y) &&
         (world.x === entry.x && world.y === entry.y ||
-          fernlightWorld.hasLineOfSight(world.scene, world.x, world.y, entry.x, entry.y, town)));
+          fernlightWorld.hasLineOfSight(world.scene, world.x, world.y, entry.x, entry.y, town, place)));
       if (!trainer) return false;
       startWorldEncounter(trainer.eventIndex);
       return true;
@@ -1558,7 +2021,7 @@
         interactInWorld(true);
         return;
       }
-      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town);
+      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place);
       if (!next) {
         const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
         if (direction === "up" && !fernlightWorld.isInterior(world.scene) &&
@@ -1587,7 +2050,96 @@
         return;
       }
       if (checkTrainerSight()) return;
+      if (world.scene === "region" && fernlightWorld.isWildGrassTile(place, world.x, world.y)) {
+        const wildEventIndex = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
+        if (wildEventIndex !== undefined) {
+          startWorldEncounter(wildEventIndex);
+          return;
+        }
+      }
       worldHint();
+    }
+
+    function advanceWorldMovement(dx, dy, seconds) {
+      if ($("world-screen").hidden || state.active || !seconds || (!dx && !dy)) return false;
+      const world = progress.campaign.world;
+      const view = worldView();
+      if (view === world) {
+        walkingPosition = { scene: world.scene, place: world.place, cellX: world.x, cellY: world.y,
+          x: world.x, y: world.y };
+      }
+      const magnitude = Math.hypot(dx, dy);
+      const distance = 3 * Math.min(seconds, .05) / magnitude;
+      const scene = world.scene, place = world.place;
+      const area = scene === "region" ? currentRegionPlace() : null;
+      const town = scene === "town" || area?.kind === "town";
+      let changed = false;
+      for (const [axis, amount] of [["x", dx * distance], ["y", dy * distance]]) {
+        if (!amount) continue;
+        const cell = axis === "x" ? "cellX" : "cellY";
+        const target = fernlightWorld.constrainMovement(scene, walkingPosition.x, walkingPosition.y, axis, amount, town, area);
+        const direction = axis === "x" ? (amount > 0 ? "right" : "left") : (amount > 0 ? "down" : "up");
+        if (target !== walkingPosition[axis] + amount &&
+            !fernlightWorld.nextPosition(scene, world.x, world.y, direction, town, area)) {
+          moveInWorld(direction);
+          if (world.scene !== scene || world.place !== place || state.active) {
+            walkingPosition = null;
+            return false;
+          }
+        }
+        const nextCell = Math.floor(target + .5);
+        if (nextCell !== walkingPosition[cell]) {
+          walkingPosition[axis] = target;
+          walkingPosition[cell] = nextCell;
+          moveInWorld(direction);
+          if (world.scene !== scene || world.place !== place || state.active) {
+            walkingPosition = null;
+            return false;
+          }
+          if (world[axis] !== nextCell) {
+            walkingPosition[cell] = world[axis];
+            walkingPosition[axis] = world[axis] + Math.sign(amount) * .499;
+          }
+        } else {
+          walkingPosition[axis] = target;
+        }
+        changed = true;
+      }
+      if (changed) updateWalkingView();
+      return true;
+    }
+
+    function stopWorldWalking() {
+      heldWorldKeys.clear();
+      heldWorldPointers.clear();
+      if (worldWalkFrame !== null) cancelAnimationFrame(worldWalkFrame);
+      worldWalkFrame = null;
+      lastWorldWalkTime = null;
+      $("world-map").querySelector(".world-avatar")?.classList.remove("world-walking");
+    }
+
+    function worldWalkTick(time) {
+      worldWalkFrame = null;
+      const directions = new Set([...heldWorldKeys.values(), ...heldWorldPointers.values()]);
+      if (!directions.size || $("world-screen").hidden || state.active) {
+        stopWorldWalking();
+        return;
+      }
+      const dx = Number(directions.has("right")) - Number(directions.has("left"));
+      const dy = Number(directions.has("down")) - Number(directions.has("up"));
+      const elapsed = lastWorldWalkTime === null ? 1 / 60 : (time - lastWorldWalkTime) / 1000;
+      lastWorldWalkTime = time;
+      if (!advanceWorldMovement(dx, dy, elapsed)) {
+        if (dx || dy) stopWorldWalking();
+      }
+      if (heldWorldKeys.size || heldWorldPointers.size) worldWalkFrame = requestAnimationFrame(worldWalkTick);
+    }
+
+    function startWorldWalking() {
+      if (worldWalkFrame === null) {
+        lastWorldWalkTime = null;
+        worldWalkFrame = requestAnimationFrame(worldWalkTick);
+      }
     }
 
     function startWorldEncounter(eventIndex) {
@@ -1946,11 +2498,31 @@
       return true;
     }
 
+    function saveQuickTeam() {
+      const saved = saveProgress();
+      $("quick-team-status").textContent = saved
+        ? `Quick Battle team saved on this device.${progress.campaign.complete ? "" : " Defeat Director Veyra to unlock copying your Adventure team."}`
+        : "Could not save your Quick Battle team. Check browser storage and try again.";
+    }
+
     function renderSelection() {
+      const adventureArena = gameMode === "adventure" && state.active;
+      $("shell").classList.toggle("arena-open", (gameMode === "quick" && quickArenaOpen) || adventureArena);
+      $("shell").classList.toggle("adventure-arena", adventureArena);
+      $("game-content").classList.toggle("quick-builder", gameMode === "quick" && !quickArenaOpen);
+      $("arena-actions").hidden = gameMode !== "quick" || !quickArenaOpen;
+      $("arena-rematch").hidden = state.active;
+      $("intro-eyebrow").textContent = gameMode === "quick" ? "Quick battle · Team builder" : "Explore the region. Earn your place.";
+      $("intro-heading").textContent = gameMode === "quick" ? "Build your arena team." : "Your journey starts here.";
+      $("intro-description").textContent = gameMode === "quick"
+        ? "Choose your Mon and customize their builds. When you're ready, enter the arena to face a challenger."
+        : "Travel routes, meet trainers, challenge eight gym leaders, and uncover who is disturbing the wilds. Quick battles remain available whenever you want.";
       rosterList.replaceChildren();
       creatures.forEach((creature) => {
-        const saved = creatureProgress(creature);
-        const form = formAtLevel(creature, saved.level);
+        const saved = gameMode === "adventure" ? creatureProgress(creature) : null;
+        const level = saved ? saved.level : QUICK_BATTLE_LEVEL;
+        const form = gameMode === "quick" && !quickBuild(creature)
+          ? creature.stages[0] : formAtLevel(creature, level);
         const selected = state.team.some((member) => member.id === creature.id);
         const unlocked = gameMode === "quick" || progress.campaign.unlockedCreatureIds.includes(creature.id);
         const card = document.createElement("button");
@@ -1958,16 +2530,23 @@
         card.className = `roster-card${selected ? " selected" : ""}${unlocked ? "" : " locked"}`;
         card.disabled = state.active || !unlocked;
         card.setAttribute("aria-pressed", String(selected));
-        card.title = `${creature.description} ${unlocked ? "" : `Not yet found in Adventure. ${creature.unlock ? `${creature.unlock}.` : ""}`}`;
+        card.title = `${form.description || creature.description} ${unlocked ? "" : `Not yet found in Adventure. ${creature.unlock ? `${creature.unlock}.` : ""}`}`;
         card.addEventListener("click", () => {
           if (state.active) return;
           const selectedIndex = state.team.findIndex((member) => member.id === creature.id);
-          if (selectedIndex >= 0) state.team.splice(selectedIndex, 1);
-          else if (state.team.length < MAX_PARTY) state.team.push(creature);
+          if (selectedIndex >= 0) {
+            state.team.splice(selectedIndex, 1);
+            if (gameMode === "quick") progress.quickTeam.splice(selectedIndex, 1);
+          } else if (state.team.length < MAX_PARTY) {
+            state.team.push(creature);
+            if (gameMode === "quick") {
+              progress.quickTeam.push(normalizeQuickTeam([{ id: creature.id }])[0]);
+            }
+          } else return;
           if (gameMode === "adventure") {
             progress.campaign.partyIds = state.team.map((member) => member.id);
             saveProgress();
-          }
+          } else saveQuickTeam();
           renderSelection();
         });
         const emoji = document.createElement("span");
@@ -1978,15 +2557,18 @@
         const name = document.createElement("strong");
         name.textContent = form.name;
         const detail = document.createElement("small");
-        detail.textContent = `${form.types.join("/")} · Lv. ${saved.level}`;
+        detail.textContent = `${form.types.join("/")} · Lv. ${level}`;
         const ability = document.createElement("small");
         ability.textContent = unlocked ? form.ability : "Not yet found in Adventure";
         const xpTrack = document.createElement("span");
         xpTrack.className = "creature-xp";
         const xpFill = document.createElement("span");
-        xpFill.style.width = `${saved.level >= MAX_LEVEL ? 100 : Math.min(100, saved.xp / xpForNextLevel(saved.level) * 100)}%`;
-        xpTrack.append(xpFill);
-        info.append(name, detail, ability, xpTrack);
+        if (saved) {
+          xpFill.style.width = `${saved.level >= MAX_LEVEL ? 100 : Math.min(100, saved.xp / xpForNextLevel(saved.level) * 100)}%`;
+          xpTrack.append(xpFill);
+        }
+        info.append(name, detail, ability);
+        if (saved) info.append(xpTrack);
         card.append(emoji, info);
         emoji.style.setProperty("--tint", form.tint);
         rosterList.append(card);
@@ -2007,8 +2589,33 @@
           name.textContent = form.name;
           const type = document.createElement("small");
           const stats = creatureStats(creature);
-          type.textContent = `${form.types.join("/")} · Lv. ${creatureProgress(creature).level}${gameMode === "adventure" ? ` · HP ${adventureHp(creature)}/${stats.maxHp}` : ""}`;
+          type.textContent = `${form.types.join("/")} · Lv. ${currentLevel(creature)}${gameMode === "adventure" ? ` · HP ${adventureHp(creature)}/${stats.maxHp}` : ""}`;
           info.append(name, type);
+          if (gameMode === "quick") {
+            const label = document.createElement("label");
+            label.className = "small-label";
+            label.textContent = "Evolution stage";
+            const select = document.createElement("select");
+            select.className = "ability-select";
+            select.disabled = state.active;
+            select.setAttribute("aria-label", `${form.name} evolution stage`);
+            quickStages(creature).forEach((stage) => {
+              const option = document.createElement("option");
+              option.value = stage.name;
+              option.textContent = stage.name;
+              select.append(option);
+            });
+            select.value = form.name;
+            select.addEventListener("change", () => {
+              quickBuild(creature).form = select.value;
+              progress.quickTeam = normalizeQuickTeam(progress.quickTeam);
+              saveQuickTeam();
+              renderSelection();
+              teamList.children[index].querySelector("select").focus();
+            });
+            label.append(select);
+            info.append(label);
+          }
           if (form.abilities) {
             const label = document.createElement("label");
             label.textContent = "Ability";
@@ -2020,6 +2627,8 @@
             const abilityDescriptions = {
               "Ember Bloom": "Provisional: Grass and Fire moves deal 20% more damage.",
               "Lantern Lure": "Provisional: Ghost moves deal 20% more damage.",
+              "River Sovereign": "Once per entry, damaging an opponent with a Water move raises Speed by one stage.",
+              "Water Bubble": "Water moves deal double damage, Fire damage is halved, and burns are prevented.",
               "Eerie Armor": "Provisional: Ghost and Dark damage is reduced by 25%.",
               "Poison Heal": "This user can be poisoned and heals from poison instead of taking damage.",
               "Cute Charm": "Infatuation can affect any opponent; Mon do not have genders yet."
@@ -2034,17 +2643,19 @@
               option.textContent = ability;
               select.append(option);
             });
-            select.value = form.abilities.includes(creatureProgress(creature).ability) ? creatureProgress(creature).ability : form.abilities[0];
+            select.value = stats.ability;
             updateAbilityDescription();
             select.addEventListener("change", () => {
-              creatureProgress(creature).ability = select.value;
+              if (!form.abilities.includes(select.value)) return;
+              (gameMode === "quick" ? quickBuild(creature) : creatureProgress(creature)).ability = select.value;
               updateAbilityDescription();
-              saveProgress();
+              if (gameMode === "quick") saveQuickTeam();
+              else saveProgress();
             });
             label.append(select);
             info.append(label, abilityDescription);
           }
-          const learned = learnedMoves(creature, creatureProgress(creature).level);
+          const learned = learnedMoves(creature, currentLevel(creature));
           const selectedMoves = creatureStats(creature).moves.map((move) => move.name);
           const movesMenu = document.createElement("details");
           movesMenu.className = "move-selectors";
@@ -2064,12 +2675,14 @@
             });
             select.value = selectedMove;
             select.addEventListener("change", () => {
+              if (!learned.some((move) => move.name === select.value)) return;
               const previous = selectedMoves[moveIndex];
               const otherIndex = selectedMoves.indexOf(select.value);
               selectedMoves[moveIndex] = select.value;
               if (otherIndex !== -1 && otherIndex !== moveIndex) selectedMoves[otherIndex] = previous;
-              creatureProgress(creature).moves = selectedMoves;
-              saveProgress();
+              (gameMode === "quick" ? quickBuild(creature) : creatureProgress(creature)).moves = selectedMoves;
+              if (gameMode === "quick") saveQuickTeam();
+              else saveProgress();
               renderSelection();
               const refreshed = teamList.children[index].querySelector(".move-selectors");
               refreshed.open = true;
@@ -2086,6 +2699,10 @@
       }
 
       $("team-count").textContent = `${state.team.length} / ${MAX_PARTY}`;
+      $("roster-count").textContent = `Your notes · ${creatures.length} evolution lines`;
+      $("roster-tip").textContent = gameMode === "quick"
+        ? "Choose a Mon line, then select its evolution stage, ability and up to four moves in Your team."
+        : "Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.";
       const nextEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
       const startLabels = { wild: "START WILD ENCOUNTER", trainer: "BATTLE TRAINER", gym: "CHALLENGE GYM", story: "CONFRONT THE ACCORD", elite: "CHALLENGE ELITE FOUR", champion: "CHALLENGE THE CHAMPION", villain: "FINAL BATTLE" };
       const teamReady = state.team.length >= 1;
@@ -2095,7 +2712,7 @@
           ? sharedStoryBlockReason() : "");
       $("start-button").disabled = !teamReady || !healthy || state.active || Boolean(sharedBlock) || (gameMode === "adventure" && !nextEvent);
       $("start-button").textContent = gameMode === "quick"
-        ? "START QUICK BATTLE"
+        ? "ENTER THE ARENA"
         : progress.campaign.townId ? "IN TOWN"
           : nextEvent ? state.selectedEventIndex < progress.campaign.nextEventIndex
             ? nextEvent.type === "wild" ? "REVISIT WILD AREA" : "REMATCH TRAINER"
@@ -2108,7 +2725,16 @@
       $("quick-mode").disabled = state.active;
       $("mode-description").textContent = gameMode === "adventure"
         ? "Explore routes, recruit wild Mon, and earn badges."
-        : "A standalone computer battle. No XP or campaign progress changes.";
+        : "Build any Mon at level 100. Choose its evolution, ability and moves without changing Adventure.";
+      $("import-adventure-team").hidden = gameMode !== "quick";
+      $("import-adventure-team").disabled = state.active || !progress.campaign.complete || !progress.campaign.partyIds.length;
+      $("import-adventure-team").textContent = progress.campaign.complete ? "Copy Adventure team" : "Copy Adventure team (locked)";
+      $("quick-team-status").hidden = gameMode !== "quick";
+      if (gameMode === "quick" && !$("quick-team-status").textContent) {
+        $("quick-team-status").textContent = progress.campaign.complete
+          ? "Copy your Adventure team, or build a separate team above."
+          : "Defeat Director Veyra to unlock copying your Adventure team.";
+      }
       $("queue-note").textContent = state.active
         ? "Match in progress. Choose moves to battle."
         : sharedBlock ? sharedBlock
@@ -2153,7 +2779,7 @@
       $(`${side}-health`).textContent = `${Math.max(0, current)} / ${max}`;
     }
 
-    function setCreature(side, creature, hp, level = creatureProgress(creature).level, maxHp = creatureStats(creature, level).maxHp) {
+    function setCreature(side, creature, hp, level = currentLevel(creature), maxHp = creatureStats(creature, level).maxHp) {
       const form = formAtLevel(creature, level);
       const art = $(`${side}-art`);
       art.replaceChildren(creatureArtwork(form));
@@ -2204,6 +2830,7 @@
       const firstHealthy = gameMode === "adventure" ? state.team.findIndex((creature) => adventureHp(creature) > 0) : 0;
       if (firstHealthy < 0) return;
       const event = selectedEvent ? { ...selectedEvent, replay: state.selectedEventIndex < progress.campaign.nextEventIndex } : null;
+      if (gameMode === "quick") quickArenaOpen = true;
       state.match++;
       state.caught = false;
       state.playerIndex = firstHealthy;
@@ -2215,7 +2842,7 @@
           [Math.floor(Math.random() * (creatures.length - state.team.length))];
       state.enemyLevel = event
         ? wild ? wild.level : event.level
-        : Math.max(1, Math.round(state.team.reduce((sum, creature) => sum + creatureProgress(creature).level, 0) / state.team.length));
+        : QUICK_BATTLE_LEVEL;
       state.playerHpMax = creatureStats(state.team[firstHealthy]).maxHp;
       state.enemyHpMax = creatureStats(state.enemy, state.enemyLevel).maxHp;
       state.playerHp = gameMode === "adventure" ? adventureHp(state.team[firstHealthy]) : state.playerHpMax;
@@ -2237,6 +2864,7 @@
       if (event?.terrain) addLog(terrainDescription(event.terrain));
       renderMoves();
       renderSelection();
+      $("battle-heading").focus();
     }
 
     function finishMatch(playerWon) {
@@ -2256,14 +2884,28 @@
           const evolutionEvents = [];
           state.team.forEach((creature) => {
             const saved = creatureProgress(creature);
+            if (creature.friendshipEvolution) {
+              const before = saved.friendship;
+              saved.friendship = Math.min(255, (before || 0) + 12);
+            }
             if (saved.level >= MAX_LEVEL) return;
             const oldMaxHp = creatureStats(creature, saved.level).maxHp;
             saved.xp += reward;
             while (saved.level < MAX_LEVEL && saved.xp >= xpForNextLevel(saved.level)) {
               const previousForm = formAtLevel(creature, saved.level);
+              const previousMoves = creature.stageEvolutionMoves ? creatureStats(creature, saved.level).moves.map((move) => move.name) : [];
               saved.xp -= xpForNextLevel(saved.level);
               saved.level++;
+              if (creature.friendshipFinalLevel && !saved.friendshipEvolved &&
+                  saved.level >= creature.friendshipFinalLevel && saved.friendship >= 255) {
+                const selected = creatureStats(creature, saved.level).moves.map((move) => move.name);
+                saved.friendshipEvolved = true;
+                equipEvolutionMove(creature, selected, creature.evolutionMoves[0][1]);
+              }
               const nextForm = formAtLevel(creature, saved.level);
+              if (nextForm !== previousForm && creature.stageEvolutionMoves?.[nextForm.name]) {
+                equipEvolutionMove(creature, previousMoves, creature.stageEvolutionMoves[nextForm.name]);
+              }
               const leveledForm = nextForm.name;
               if (!levelUps.includes(leveledForm)) levelUps.push(leveledForm);
               if (nextForm !== previousForm) {
@@ -2368,7 +3010,7 @@
             const next = state.team[state.playerIndex];
             state.playerHpMax = creatureStats(next).maxHp;
             state.playerHp = state.playerHpMax;
-            setCreature("player", next, state.playerHp, creatureProgress(next).level, state.playerHpMax);
+            setCreature("player", next, state.playerHp, currentLevel(next), state.playerHpMax);
             $("battle-message").textContent = `${playerForm.name} is out! ${formAtLevel(next).name} joins the battle.`;
             addLog(`${formAtLevel(next).name} joins the battle.`);
             state.waiting = false;
@@ -2409,9 +3051,10 @@
     function setGameMode(mode) {
       if (state.active || !["adventure", "quick"].includes(mode)) return;
       gameMode = mode;
-      if (mode === "adventure") {
-        state.team = progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id));
-      }
+      quickArenaOpen = false;
+      const ids = mode === "adventure" ? progress.campaign.partyIds : progress.quickTeam.map((entry) => entry.id);
+      state.team = ids.map((id) => creatures.find((creature) => creature.id === id));
+      $("quick-team-status").textContent = "";
       state.selectedEventIndex = progress.campaign.nextEventIndex;
       state.currentEvent = null;
       renderSelection();
@@ -2419,12 +3062,31 @@
 
     installBattleEffects();
 
+    $("import-adventure-team").addEventListener("click", () => {
+      if (gameMode !== "quick" || state.active || !progress.campaign.complete || !progress.campaign.partyIds.length) return;
+      if (progress.quickTeam.length && !window.confirm("Replace your current Quick Battle team with a copy of your Adventure team?")) return;
+      progress.quickTeam = normalizeQuickTeam(progress.campaign.partyIds.map((id) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        const saved = creatureProgress(creature);
+        const stats = creatureStats(creature, saved.level, true, false);
+        return { id, form: stats.form.name, ability: stats.ability, moves: stats.moves.map((move) => move.name) };
+      }));
+      state.team = progress.quickTeam.map((entry) => creatures.find((creature) => creature.id === entry.id));
+      saveQuickTeam();
+      renderSelection();
+    });
+
+    $("manage-saves").addEventListener("click", openSaveDialog);
+    $("world-saves").addEventListener("click", openSaveDialog);
+    $("consent-saves").addEventListener("click", openSaveDialog);
+    $("evolution-saves").addEventListener("click", openSaveDialog);
+    $("close-save-dialog").addEventListener("click", () => $("save-dialog").close());
     $("evolution-continue").addEventListener("click", showNextEvolution);
     $("evolution-overlay").addEventListener("keydown", (event) => {
       if (event.key === "Escape") showNextEvolution();
       if (event.key === "Tab") {
         event.preventDefault();
-        $("evolution-continue").focus();
+        (event.target === $("evolution-continue") ? $("evolution-saves") : $("evolution-continue")).focus();
       }
     });
     $("begin-adventure").addEventListener("click", () => {
@@ -2481,8 +3143,15 @@
         return;
       }
       $("character-age").setCustomValidity("");
+      if (!["man", "woman"].includes($("professor-preference").value)) {
+        $("professor-preference").setCustomValidity("Choose a professor.");
+        $("professor-preference").reportValidity();
+        return;
+      }
+      $("professor-preference").setCustomValidity("");
       const firstWake = !progress.campaign.world.avatar;
       progress.campaign.world.avatar = avatar;
+      progress.campaign.professor = $("professor-preference").value;
       progress.campaign.world.phase = "explore";
       $("world-message").textContent = firstWake
         ? "You wake up at home in Fernlight Town. A new adventure awaits."
@@ -2514,7 +3183,22 @@
     }
     $("resume-adventure").addEventListener("click", resumeAdventure);
     document.querySelectorAll("[data-direction]").forEach((button) => {
-      button.addEventListener("click", () => moveInWorld(button.dataset.direction));
+      button.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || $("world-screen").hidden || state.active) return;
+        button.setPointerCapture(event.pointerId);
+        heldWorldPointers.set(event.pointerId, button.dataset.direction);
+        const dx = Number(button.dataset.direction === "right") - Number(button.dataset.direction === "left");
+        const dy = Number(button.dataset.direction === "down") - Number(button.dataset.direction === "up");
+        if (advanceWorldMovement(dx, dy, .05)) startWorldWalking();
+        else stopWorldWalking();
+      });
+      const releasePointer = (event) => { heldWorldPointers.delete(event.pointerId); };
+      button.addEventListener("pointerup", releasePointer);
+      button.addEventListener("pointercancel", releasePointer);
+      button.addEventListener("lostpointercapture", releasePointer);
+      button.addEventListener("click", (event) => {
+        if (!event.detail) moveInWorld(button.dataset.direction);
+      });
     });
     $("world-interact").addEventListener("click", interactInWorld);
     $("buy-orb").addEventListener("click", () => {
@@ -2530,6 +3214,45 @@
       }
       renderMonstore();
     });
+    for (const kind of ["leaf", "dusk"]) {
+      $(`buy-${kind}-stone`).addEventListener("click", () => {
+        if ($("monstore").hidden || progress.coins < 500 || progress.stones[kind] >= Number.MAX_SAFE_INTEGER) return;
+        progress.coins -= 500;
+        progress.stones[kind]++;
+        if (!saveProgress()) {
+          progress.coins += 500;
+          progress.stones[kind]--;
+          $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
+        } else $("world-message").textContent = `You bought a ${kind === "leaf" ? "Leaf" : "Dusk"} Stone!`;
+        renderMonstore();
+      });
+      $(`use-${kind}-stone`).addEventListener("click", () => {
+        const creature = creatures.find((entry) => entry.id === "drifting-garden");
+        if ($("monstore").hidden || !progress.campaign.unlockedCreatureIds.includes(creature.id) ||
+            !progress.stones[kind] || formAtLevel(creature).name !== "Reedrafter" ||
+            (kind === "dusk" && !isNight())) return;
+        const saved = creatureProgress(creature);
+        const previous = { ...saved, moves: saved.moves?.slice() };
+        const before = formAtLevel(creature);
+        const oldMaxHp = creatureStats(creature).maxHp;
+        const selected = creatureStats(creature).moves.map((move) => move.name);
+        saved.branch = kind;
+        equipEvolutionMove(creature, selected, creature.branchMoves[kind][0][1]);
+        if (Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - oldMaxHp;
+        progress.stones[kind]--;
+        if (!saveProgress()) {
+          progress.creatures[creature.id] = previous;
+          progress.stones[kind]++;
+          $("world-message").textContent = "Could not save the evolution. Restore browser storage and try again.";
+        } else {
+          const after = formAtLevel(creature);
+          $("world-message").textContent = `${before.name} evolved into ${after.name}!`;
+          showEvolutions([{ from: before, to: after }]);
+          renderSelection();
+        }
+        renderMonstore();
+      });
+    }
     $("close-monstore").addEventListener("click", () => {
       $("monstore").hidden = true;
       $("world-map").focus();
@@ -2542,12 +3265,27 @@
         arrowleft: "left", a: "left", arrowright: "right", d: "right" }[event.key.toLowerCase()];
       if (direction) {
         event.preventDefault();
-        moveInWorld(direction);
+        const key = event.key.toLowerCase();
+        if (!heldWorldKeys.has(key)) {
+          heldWorldKeys.set(key, direction);
+          const dx = Number(direction === "right") - Number(direction === "left");
+          const dy = Number(direction === "down") - Number(direction === "up");
+          if (!advanceWorldMovement(dx, dy, .05)) {
+            stopWorldWalking();
+            return;
+          }
+        }
+        startWorldWalking();
       } else if ((event.key === "Enter" || event.key === " ") && event.target.tagName !== "BUTTON") {
         event.preventDefault();
         interactInWorld();
       }
     });
+    document.addEventListener("keyup", (event) => { heldWorldKeys.delete(event.key.toLowerCase()); });
+    document.addEventListener("focusout", (event) => {
+      if ($("world-screen").contains(event.target) && !$("world-screen").contains(event.relatedTarget)) stopWorldWalking();
+    });
+    window.addEventListener("blur", stopWorldWalking);
     $("quick-from-onboarding-dialog").addEventListener("click", () => setGameMode("quick"));
     $("adventure-mode").addEventListener("click", () => setGameMode("adventure"));
     $("quick-mode").addEventListener("click", () => setGameMode("quick"));
@@ -2585,6 +3323,13 @@
       $("start-button").focus();
     });
     $("start-button").addEventListener("click", startMatch);
+    $("arena-rematch").addEventListener("click", startMatch);
+    $("arena-back").addEventListener("click", () => {
+      if (state.active && !window.confirm("Leave the arena and end this battle?")) return;
+      quickArenaOpen = false;
+      resetBattle();
+      $("start-button").focus();
+    });
     $("reset-button").addEventListener("click", resetBattle);
     $("return-to-map").addEventListener("click", resumeAdventure);
     $("forfeit-button").addEventListener("click", () => finishMatch(false));
@@ -2592,9 +3337,9 @@
       button.addEventListener("click", () => playerMove(Number(button.dataset.move)));
     });
 
-    window.rivalPartySnapshot = () => state.team.map((creature) => {
+    window.rivalPartySnapshot = () => progress.campaign.partyIds.map((id) => creatures.find((creature) => creature.id === id)).map((creature) => {
       const level = creatureProgress(creature).level;
-      const stats = creatureStats(creature, level);
+      const stats = creatureStats(creature, level, true, false);
       const abilities = [...(stats.form.abilities || [])];
       const selectedAbility = abilities.includes(creatureProgress(creature).ability)
         ? creatureProgress(creature).ability : abilities[0] || null;
@@ -2606,6 +3351,7 @@
       };
     });
 
+    $("save-load-error").hidden = !saveReadError;
     if (progress.campaign.world?.phase === "setup") fillCharacterForm(progress.campaign.world.avatar);
     renderSelection();
     renderMoves();

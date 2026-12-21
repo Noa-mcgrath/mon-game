@@ -71,7 +71,7 @@ function roomStatus(room, player, journeyId) {
     id: mon.id, name: mon.name, level: mon.level, hp: mon.hp, maxHp: mon.maxHp,
     types: [...mon.types], ability: mon.ability, moves: mon.moves.map((move) => ({ ...move })),
     status: mon.status, confused: mon.confused, disabled: mon.disabled?.name || null,
-    trapped: Boolean(mon.trap), seeded: mon.leechSeed !== null, boosts: { ...mon.boosts },
+    trapped: Boolean(mon.trap), lockedMove: mon.outrageTurns ? "Outrage" : null, seeded: mon.leechSeed !== null, boosts: { ...mon.boosts },
     flashFire: mon.flashFire
   }));
   return {
@@ -93,6 +93,9 @@ function roomStatus(room, player, journeyId) {
       friendTeam: ownIndex >= 0 ? visibleTeam(rival.teams[1 - ownIndex]) : [],
       yourActive: ownIndex >= 0 ? rival.active[ownIndex] : 0,
       friendActive: ownIndex >= 0 ? rival.active[1 - ownIndex] : 0,
+      lastMoves: rival.lastMoves.map((move) => ({
+        side: move.side === ownIndex ? "you" : "friend", id: move.id, name: move.name
+      })),
       log: [...rival.log], weather: rival.weather
     } : null,
     outcome: typeof journeyId === "string" ? room.outcomes.get(journeyId) || null : null
@@ -205,9 +208,10 @@ function handleApi(req, res, body) {
       const struggle = body.moveIndex === -1 && mon?.moves.every((move) => mon.disabled?.name === move.name);
       if (!duel || duel.id !== body.rivalId || duel.phase !== "active" || !mon ||
           (switching
-            ? !switchTo || switchTo.hp <= 0 || body.switchIndex === duel.active[ownIndex] || mon.trap
+            ? !switchTo || switchTo.hp <= 0 || body.switchIndex === duel.active[ownIndex] || mon.trap || mon.outrageTurns
             : !Number.isInteger(body.moveIndex) || (!mon.moves[body.moveIndex] && !struggle) ||
-              mon.disabled?.name === mon.moves[body.moveIndex]?.name) ||
+              mon.disabled?.name === mon.moves[body.moveIndex]?.name ||
+              (mon.outrageTurns && mon.moves[body.moveIndex]?.name !== "Outrage")) ||
           duel.submissions.has(player.token)) {
         return respond(res, 409, { error: "That rival move is not available." });
       }

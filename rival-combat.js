@@ -26,12 +26,14 @@ const contactMoves = new Set([
   "Metal Claw", "Bug Bite", "Shadow Sneak", "Pound", "Aqua Jet", "Rock Smash", "Brick Break", "Aqua Tail",
   "Drain Punch", "Liquidation", "Wave Crash", "Close Combat", "Drill Peck", "Dune Talon", "Shadow Claw",
   "Midnight Dive", "Phantom Force", "Pursuit Dive", "Double-Edge", "U-turn", "Facade", "Stomping Tantrum",
-  "Head Smash", "Body Press", "Horn Leech"
+  "Head Smash", "Body Press", "Horn Leech", "Glacier Press", "Wrap", "Dragon Tail", "Dragon Rush", "Outrage",
+  "Skitter Smack", "Razor Shell", "Lunge", "Leech Life"
 ]);
 const moveAccuracy = {
   Toxic: .9, "Poison Gas": .9, "Will-O-Wisp": .85, "Leech Seed": .9, "Fire Spin": .85, Whirlpool: .85,
   "Mud Bomb": .85, Smog: .7, "Stone Edge": .8, "Head Smash": .8, Hurricane: .7, Blizzard: .7,
-  "Hydro Pump": .8, "Fire Blast": .85, "Draco Meteor": .9, "Icicle Crash": .9, "Rock Slide": .9
+  "Hydro Pump": .8, "Fire Blast": .85, "Draco Meteor": .9, "Icicle Crash": .9, "Rock Slide": .9, "Sweet Kiss": .75,
+  Wrap: .9, "Dragon Tail": .9, "Dragon Rush": .75, "String Shot": .95, "Skitter Smack": .9, "Razor Shell": .95
 };
 
 function freshBoosts() {
@@ -51,7 +53,7 @@ function createDuel(players, teams) {
   const duel = {
     players, phase: "active",
     teams: teams.map((team) => team.map((mon) => ({
-      ...mon, hp: mon.maxHp, maxHp: mon.maxHp,
+      ...mon, hp: mon.maxHp, maxHp: mon.maxHp, originalTypes: [...mon.types],
       boosts: freshBoosts(), status: null, toxicTurns: 0, sleepTurns: 0, confused: 0,
       flinched: false, disabled: null, trap: null, leechSeed: null, perish: 0, roost: false,
       flashFire: false, lastMoveFailed: false, acted: false
@@ -61,7 +63,7 @@ function createDuel(players, teams) {
       { rocks: false, toxicSpikes: 0, tailwind: 0, fog: 0, mist: 0, veil: 0, wish: null },
       { rocks: false, toxicSpikes: 0, tailwind: 0, fog: 0, mist: 0, veil: 0, wish: null }
     ],
-    weather: null, weatherTurns: 0, misty: 0, log: []
+    weather: null, weatherTurns: 0, misty: 0, log: [], lastMoves: []
   };
   duel.teams.forEach((team, side) => {
     const active = team[0];
@@ -81,6 +83,7 @@ function createDuel(players, teams) {
 
 function resolveRound(duel, random = Math.random) {
   const log = [];
+  const lastMoves = [];
   const say = (text) => log.push(text);
   const monAt = (side) => duel.teams[side][duel.active[side]];
   const sideOf = (mon) => duel.teams[0].includes(mon) ? 0 : 1;
@@ -95,7 +98,7 @@ function resolveRound(duel, random = Math.random) {
       boost(source, key, amount, mon, true);
       return;
     }
-    if (amount < 0 && source !== mon && (mon.ability === "White Smoke" || duel.sides[side].mist ||
+    if (amount < 0 && source !== mon && (mon.ability === "White Smoke" || (duel.sides[side].mist && source.ability !== "Infiltrator") ||
         (key === "def" && mon.ability === "Big Pecks") || (key === "accuracy" && mon.ability === "Keen Eye"))) {
       say(`${mon.name}'s ${duel.sides[side].mist ? "Mist" : mon.ability} prevented the stat drop.`);
       return;
@@ -111,10 +114,11 @@ function resolveRound(duel, random = Math.random) {
       say(`${mon.name} restored ${amount} HP${reason ? ` ${reason}` : ""}.`);
     }
   };
-  const setStatus = (mon, status) => {
+  const setStatus = (mon, status, source = null) => {
     if (mon.hp <= 0 || mon.status) return false;
+    if (source && source.ability !== "Infiltrator" && duel.sides[sideOf(mon)].safeguard) return false;
     if (duel.misty && !mon.types.includes("Flying") && mon.ability !== "Levitate") return false;
-    if ((status === "burn" && (mon.types.includes("Fire") || mon.ability === "Water Veil")) ||
+    if ((status === "burn" && (mon.types.includes("Fire") || ["Water Veil", "Water Bubble"].includes(mon.ability))) ||
         (status === "freeze" && mon.types.includes("Ice")) ||
         (status === "paralysis" && mon.types.includes("Electric")) ||
         (["poison", "toxic"].includes(status) &&
@@ -131,28 +135,33 @@ function resolveRound(duel, random = Math.random) {
     duel.active[side] = next;
     if (next >= 0) enter(side, monAt(side));
   };
-  const switchMon = (side, index) => {
+  const switchMon = (side, index, forced = false) => {
     const previous = monAt(side);
     const next = duel.teams[side][index];
-    if (!next || next.hp <= 0 || index === duel.active[side] || previous?.trap) return false;
+    if (!next || next.hp <= 0 || index === duel.active[side] || (previous?.trap && !forced)) return false;
     if (previous.ability === "Natural Cure") previous.status = null;
     previous.boosts = freshBoosts();
     previous.disabled = null;
     previous.flashFire = false;
     previous.trap = null;
     previous.confused = 0;
+    previous.aquaRing = false;
+    previous.outrageTurns = 0;
+    previous.types = [...previous.originalTypes];
     previous.infatuated = false;
     previous.perish = 0;
     previous.leechSeed = null;
     previous.toxicTurns = 0;
     previous.lastMoveFailed = false;
     previous.roost = false;
+    if (monAt(1 - side)?.trap?.source === previous) monAt(1 - side).trap = null;
     duel.active[side] = index;
     say(`${next.name} entered the battle.`);
     enter(side, next);
     return true;
   };
   const enter = (side, mon) => {
+    mon.riverSovereignUsed = false;
     if (duel.sides[side].rocks && mon.ability !== "Magic Guard") {
       const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp * typeEffectiveness("Rock", mon.types) / 8)));
       mon.hp -= damage;
@@ -163,6 +172,7 @@ function resolveRound(duel, random = Math.random) {
       if (mon.types.includes("Poison")) duel.sides[side].toxicSpikes = 0;
       else setStatus(mon, duel.sides[side].toxicSpikes > 1 ? "toxic" : "poison");
     }
+    if (duel.sides[side].stickyWeb && !mon.types.includes("Flying") && mon.ability !== "Levitate") boost(mon, "spe", -1, monAt(1 - side));
     if (mon.ability === "Snow Warning") { duel.weather = "snow"; duel.weatherTurns = 5; say("Snow began."); }
     if (mon.ability === "Sand Stream") { duel.weather = "sand"; duel.weatherTurns = 5; say("A sandstorm began."); }
     if (mon.ability === "Tailwind Sense") { duel.sides[side].tailwind = 2; say(`${mon.name}'s Tailwind Sense started Tailwind.`); }
@@ -172,6 +182,7 @@ function resolveRound(duel, random = Math.random) {
     let value = mon.spe * stage(mon.boosts.spe);
     if (duel.sides[side].tailwind) value *= 2;
     if (mon.ability === "Swift Swim" && duel.weather === "rain") value *= 2;
+    if (mon.ability === "Slush Rush" && duel.weather === "snow") value *= 2;
     if (mon.ability === "Sand Rush" && duel.weather === "sand") value *= 2;
     if (mon.status === "paralysis") value *= .5;
     return value;
@@ -204,14 +215,24 @@ function resolveRound(duel, random = Math.random) {
   const statusMove = (side, attacker, defender, move) => {
     const own = duel.sides[side], opposing = duel.sides[1 - side];
     const boosts = {
-      Agility: { spe: 2 }, "Rock Polish": { spe: 2 }, Harden: { def: 1 }, Withdraw: { def: 1 },
+      Agility: { spe: 2 }, "Rock Polish": { spe: 2 }, Harden: { def: 1 }, Withdraw: { def: 1 }, "Defense Curl": { def: 1 },
       "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 }, "Calm Mind": { spa: 1, spd: 1 },
-      "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }
+      "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }, Coil: { atk: 1, def: 1, accuracy: 1 }
     };
     if (boosts[move.name]) Object.entries(boosts[move.name]).forEach(([key, amount]) => boost(attacker, key, amount));
     else if (["Roost", "Recover", "Slack Off", "Synthesis", "Moonlight"].includes(move.name)) {
       heal(attacker, ["Synthesis", "Moonlight"].includes(move.name) && duel.weather ? .25 : .5, `with ${move.name}`);
       if (move.name === "Roost") attacker.roost = true;
+    } else if (["Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish"].includes(move.name)) {
+      const fraction = ["Life Dew", "Haven Veil", "Wishfoam"].includes(move.name) ? .25 : move.name === "Heal Pulse" ? .5 : 1;
+      heal(attacker, fraction, `with ${move.name}`);
+      if (["Haven Veil", "Wishfoam"].includes(move.name)) attacker.confused = 0;
+    } else if (move.name === "Aqua Ring") { attacker.aquaRing = true; say(`${attacker.name} surrounded itself with an Aqua Ring.`); }
+    else if (move.name === "Safeguard") { own.safeguard = 5; say(`${attacker.name} protected its side with Safeguard.`); }
+    else if (move.name === "Rest") {
+      if (attacker.hp === attacker.maxHp) say("Rest failed.");
+      else { attacker.hp = attacker.maxHp; attacker.status = "sleep"; attacker.sleepTurns = 2; say(`${attacker.name} rested and fell asleep.`); }
+    } else if (move.name === "Helping Hand") { say("Helping Hand requires an ally in battle.");
     } else if (move.name === "Mist") { own.mist = 5; say(`${attacker.name} protected its side with Mist.`); }
     else if (move.name === "Tailwind") { own.tailwind = 4; say(`${attacker.name} started Tailwind.`); }
     else if (move.name === "Aurora Veil") {
@@ -220,17 +241,29 @@ function resolveRound(duel, random = Math.random) {
     } else if (move.name === "Misty Terrain") { duel.misty = 5; say("Misty Terrain covered the battlefield."); }
     else if (move.name === "Stealth Rock") { opposing.rocks = true; say("Stealth Rock was set on the opposing side."); }
     else if (move.name === "Toxic Spikes") { opposing.toxicSpikes = Math.min(2, opposing.toxicSpikes + 1); say("Toxic Spikes were scattered on the opposing side."); }
+    else if (move.name === "Sticky Web") { opposing.stickyWeb = true; say("Sticky Web was spread on the opposing side."); }
     else if (move.name === "Perish Song") {
       [attacker, defender].forEach((mon) => {
         if (mon.ability === "Soundproof") say(`${mon.name} blocked Perish Song with Soundproof.`);
         else { mon.perish = 3; say(`${mon.name} heard the Perish Song.`); }
       });
-    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack"].includes(move.name)) {
-      boost(defender, move.name === "Sand Attack" ? "accuracy" : "atk",
-        move.name === "Growl" || move.name === "Sand Attack" ? -1 : -2, attacker);
+    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
+      boost(defender, move.name === "Sand Attack" ? "accuracy" : move.name === "Tail Whip" ? "def" : "atk",
+        ["Growl", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
+    } else if (move.name === "Strength Sap") {
+      heal(attacker, defender.atk * stage(defender.boosts.atk) / attacker.maxHp, "with Strength Sap");
+      boost(defender, "atk", -1, attacker);
+    } else if (move.name === "String Shot") {
+      boost(defender, "spe", -2, attacker);
+    } else if (move.name === "Soak") {
+      if (defender.ability === "Water Absorb") heal(defender, .25, "with Water Absorb");
+      else { defender.types = ["Water"]; say(`${defender.name} became Water-type.`); }
     } else if (["Poison Gas", "Toxic", "Will-O-Wisp"].includes(move.name)) {
-      setStatus(defender, move.name === "Will-O-Wisp" ? "burn" : move.name === "Toxic" ? "toxic" : "poison");
-    } else if (move.name === "Confuse Ray") { defender.confused = 3; say(`${defender.name} became confused.`); }
+      setStatus(defender, move.name === "Will-O-Wisp" ? "burn" : move.name === "Toxic" ? "toxic" : "poison", attacker);
+    } else if (["Confuse Ray", "Sweet Kiss"].includes(move.name)) {
+      if (opposing.safeguard && attacker.ability !== "Infiltrator") say("Safeguard prevented confusion.");
+      else { defender.confused = 3; say(`${defender.name} became confused.`); }
+    }
     else if (move.name === "Leech Seed") {
       if (defender.types.includes("Grass") || defender.leechSeed !== null) say(`Leech Seed failed against ${defender.name}.`);
       else { defender.leechSeed = side; say(`${defender.name} was seeded.`); }
@@ -243,14 +276,16 @@ function resolveRound(duel, random = Math.random) {
     if (!attacker || !defender || attacker.hp <= 0 || defender.hp <= 0 || !move) return;
     if (attacker.disabled?.name === move.name) { say(`${attacker.name} cannot use ${move.name} while disabled.`); return; }
     if (!canAct(attacker)) return;
+    if (move.name === "Outrage" && !attacker.outrageTurns) attacker.outrageTurns = 2 + Math.floor(random() * 2);
     attacker.acted = true;
+    lastMoves.push({ side, id: attacker.id, name: attacker.name });
     const selected = { ...move, previousMoveFailed: attacker.lastMoveFailed };
     attacker.lastMoveFailed = false;
     if (attacker.ability === "Refrigerate" && selected.type === "Normal" && selected.category !== "Status") {
       selected.type = "Ice"; selected.refrigerated = true;
     }
-    if (["Hail", "Rain Dance", "Sandstorm"].includes(selected.name)) {
-      duel.weather = selected.name === "Hail" ? "snow" : selected.name === "Sandstorm" ? "sand" : "rain";
+    if (["Hail", "Snowscape", "Rain Dance", "Sandstorm"].includes(selected.name)) {
+      duel.weather = ["Hail", "Snowscape"].includes(selected.name) ? "snow" : selected.name === "Sandstorm" ? "sand" : "rain";
       duel.weatherTurns = 5;
       say(`${duel.weather === "snow" ? "Snow" : duel.weather === "rain" ? "Rain" : "A sandstorm"} began.`);
       return;
@@ -273,11 +308,11 @@ function resolveRound(duel, random = Math.random) {
           (defender.ability === "Sand Veil" && duel.weather === "sand")) chance *= .8;
     }
     if (selected.category === "Status") {
-      if (random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+      if (selected.name !== "Wishfoam" && random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
       statusMove(side, attacker, defender, selected);
       return;
     }
-    if (random() >= Math.min(1, chance)) { say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+    if (random() >= Math.min(1, chance)) { if (selected.name === "Outrage") attacker.outrageTurns = 0; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
     if ((defender.ability === "Levitate" && selected.type === "Ground") ||
         (defender.ability === "Soundproof" && soundMoves.has(selected.name))) {
       say(`${defender.name} blocked ${selected.name} with ${defender.ability}.`); attacker.lastMoveFailed = true; return;
@@ -294,7 +329,7 @@ function resolveRound(duel, random = Math.random) {
     }
     const effectiveness = typeEffectiveness(selected.type, defender.roost
       ? defender.types.filter((type) => type !== "Flying") : defender.types, selected.name);
-    if (!effectiveness) { say(`${defender.name} was unaffected.`); attacker.lastMoveFailed = true; return; }
+    if (!effectiveness) { if (selected.name === "Outrage") attacker.outrageTurns = 0; say(`${defender.name} was unaffected.`); attacker.lastMoveFailed = true; return; }
     const attackKey = selected.category === "Physical" ? (selected.name === "Body Press" ? "def" : "atk") : "spa";
     const defenseKey = selected.category === "Physical" ? "def" : "spd";
     let modifier = effectiveness * stage(attacker.boosts[attackKey]) / stage(defender.boosts[defenseKey]);
@@ -306,6 +341,8 @@ function resolveRound(duel, random = Math.random) {
     if (attacker.ability === "Frost Chorus" && soundMoves.has(selected.name)) modifier *= 1.3;
     if (attacker.ability === "Overgrow" && attacker.hp <= attacker.maxHp / 3 && selected.type === "Grass") modifier *= 1.5;
     if (attacker.ability === "Torrent" && attacker.hp <= attacker.maxHp / 3 && selected.type === "Water") modifier *= 1.5;
+    if (attacker.ability === "Swarm" && attacker.hp <= attacker.maxHp / 3 && selected.type === "Bug") modifier *= 1.5;
+    if (attacker.ability === "Water Bubble" && selected.type === "Water") modifier *= 2;
     if (attacker.ability === "Ember Bloom" && ["Grass", "Fire"].includes(selected.type)) modifier *= 1.2;
     if (attacker.ability === "Lantern Lure" && selected.type === "Ghost") modifier *= 1.2;
     if (selected.refrigerated) modifier *= 1.2;
@@ -314,7 +351,9 @@ function resolveRound(duel, random = Math.random) {
     if (defender.ability === "Eerie Armor" && ["Ghost", "Dark"].includes(selected.type)) modifier *= .75;
     if (defender.ability === "Filter" && effectiveness > 1) modifier *= .75;
     if (defender.ability === "Multiscale" && defender.hp === defender.maxHp) modifier *= .5;
-    if (duel.sides[1 - side].veil) modifier *= .5;
+    if (defender.ability === "Thick Fat" && ["Fire", "Ice"].includes(selected.type)) modifier *= .5;
+    if (defender.ability === "Water Bubble" && selected.type === "Fire") modifier *= .5;
+    if (duel.sides[1 - side].veil && attacker.ability !== "Infiltrator") modifier *= .5;
     if (duel.misty && selected.type === "Dragon" && !defender.types.includes("Flying") && defender.ability !== "Levitate") modifier *= .5;
     if (selected.name === "Facade" && attacker.status) modifier *= 2;
     if (selected.name === "Venoshock" && ["poison", "toxic"].includes(defender.status)) modifier *= 2;
@@ -335,39 +374,49 @@ function resolveRound(duel, random = Math.random) {
     const dealt = Math.min(defender.hp, damage);
     defender.hp -= dealt;
     say(`${attacker.name} used ${selected.name} for ${dealt} damage${effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
-    if (selected.name === "Starfall Wish") heal(attacker, dealt / (4 * attacker.maxHp), "after Starfall Wish");
-    if (["Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech"].includes(selected.name)) {
+    if (["Starfall Wish", "Lilywake"].includes(selected.name) && dealt >= 4) heal(attacker, Math.floor(dealt / 4) / attacker.maxHp, `after ${selected.name}`);
+    if (["Absorb", "Mega Drain", "Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech", "Leech Life"].includes(selected.name)) {
       heal(attacker, dealt * (selected.name === "Draining Kiss" ? .75 : .5) / attacker.maxHp, "after draining HP");
     }
     if (selected.name === "Tectonic Shift") { duel.sides[1 - side].rocks = true; say("Stealth Rock was set on the opposing side."); }
-    if (["Drowned Haunt", "Fire Spin", "Whirlpool", "Infestation", "Sand Tomb"].includes(selected.name) &&
+    if (["Drowned Haunt", "Fire Spin", "Whirlpool", "Infestation", "Sand Tomb", "Wrap"].includes(selected.name) &&
         defender.hp > 0) {
       defender.trap = { turns: 4, source: attacker, name: selected.name };
       say(`${defender.name} was trapped by ${selected.name}.`);
     }
     if (defender.hp > 0 && defender.ability !== "Shield Dust") {
+      if (selected.name === "Sovereign Current" && random() < .2) boost(defender, "def", -1, attacker);
+      if (selected.name === "Undertow Thread" && random() < .3) boost(defender, "spe", -1, attacker);
+      if (selected.name === "Skitter Smack") boost(defender, "spa", -1, attacker);
+      if (selected.name === "Lunge") boost(defender, "atk", -1, attacker);
+      if (selected.name === "Razor Shell" && random() < .5) boost(defender, "def", -1, attacker);
+      if (selected.name === "Glacier Press" && random() < .3) boost(defender, "spe", -1, attacker);
+      if (selected.name === "Mourning Current" && random() < .3) boost(defender, "spa", -1, attacker);
       if (selected.name === "Aurora Requiem" && random() < .2) boost(defender, "spe", -1, attacker);
-      if (selected.name === "Timberfrost Charge" && random() < .2) setStatus(defender, "freeze");
+      if (selected.name === "Timberfrost Charge" && random() < .2) setStatus(defender, "freeze", attacker);
       if (selected.name === "Brimstone Belch") {
         const roll = random();
-        if (roll < .2) setStatus(defender, "toxic");
-        else if (roll < .4) setStatus(defender, "burn");
+        if (roll < .2) setStatus(defender, "toxic", attacker);
+        else if (roll < .4) setStatus(defender, "burn", attacker);
       }
       if (["Bulldoze", "Rock Tomb", "Icy Wind"].includes(selected.name)) boost(defender, "spe", -1, attacker);
       if (["Rock Smash", "Liquidation"].includes(selected.name) && random() < (selected.name === "Rock Smash" ? .5 : .2)) {
         boost(defender, "def", -1, attacker);
       }
+      if (selected.name === "Orbital Alignment" && random() < .3) boost(defender, "spd", -1, attacker);
+      if (selected.name === "Eclipse Passage" && random() < .2) boost(defender, "spd", -1, attacker);
+      if (selected.name === "Masquerade Mind" && random() < .3) boost(defender, "spa", -1, attacker);
       if (["Struggle Bug", "Moonblast"].includes(selected.name) && (selected.name === "Struggle Bug" || random() < .3)) {
         boost(defender, "spa", -1, attacker);
       }
       if (["Acid", "Shadow Ball", "Earth Power", "Energy Ball"].includes(selected.name) && random() < .1) {
         boost(defender, "spd", -1, attacker);
       }
-      if (["Poison Sting", "Sludge", "Sludge Bomb", "Smog"].includes(selected.name) && random() < .3) setStatus(defender, "poison");
-      if (["Ember", "Flamethrower", "Fire Blast", "Lava Plume", "Scald", "Flame Wheel"].includes(selected.name) && random() < .1) setStatus(defender, "burn");
-      if (["Powder Snow", "Ice Beam", "Blizzard", "Ice Fang", "Freeze-Dry"].includes(selected.name) && random() < .1) setStatus(defender, "freeze");
-      if (["Dragon Breath", "Thunder Shock", "Discharge", "Thunderbolt"].includes(selected.name) && random() < .2) setStatus(defender, "paralysis");
-      if (["Water Pulse", "Hurricane"].includes(selected.name) && random() < .2) { defender.confused = 3; say(`${defender.name} became confused.`); }
+      if (["Poison Sting", "Sludge", "Sludge Bomb", "Smog"].includes(selected.name) && random() < .3) setStatus(defender, "poison", attacker);
+      if (["Ember", "Flamethrower", "Fire Blast", "Lava Plume", "Scald", "Flame Wheel"].includes(selected.name) && random() < .1) setStatus(defender, "burn", attacker);
+      if (["Powder Snow", "Ice Beam", "Blizzard", "Ice Fang", "Freeze-Dry"].includes(selected.name) && random() < .1) setStatus(defender, "freeze", attacker);
+      if (["Dragon Breath", "Thunder Shock", "Discharge", "Thunderbolt"].includes(selected.name) && random() < .2) setStatus(defender, "paralysis", attacker);
+      if ((!duel.sides[1 - side].safeguard || attacker.ability === "Infiltrator") && ["Water Pulse", "Hurricane"].includes(selected.name) && random() < .2) { defender.confused = 3; say(`${defender.name} became confused.`); }
       if (selected.name === "Clear Smog") { defender.boosts = freshBoosts(); say(`${defender.name}'s stat changes were cleared.`); }
     }
     if (contactMoves.has(selected.name) && attacker.hp > 0) {
@@ -388,17 +437,33 @@ function resolveRound(duel, random = Math.random) {
     if (defender.hp > 0 && !defender.acted &&
         ((attacker.ability === "Stench" && random() < .1) ||
           (["Air Slash", "Rock Slide", "Icicle Crash"].includes(selected.name) && random() < .3) ||
-          (selected.name === "Astonish" && random() < .3))) {
+          (selected.name === "Astonish" && random() < .3) ||
+          (["Twister", "Dragon Rush"].includes(selected.name) && random() < .2))) {
       defender.flinched = true;
     }
     if (defender.ability === "Cursed Body" && defender.hp > 0 && random() < .3) {
       attacker.disabled = { name: selected.name, turns: 5 };
+      if (selected.name === "Outrage") attacker.outrageTurns = 0;
       say(`${defender.name}'s Cursed Body disabled ${selected.name}.`);
     }
     if (selected.name === "Flame Charge") boost(attacker, "spe", 1);
     if (selected.name === "Charge Beam" && random() < .7) boost(attacker, "spa", 1);
     if (["Draco Meteor", "Leaf Storm", "Overheat"].includes(selected.name)) boost(attacker, "spa", -2);
     if (selected.name === "Close Combat") { boost(attacker, "def", -1); boost(attacker, "spd", -1); }
+    if (attacker.ability === "River Sovereign" && !attacker.riverSovereignUsed && selected.type === "Water") {
+      attacker.riverSovereignUsed = true;
+      boost(attacker, "spe", 1);
+      say(`${attacker.name} gained momentum with River Sovereign.`);
+    }
+    if (selected.name === "Outrage" && attacker.outrageTurns && --attacker.outrageTurns === 0) {
+      attacker.confused = 2 + Math.floor(random() * 4);
+      say(`${attacker.name} became confused after Outrage.`);
+    }
+    if (selected.name === "Dragon Tail" && defender.hp > 0) {
+      const candidates = duel.teams[1 - side].map((mon, index) => ({ mon, index }))
+        .filter(({ mon, index }) => index !== duel.active[1 - side] && mon.hp > 0);
+      if (candidates.length) switchMon(1 - side, candidates[Math.floor(random() * candidates.length)].index, true);
+    }
     if (["Special Delivery", "U-turn"].includes(selected.name) && defender.hp > 0 && attacker.hp > 0 && !attacker.trap) {
       const next = duel.teams[side].findIndex((mon, index) => index !== duel.active[side] && mon.hp > 0);
       if (next >= 0) {
@@ -415,12 +480,14 @@ function resolveRound(duel, random = Math.random) {
     return typeof submitted === "number" ? { kind: "move", index: submitted } : submitted;
   });
   const priority = (action, side) => action?.kind === "switch" ? 2
-    : ["Quick Attack", "Ice Shard", "Aqua Jet", "Shadow Sneak"].includes(monAt(side)?.moves[action?.index]?.name) ? 1 : 0;
+    : ["Quick Attack", "Ice Shard", "Aqua Jet", "Shadow Sneak"].includes(monAt(side)?.moves[action?.index]?.name) ? 1
+      : monAt(side)?.moves[action?.index]?.name === "Dragon Tail" ? -6 : 0;
   const currentSpeed = [0, 1].map((side) => speed(monAt(side), side));
+  const actorsAtStart = [monAt(0), monAt(1)];
   const order = [0, 1].sort((a, b) => priority(actions[b], b) - priority(actions[a], a) ||
     currentSpeed[b] - currentSpeed[a] || ((duel.turn % 2 ? a - b : b - a)));
   for (const side of order) {
-    if (monAt(side)?.hp <= 0) continue;
+    if (!monAt(side) || monAt(side).hp <= 0 || monAt(side) !== actorsAtStart[side]) continue;
     if (actions[side]?.kind === "switch") switchMon(side, actions[side].index);
     else useMove(side, actions[side]?.index);
   }
@@ -435,9 +502,11 @@ function resolveRound(duel, random = Math.random) {
         mon.hp -= damage; say(`${mon.name} took ${damage} ${mon.status} damage.`);
       }
     }
-    if (mon.hp > 0 && mon.trap && mon.ability !== "Magic Guard") {
-      const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
-      mon.hp -= damage; say(`${mon.name} took ${damage} damage from ${mon.trap.name}.`);
+    if (mon.hp > 0 && mon.trap) {
+      if (mon.ability !== "Magic Guard") {
+        const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
+        mon.hp -= damage; say(`${mon.name} took ${damage} damage from ${mon.trap.name}.`);
+      }
       mon.trap.turns--;
       if (!mon.trap.turns) mon.trap = null;
     }
@@ -455,6 +524,11 @@ function resolveRound(duel, random = Math.random) {
     }
     if (mon.hp > 0 && duel.weather === "snow" && ["Evergreen", "Ice Body"].includes(mon.ability)) {
       heal(mon, mon.ability === "Evergreen" ? 1 / 8 : 1 / 16, `with ${mon.ability}`);
+    }
+    if (mon.hp > 0 && mon.aquaRing) heal(mon, 1 / 16, "with Aqua Ring");
+    if (mon.hp > 0 && duel.weather === "rain" && mon.ability === "Rain Dish") heal(mon, 1 / 16, "with Rain Dish");
+    if (mon.hp > 0 && mon.status && duel.weather === "rain" && mon.ability === "Hydration") {
+      mon.status = null; say(`${mon.name} was cured by Hydration.`);
     }
     if (mon.hp > 0 && mon.status && mon.ability === "Shed Skin" && random() < 1 / 3) {
       mon.status = null; say(`${mon.name} shed its status condition.`);
@@ -477,7 +551,7 @@ function resolveRound(duel, random = Math.random) {
     mon.roost = false;
     if (mon.hp <= 0) nextLiving(side);
   }
-  for (const field of duel.sides) ["tailwind", "fog", "mist", "veil"].forEach((name) => { if (field[name]) field[name]--; });
+  for (const field of duel.sides) ["tailwind", "fog", "mist", "veil", "safeguard"].forEach((name) => { if (field[name]) field[name]--; });
   if (duel.misty) duel.misty--;
   if (duel.weatherTurns && --duel.weatherTurns <= 0) { duel.weather = null; say("The weather cleared."); }
   duel.submissions.clear();
@@ -488,6 +562,7 @@ function resolveRound(duel, random = Math.random) {
     duel.winner = defeated[0] === defeated[1] ? null : duel.players[defeated[0] ? 1 : 0];
   }
   duel.log = [...duel.log, ...log].slice(-30);
+  duel.lastMoves = lastMoves;
 }
 
 module.exports = { createDuel, resolveRound };

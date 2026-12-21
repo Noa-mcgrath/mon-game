@@ -16,8 +16,19 @@ class Element {
     this.children = [];
     this.listeners = {};
     this.dataset = {};
-    this.style = { setProperty() {} };
-    this.classList = { add() {}, remove() {}, toggle() {} };
+    this.style = { setProperty(name, value) { this[name] = String(value); } };
+    this.classList = {
+      contains: (name) => (this.className || "").split(/\s+/).includes(name),
+      add: (name) => {
+        if (!this.classList.contains(name)) this.className = `${this.className || ""} ${name}`.trim();
+      },
+      remove: (name) => { this.className = (this.className || "").split(/\s+/).filter((entry) => entry !== name).join(" "); },
+      toggle: (name, force = !this.classList.contains(name)) => {
+        if (force) this.classList.add(name);
+        else this.classList.remove(name);
+        return force;
+      }
+    };
     this.textContent = "";
     this.value = "";
     this.hidden = false;
@@ -32,23 +43,26 @@ class Element {
   replaceChildren(...children) { this.children = []; this.append(...children); }
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
   get innerHTML() { return this._innerHTML || ""; }
+  get firstElementChild() { return this.children[0] || null; }
+  get lastElementChild() { return this.children.at(-1); }
   setAttribute(name, value) { this[name] = value; }
   getContext(type) {
     if (type !== "2d") return null;
     if (!this.context) {
       this.context = {
-        fillCount: 0, labels: [], labelPositions: [], polygons: [], rectangles: [], points: [], strokes: [], transforms: [],
+        fillCount: 0, labels: [], labelPositions: [], polygons: [], ellipses: [], rectangles: [], points: [], strokes: [], transforms: [],
         setTransform(...values) { this.transforms.push(values); }, clearRect() {},
         fillRect(...values) { this.rectangles.push({ color: this.fillStyle, values }); },
-        beginPath() { this.points = []; },
+        beginPath() { this.points = []; this.currentEllipse = null; },
         moveTo(x, y) { this.points.push([x, y]); }, lineTo(x, y) { this.points.push([x, y]); }, closePath() {},
         fill() {
           this.fillCount++;
           if (this.points.length >= 3) this.polygons.push({ color: this.fillStyle, points: this.points });
+          if (this.currentEllipse) this.ellipses.push({ color: this.fillStyle, values: this.currentEllipse });
         }, stroke() {
           this.strokes.push({ color: this.strokeStyle, width: this.lineWidth,
             points: this.points.map((point) => [...point]) });
-        }, arc() {}, ellipse() {},
+        }, arc() {}, ellipse(...values) { this.currentEllipse = values; },
         createLinearGradient() { return { addColorStop() {} }; },
         fillText(text, x, y) { this.labels.push(text); this.labelPositions.push({ text, x, y }); }
       };
@@ -65,27 +79,46 @@ class Element {
     if (selector === ".world-avatar") return this.children.find((child) => child.className === "world-avatar");
     if (selector === ".world-partner") return this.children.find((child) => child.className === "world-partner") || null;
     if (selector === ".friend-avatar") return this.children.find((child) => child.className?.includes("friend-avatar"));
+    if (selector === ".move-selectors") {
+      return this.children.find((child) => child.className === "move-selectors") ||
+        this.children.map((child) => child.querySelector(selector)).find(Boolean) || null;
+    }
     return new Element();
   }
-  querySelectorAll() { return []; }
+  querySelectorAll(selector) {
+    if (selector === "select") return this.children.filter((child) => child.tagName === "SELECT");
+    if (selector === "canvas.world-pan") return this.children.filter((child) => child.tagName === "CANVAS" && child.classList.contains("world-pan"));
+    if (selector === ".world-avatar, .world-partner") return this.children.filter((child) =>
+      child.classList.contains("world-avatar") || child.classList.contains("world-partner"));
+    return [];
+  }
   contains(element) { return element === this || this.children.some((child) => child.contains(element)); }
   focus() {}
   setCustomValidity(message) { this.validationMessage = message; }
   reportValidity() {}
-  replaceWith() {}
+  replaceWith(element) {
+    if (!this.parent) return;
+    const index = this.parent.children.indexOf(this);
+    if (index >= 0) {
+      this.parent.children[index] = element;
+      element.parent = this.parent;
+      this.parent = null;
+    }
+  }
   remove() { if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this); }
   showModal() { this.open = true; }
   close() { this.open = false; }
 }
 
-function game(saved, multiplayerBase = null) {
+function game(saved, multiplayerBase = null, storage = null) {
   const elements = new Map();
   const get = (id) => {
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
   };
   for (const [id, value] of Object.entries({
-    "character-style": "boy", "character-age": "12", "character-skin": "light", "character-hair": "brown"
+    "character-style": "boy", "character-age": "12", "character-skin": "light", "character-hair": "brown",
+    "professor-preference": "man"
   })) get(id).value = value;
   const directions = ["up", "left", "down", "right"].map((direction) => {
     const button = new Element("button");
@@ -99,20 +132,27 @@ function game(saved, multiplayerBase = null) {
     querySelectorAll: (selector) => selector === "[data-direction]" ? directions : [],
     addEventListener() {}
   };
-  let stored = saved ? JSON.stringify(saved) : null;
+  const data = storage || { local: new Map(), session: new Map() };
+  if (saved) data.local.set("wildbound-rpg-save-v1", JSON.stringify(saved));
   let tick;
   let saveFails = false;
+  let reloaded = false;
+  let confirmed = true;
   const errors = [];
   const context = vm.createContext({
     document, console: { ...console, error: (...args) => errors.push(args) }, Image: class extends Element {},
-    localStorage: { getItem: () => stored, setItem: (key, value) => {
+    localStorage: { getItem: (key) => data.local.get(key) ?? null, setItem: (key, value) => {
       if (saveFails) throw new Error("Storage unavailable");
-      stored = value;
+      data.local.set(key, value);
+    }, removeItem: (key) => {
+      if (saveFails) throw new Error("Storage unavailable");
+      data.local.delete(key);
     } },
-    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    location: { protocol: "http:" }, AbortSignal,
+    sessionStorage: { getItem: (key) => data.session.get(key) ?? null,
+      setItem: (key, value) => data.session.set(key, value), removeItem: (key) => data.session.delete(key) },
+    location: { protocol: "http:", reload: () => { reloaded = true; } }, AbortSignal,
     fetch: (url, options) => fetch(multiplayerBase + url, options),
-    window: { setTimeout, confirm: () => true },
+    window: { setTimeout, clearTimeout, addEventListener() {}, confirm: () => confirmed },
     setTimeout, setInterval: (callback) => { tick = callback; }
   });
   for (const source of [
@@ -124,10 +164,265 @@ function game(saved, multiplayerBase = null) {
   return {
     get, directions,
     run: (source) => vm.runInContext(source, context),
-    saved: () => JSON.parse(stored),
+    saved: () => JSON.parse(data.local.get(vm.runInContext("saveKey(activeSaveSlot)", context)) || "null"),
+    storage: data, reloaded: () => reloaded, confirm: (value) => { confirmed = value; },
     tick: () => tick(), failSave: (value) => { saveFails = value; }, errors
   };
 }
+
+test("all Mon artwork can idle and animate attacks, including fallbacks and late-loading sprite sheets", () => {
+  const g = game();
+  assert.equal(g.run(`creatures.flatMap(quickStages).every((form) =>
+    creatureArtwork(form).classList.contains("creature-image"))`), true);
+  g.run(`
+    window.animationCallbacks = [];
+    window.cancelledAnimations = [];
+    window.setTimeout = (callback) => { window.animationCallbacks.push(callback); return window.animationCallbacks.length; };
+    window.clearTimeout = (id) => window.cancelledAnimations.push(id);
+    window.savedImage = Image;
+    Image = class extends window.savedImage {
+      constructor() { super(); window.lastSheet = this; }
+    };
+  `);
+  const art = g.get("player-art");
+  const image = g.run('creatureArtwork(creatures.find((mon) => mon.id === "rime-drake").stages[0])');
+  art.replaceChildren(image);
+  assert.equal(image.style["--mon-size"], "0.62");
+  g.run('animateAttack("player")');
+  assert.equal(image.classList.contains("attacking"), true);
+  image.dispatch("error");
+  const fallback = art.firstElementChild;
+  assert.equal(fallback.classList.contains("creature-fallback"), true);
+  assert.equal(fallback.classList.contains("attacking"), true);
+  assert.equal(fallback.style["--mon-size"], image.style["--mon-size"]);
+  g.run("window.lastSheet.dispatch('load')");
+  const sprite = art.firstElementChild;
+  assert.equal(sprite.classList.contains("creature-sprite"), true);
+  assert.equal(sprite.classList.contains("attacking"), true);
+  assert.equal(sprite.style["--mon-size"], image.style["--mon-size"]);
+  g.run('animateAttack("player")');
+  assert.equal(g.run("window.cancelledAnimations.includes(3)"), true);
+  g.run("window.animationCallbacks.at(-1)()");
+  assert.equal(sprite.classList.contains("attacking"), false);
+});
+
+test("evolution artwork grows by stage with sizes suited to each line and branch", () => {
+  const g = game();
+  assert.equal(g.run(`creatures.every((mon) => {
+    const sizes = mon.stages.map((form) => Number(creatureArtwork(form).style["--mon-size"]));
+    return sizes.every((size, index) => index === 0 || size > sizes[index - 1]) &&
+      Object.values(mon.branches || {}).every((form) =>
+        Number(creatureArtwork(form).style["--mon-size"]) > sizes.at(-1));
+  })`), true);
+  assert.ok(g.run('creatureSizes.get("Borealrus") > creatureSizes.get("Nudilune")'));
+  assert.ok(g.run('creatureSizes.get("Bloomarsh") > creatureSizes.get("Mourndrift")'));
+  assert.equal(g.run('creatureArtwork({ name: "Unknown", emoji: "?" }).style["--mon-size"]'), "1");
+  g.run('gameMode = "adventure"; setCreature("player", creatures[0], 100, 1, 100); setCreature("enemy", creatures[0], 100, 36, 100)');
+  assert.equal(g.get("player-art").firstElementChild.style["--mon-size"], "0.62");
+  assert.equal(g.get("enemy-art").firstElementChild.style["--mon-size"], "1.08");
+  g.run(`showEvolutions([{ from: creatures[0].stages[0], to: creatures[0].stages[1] }])`);
+  assert.equal(g.get("evolution-before").firstElementChild.style["--mon-size"], "0.62");
+  assert.equal(g.get("evolution-after").firstElementChild.style["--mon-size"], "0.83");
+});
+
+test("rival battle artwork animates the Mon that acted without restarting on identical polls", () => {
+  const g = game();
+  const multiplayerSource = fs.readFileSync(path.join(root, "multiplayer.js"), "utf8")
+    .replace("  async function rivalRequest", "  window.testRenderRival = renderRival;\n  async function rivalRequest");
+  g.run(multiplayerSource);
+  g.run(`
+    window.rivalTimers = [];
+    window.setTimeout = (callback) => { window.rivalTimers.push(callback); return window.rivalTimers.length; };
+    window.clearTimeout = () => {};
+    window.duel = {
+      id: "duel", phase: "active", turn: 1, yourSubmitted: false, log: [],
+      yourActive: 0, friendActive: 0, lastMoves: [],
+      yourTeam: [{ id: "drifting-garden", name: "Sprigpup", level: 10, hp: 100, maxHp: 100, types: ["Water"], moves: [] }],
+      friendTeam: [{ id: "rime-drake", name: "Frostlet", level: 10, hp: 100, maxHp: 100, types: ["Ice"], moves: [] }]
+    };
+    window.testRenderRival(window.duel);
+  `);
+  const teams = g.get("online-rival-teams");
+  assert.equal(teams.children[0].children[1].children[0].src, "art/sprigpup.png");
+  assert.equal(teams.children[1].children[1].children[0].src, "art/frostlet.png");
+  assert.equal(teams.children[1].children[1].children[0].style["--mon-size"], "0.62");
+  g.run(`window.duel.turn = 2; window.duel.lastMoves = [{ side: "you", id: "drifting-garden", name: "Sprigpup" }];
+    window.testRenderRival(window.duel)`);
+  const playerArt = teams.children[0].children[1].children[0];
+  assert.equal(playerArt.classList.contains("attacking"), true);
+  assert.equal(teams.children[1].children[1].children[0].classList.contains("attacking"), false);
+  g.run("window.testRenderRival(window.duel)");
+  assert.equal(teams.children[0].children[1].children[0], playerArt);
+  g.run(`window.duel.turn = 3; window.duel.lastMoves = [];
+    window.testRenderRival(window.duel)`);
+  assert.equal(teams.children[0].children[1].children[0].classList.contains("attacking"), false);
+  g.run(`
+    window.duel.yourTeam.push({ id: "rime-drake", name: "Frostlet", level: 10, hp: 100, maxHp: 100, types: ["Ice"], moves: [] });
+    window.duel.yourActive = 1;
+    window.duel.turn = 4;
+    window.duel.lastMoves = [{ side: "you", id: "drifting-garden", name: "Sprigpup" }];
+    window.testRenderRival(window.duel);
+  `);
+  assert.equal(teams.children[0].children[1].children[0].src, "art/sprigpup.png");
+  g.run("window.rivalTimers.at(-1)()");
+  assert.equal(teams.children[0].children[1].children[0].src, "art/frostlet.png");
+});
+
+test("Quick Battle builds stages, abilities and legal moves independently of Adventure and saves per slot", () => {
+  const g = game({
+    creatures: { "drifting-garden": { level: 18, xp: 3, friendship: 20, hp: 17, branch: "leaf", ability: "Torrent", moves: ["Water Pulse"] } },
+    campaign: { started: true, introComplete: true, starterCreatureId: "rime-drake",
+      unlockedCreatureIds: ["drifting-garden"], partyIds: ["drifting-garden"] }
+  });
+  const before = JSON.parse(g.run("JSON.stringify({ creatures: progress.creatures, campaign: progress.campaign })"));
+  g.run('setGameMode("quick")');
+  assert.equal(g.run("state.team.length"), 0);
+  assert.equal(g.get("import-adventure-team").disabled, true);
+  g.get("import-adventure-team").dispatch("click");
+  assert.equal(g.run("state.team.length"), 0);
+  assert.ok(g.get("roster-list").children.every((card) => !card.disabled));
+
+  const index = g.run('creatures.findIndex((mon) => mon.id === "drifting-garden")');
+  g.get("roster-list").children[index].dispatch("click");
+  const controls = () => g.get("team-list").children[0].children[1].children;
+  const stage = controls()[2].children[0];
+  assert.deepEqual(stage.children.map((option) => option.value), ["Sprigpup", "Reedrafter", "Bloomarsh", "Mourndrift"]);
+  stage.value = "Mourndrift";
+  stage.dispatch("change");
+  const ability = controls()[3].children[0];
+  assert.deepEqual(ability.children.map((option) => option.value), ["Water Absorb", "Cursed Body", "Infiltrator"]);
+  ability.value = "Infiltrator";
+  ability.dispatch("change");
+  const move = controls()[5].children[1];
+  const choices = move.children.map((option) => option.value);
+  assert.ok(choices.includes("Mourning Current"));
+  assert.ok(choices.includes("Hydro Pump"));
+  assert.ok(!choices.includes("Lilywake"));
+  move.value = "Mourning Current";
+  move.dispatch("change");
+  assert.equal(g.run('quickBuild(creatures.find((mon) => mon.id === "drifting-garden")).ability'), "Infiltrator");
+  assert.ok(g.saved().quickTeam[0].moves.includes("Mourning Current"));
+  assert.deepEqual(JSON.parse(g.run("JSON.stringify({ creatures: progress.creatures, campaign: progress.campaign })")), before);
+
+  const reloaded = game(null, null, g.storage);
+  reloaded.run('setGameMode("quick")');
+  assert.equal(reloaded.run("state.team[0].id"), "drifting-garden");
+  assert.equal(reloaded.run("formAtLevel(state.team[0]).name"), "Mourndrift");
+  assert.equal(reloaded.run("creatureStats(state.team[0]).ability"), "Infiltrator");
+  assert.ok(reloaded.run('creatureStats(state.team[0]).moves.some((move) => move.name === "Mourning Current")'));
+  assert.equal(reloaded.run("window.rivalPartySnapshot()[0].name"), "Bloomarsh");
+  assert.equal(reloaded.run("window.rivalPartySnapshot()[0].level"), 18);
+  const stageAfterReload = reloaded.get("team-list").children[0].children[1].children[2].children[0];
+  stageAfterReload.value = "Bloomarsh";
+  stageAfterReload.dispatch("change");
+  assert.equal(reloaded.run("creatureStats(state.team[0]).ability"), "Torrent");
+  assert.ok(reloaded.run('learnedMoves(state.team[0], 100).some((move) => move.name === "Lilywake")'));
+  assert.ok(!reloaded.run('creatureStats(state.team[0]).moves.some((move) => move.name === "Mourning Current")'));
+  reloaded.run('setGameMode("adventure")');
+  assert.equal(reloaded.run("formAtLevel(state.team[0]).name"), "Bloomarsh");
+  assert.equal(reloaded.run("creatureProgress(state.team[0]).hp"), 17);
+  reloaded.run('setGameMode("quick")');
+  assert.equal(reloaded.run("formAtLevel(state.team[0]).name"), "Bloomarsh");
+
+  g.storage.session.set("mon-game-active-save-slot", "2");
+  assert.equal(game(null, null, g.storage).run("progress.quickTeam.length"), 0);
+});
+
+test("Quick Battle enters the arena only with a team and returns to the saved builder", () => {
+  const g = game();
+  g.run('setGameMode("quick"); startMatch()');
+  assert.equal(g.get("game-content").classList.contains("quick-builder"), true);
+  assert.equal(g.get("shell").classList.contains("arena-open"), false);
+  assert.equal(g.run("state.active"), false);
+  g.get("roster-list").children[0].dispatch("click");
+  const team = JSON.stringify(g.saved().quickTeam);
+  g.get("start-button").dispatch("click");
+  assert.equal(g.get("shell").classList.contains("arena-open"), true);
+  assert.equal(g.get("game-content").classList.contains("quick-builder"), false);
+  assert.equal(g.get("arena-actions").hidden, false);
+  assert.equal(g.get("arena-rematch").hidden, true);
+  g.confirm(false);
+  g.get("arena-back").dispatch("click");
+  assert.equal(g.run("state.active"), true);
+  assert.equal(g.get("shell").classList.contains("arena-open"), true);
+  g.get("forfeit-button").dispatch("click");
+  assert.equal(g.run("state.active"), false);
+  assert.equal(g.get("arena-rematch").hidden, false);
+  g.get("arena-rematch").dispatch("click");
+  assert.equal(g.run("state.active"), true);
+  assert.equal(g.get("arena-rematch").hidden, true);
+  g.confirm(true);
+  g.get("arena-back").dispatch("click");
+  assert.equal(g.run("state.active"), false);
+  assert.equal(g.get("shell").classList.contains("arena-open"), false);
+  assert.equal(g.get("game-content").classList.contains("quick-builder"), true);
+  assert.equal(JSON.stringify(g.saved().quickTeam), team);
+  g.run('setGameMode("adventure")');
+  assert.equal(g.get("game-content").classList.contains("quick-builder"), false);
+});
+
+test("Quick Battle applies chosen level, form, ability and moves in combat and when switching", async () => {
+  const g = game();
+  g.run('setGameMode("quick")');
+  for (const id of ["drifting-garden", "rime-drake"]) {
+    g.get("roster-list").children[g.run(`creatures.findIndex((mon) => mon.id === "${id}")`)].dispatch("click");
+  }
+  let info = g.get("team-list").children[1].children[1];
+  info.children[2].children[0].value = "Aurorawyrm";
+  info.children[2].children[0].dispatch("change");
+  info = g.get("team-list").children[1].children[1];
+  info.children[3].children[0].value = "Snow Warning";
+  info.children[3].children[0].dispatch("change");
+  let first = g.get("team-list").children[0].children[1];
+  first.children[2].children[0].value = "Mourndrift";
+  first.children[2].children[0].dispatch("change");
+  first = g.get("team-list").children[0].children[1];
+  first.children[5].children[1].value = "Mourning Current";
+  first.children[5].children[1].dispatch("change");
+  const before = JSON.parse(g.run("JSON.stringify(progress.creatures)"));
+  g.run("Math.random = () => 0; startMatch()");
+  assert.equal(g.get("player-name").textContent, "Mourndrift");
+  assert.equal(g.get("player-level").textContent, "Level 100");
+  assert.equal(g.run("state.enemyLevel"), 100);
+  g.run("playerMove(0)");
+  await new Promise((resolve) => setTimeout(resolve, 750));
+  assert.ok(g.get("battle-log").children.some((entry) => entry.textContent.includes("Mourning Current")),
+    g.get("battle-log").children.map((entry) => entry.textContent).join(" | "));
+  g.get("battle-switches").children[0].dispatch("click");
+  assert.equal(g.get("player-name").textContent, "Aurorawyrm");
+  assert.equal(g.get("player-level").textContent, "Level 100");
+  assert.match(g.get("battle-conditions").textContent, /snow/i);
+  g.run("resetBattle()");
+  assert.deepEqual(JSON.parse(g.run("JSON.stringify(progress.creatures)")), before);
+});
+
+test("Adventure party copying unlocks after the finale and never alters Adventure progress", () => {
+  const g = game({
+    creatures: { tidewish: { level: 40, xp: 5, hp: 23, friendship: 255, friendshipEvolved: true,
+      ability: "Hydration", moves: ["Wishfoam", "Water Gun"] } },
+    campaign: { started: true, introComplete: true, starterCreatureId: "rime-drake",
+      unlockedCreatureIds: ["tidewish"], partyIds: ["tidewish"] }
+  });
+  g.run('setGameMode("quick")');
+  g.get("import-adventure-team").dispatch("click");
+  assert.equal(g.run("progress.quickTeam.length"), 0);
+  g.run("progress.campaign.complete = true; renderSelection()");
+  assert.equal(g.get("import-adventure-team").disabled, false);
+  const before = JSON.parse(g.run("JSON.stringify({ creatures: progress.creatures, campaign: progress.campaign })"));
+  g.get("import-adventure-team").dispatch("click");
+  assert.equal(g.run("formAtLevel(state.team[0]).name"), "Nudilune");
+  assert.equal(g.run("currentLevel(state.team[0])"), 100);
+  assert.equal(g.run("creatureStats(state.team[0]).ability"), "Hydration");
+  assert.ok(g.run('creatureStats(state.team[0]).moves.some((move) => move.name === "Wishfoam")'));
+  g.confirm(false);
+  g.get("import-adventure-team").dispatch("click");
+  assert.deepEqual(JSON.parse(g.run("JSON.stringify({ creatures: progress.creatures, campaign: progress.campaign })")), before);
+  g.failSave(true);
+  g.get("roster-list").children[g.run('creatures.findIndex((mon) => mon.id === "wind-courier")')].dispatch("click");
+  assert.match(g.get("quick-team-status").textContent, /could not save/i);
+  assert.match(g.get("save-state").textContent, /save failed/i);
+  assert.equal(g.saved().quickTeam.length, 1);
+});
 
 test("the introduction leads through customization, home, lab and Route 1", () => {
   const g = game();
@@ -401,7 +696,7 @@ test("walking into store, nursery and gym doors enters usable interiors", () => 
   wild.run('progress.campaign.world.x = 4; progress.campaign.world.y = 3');
   wild.directions[3].dispatch("click");
   assert.equal(wild.run("state.active"), false);
-  wild.get("world-interact").dispatch("click");
+  walkIntoWildGrass(wild);
   assert.equal(wild.run("state.active"), true);
 });
 
@@ -536,6 +831,83 @@ test("Monstores in Fernlight and gym towns sell orbs, persist balances, and reje
   assert.equal(g.saved().orbs, 6);
 });
 
+test("stone purchases and Reedrafter's branching evolution persist and roll back on save failure", () => {
+  for (const [kind, expected, signature, excluded] of [
+    ["leaf", "Bloomarsh", "Lilywake", "Mourning Current"],
+    ["dusk", "Mourndrift", "Mourning Current", "Lilywake"]
+  ]) {
+    const g = adventureAt("gym-town-1", 2, { townId: "gym-town-1" });
+    g.run(`progress.coins = 1000; progress.campaign.unlockedCreatureIds.push("drifting-garden");
+      progress.creatures["drifting-garden"] = { level: 70, xp: 0, friendship: 0 };
+      isNight = () => false;`);
+    g.get("monstore").hidden = false;
+    g.failSave(true);
+    g.get(`buy-${kind}-stone`).dispatch("click");
+    assert.equal(g.run(`progress.stones.${kind}`), 0);
+    assert.equal(g.run("progress.coins"), 1000);
+    g.failSave(false);
+    g.get(`buy-${kind}-stone`).dispatch("click");
+    assert.equal(g.saved().stones[kind], 1);
+    assert.equal(g.saved().coins, 500);
+    const names = () => JSON.parse(g.run(`JSON.stringify(learnedMoves(creatures.find(c => c.id === "drifting-garden"), 70).map(m => m.name))`));
+    assert.ok(!names().includes("Lilywake") && !names().includes("Mourning Current"));
+    if (kind === "dusk") {
+      g.get("use-dusk-stone").dispatch("click");
+      assert.equal(g.run(`formAtLevel(creatures.find(c => c.id === "drifting-garden")).name`), "Reedrafter");
+    }
+    g.run("isNight = () => true");
+    g.failSave(true);
+    g.get(`use-${kind}-stone`).dispatch("click");
+    assert.equal(g.run(`progress.stones.${kind}`), 1);
+    assert.equal(g.run(`formAtLevel(creatures.find(c => c.id === "drifting-garden")).name`), "Reedrafter");
+    g.failSave(false);
+    g.get(`use-${kind}-stone`).dispatch("click");
+    assert.equal(g.saved().stones[kind], 0);
+    assert.equal(g.saved().creatures["drifting-garden"].branch, kind);
+    assert.ok(names().includes(signature) && !names().includes(excluded));
+    assert.ok(g.saved().creatures["drifting-garden"].moves.includes(signature));
+    const reloaded = game(g.saved());
+    assert.equal(reloaded.run(`formAtLevel(creatures.find(c => c.id === "drifting-garden")).name`), expected);
+  }
+});
+
+test("Frillune evolves only on a level-up at maximum friendship and remembers Wishfoam", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`state.team = [creatures.find(c => c.id === "tidewish")];
+    progress.creatures.tidewish = { level: 31, xp: 0, friendship: 243 };
+    state.active = true; state.enemyLevel = 1; state.currentEvent = null; finishMatch(true);`);
+  assert.equal(g.run('formAtLevel(state.team[0]).name'), "Frillune");
+  assert.equal(g.saved().creatures.tidewish.friendship, 255);
+  g.run(`progress.creatures.tidewish.xp = xpForNextLevel(31) - 1;
+    state.active = true; finishMatch(true);`);
+  assert.equal(g.run('formAtLevel(state.team[0]).name'), "Nudilune");
+  assert.match(g.get("evolution-description").textContent, /Frillune evolved into Nudilune/);
+  assert.ok(g.saved().creatures.tidewish.moves.includes("Wishfoam"));
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run('formAtLevel(creatures.find(c => c.id === "tidewish")).name'), "Nudilune");
+});
+
+test("Rillisk and Dewskiff evolve at the requested levels and learn their evolution moves", () => {
+  for (const [id, firstLevel, firstForm, firstMove, finalLevel, finalForm, signature] of [
+    ["river-sovereign", 24, "Torrasil", "Whirlpool", 48, "Cataragon", "Sovereign Current"],
+    ["current-weaver", 19, "Rillweave", "Bubble Beam", 40, "Skimmerach", "Undertow Thread"]
+  ]) {
+    const g = adventureAt("route-1-wild", 0);
+    assert.equal(g.run(`newWildHabitats[1].some(entry => entry.id === "${id}")`), true);
+    g.run(`state.team = [creatures.find(c => c.id === "${id}")];
+      progress.creatures["${id}"] = { level: ${firstLevel - 1}, xp: xpForNextLevel(${firstLevel - 1}) - 1, friendship: 0 };
+      state.active = true; state.enemyLevel = 1; state.currentEvent = null; finishMatch(true);`);
+    assert.equal(g.run("formAtLevel(state.team[0]).name"), firstForm);
+    assert.ok(g.saved().creatures[id].moves.includes(firstMove));
+    g.run(`progress.creatures["${id}"].level = ${finalLevel - 1};
+      progress.creatures["${id}"].xp = xpForNextLevel(${finalLevel - 1}) - 1;
+      state.active = true; finishMatch(true);`);
+    assert.equal(g.run("formAtLevel(state.team[0]).name"), finalForm);
+    assert.ok(g.saved().creatures[id].moves.includes(signature));
+    assert.equal(game(g.saved()).run(`formAtLevel(creatures.find(c => c.id === "${id}")).name`), finalForm);
+  }
+});
+
 test("every gym town has a reachable store and old positions inside new buildings are relocated", () => {
   const g = adventureAt("gym-town-1", 2, { townId: "gym-town-1",
     world: { phase: "explore", scene: "region", place: "gym-town-1", x: 1, y: 4, journeyStarted: true } });
@@ -570,6 +942,37 @@ function adventureAt(place, nextEventIndex, extra = {}) {
   });
 }
 
+function walkIntoWildGrass(g) {
+  g.run(`{
+    const patch = currentRegionPlace().grassPatches[0];
+    progress.campaign.world.x = patch.x;
+    progress.campaign.world.y = patch.y + 1;
+    moveInWorld("up");
+  }`);
+}
+
+test("Adventure encounters enter the arena and return to the dashboard after battle", () => {
+  for (const [index, type] of [[0, "wild"], [1, "trainer"], [2, "gym"]]) {
+    const g = adventureAt("route-1-wild", index);
+    g.run("startMatch()");
+    assert.equal(g.run("state.currentEvent.type"), type);
+    assert.equal(g.get("shell").classList.contains("arena-open"), true);
+    assert.equal(g.get("shell").classList.contains("adventure-arena"), true);
+    assert.equal(g.get("world-screen").hidden, true);
+    assert.equal(g.get("game-content").hidden, false);
+    assert.equal(g.get("game-content").inert, false);
+    assert.equal(g.get("arena-actions").hidden, true);
+    if (type === "wild") assert.equal(g.get("use-orb").disabled, false);
+    g.get("forfeit-button").dispatch("click");
+    assert.equal(g.run("state.active"), false);
+    assert.equal(g.get("shell").classList.contains("arena-open"), false);
+    assert.equal(g.get("shell").classList.contains("adventure-arena"), false);
+    assert.equal(g.get("return-to-map").hidden, false);
+    g.get("return-to-map").dispatch("click");
+    assert.equal(g.get("world-screen").hidden, false);
+  }
+});
+
 test("the world menu and resume preserve the adventure and show battle results", () => {
   const g = adventureAt("route-1-wild", 0);
   const originalWorld = JSON.stringify(g.run("progress.campaign.world"));
@@ -587,7 +990,9 @@ test("the world menu and resume preserve the adventure and show battle results",
   assert.equal(g.get("resume-adventure").hidden, true);
   assert.equal(JSON.stringify(g.run("progress.campaign.world")), originalWorld);
 
-  g.run("interactInWorld(); finishMatch(true)");
+  walkIntoWildGrass(g);
+  g.run("finishMatch(true)");
+  assert.equal(g.get("shell").classList.contains("adventure-arena"), false);
   assert.equal(g.get("world-screen").hidden, true);
   assert.equal(g.get("resume-adventure").hidden, false);
   assert.match(g.get("battle-message").textContent, /victory/i);
@@ -648,7 +1053,144 @@ test("the introduction uses Professor Narsturk's default character design", () =
     g.run('fernlightWorld.avatarSvg(fernlightWorld.defaultAvatar, "professor")'));
 });
 
-test("illustrated avatars preserve appearance choices and use distinct gradients", () => {
+test("the Psychic Glimlet line uses its own artwork without requesting missing sprite sheets", () => {
+  const g = game();
+  for (const [index, name] of ["glimlet", "orbitelle", "orraculon"].entries()) {
+    assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+    const artwork = g.run(`(() => {
+      const originalImage = Image;
+      Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
+      try { return creatureArtwork(creatures.find((creature) => creature.id === "orraculon-line").stages[${index}]); }
+      finally { Image = originalImage; }
+    })()`);
+    assert.equal(artwork.src, `art/${name}.png`);
+    assert.equal(artwork.classList.contains("creature-image"), true);
+  }
+  assert.equal(g.run('creatureArtwork(creatures.find((creature) => creature.id === "wishing-star").stages[0]).src'),
+    "art/glimmlet.png");
+});
+
+test("Hushkit and Havenna use their artwork without requesting missing sprite sheets", () => {
+  const g = game();
+  for (const [index, name] of ["hushkit", "havenna"].entries()) {
+    assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+    const src = g.run(`(() => {
+      const originalImage = Image;
+      Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
+      try { return creatureArtwork(creatures.find((creature) => creature.id === "havenna-line").stages[${index}]).src; }
+      finally { Image = originalImage; }
+    })()`);
+    assert.equal(src, `art/${name}.png`);
+  }
+});
+
+test("the Wispurr, Rooklet, Viplit, and Niphide lines use their supplied artwork", () => {
+  const g = game();
+  for (const [id, names] of [
+    ["eclipse-lynx", ["wispurr", "penumbral", "eclipsynx"]],
+    ["masked-raven", ["rooklet", "masquill", "corvoracle"]],
+    ["mindfang-serpent", ["viplit", "mesmobra", "oracobra"]],
+    ["falseleaf-line", ["niphide", "veilnymph", "gloamantis"]]
+  ]) {
+    for (const [index, name] of names.entries()) {
+      assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+      const src = g.run(`(() => {
+        const originalImage = Image;
+        Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
+        try { return creatureArtwork(creatures.find((creature) => creature.id === "${id}").stages[${index}]).src; }
+        finally { Image = originalImage; }
+      })()`);
+      assert.equal(src, `art/${name}.png`);
+    }
+  }
+});
+
+test("the professor preference is independent of the avatar and survives reload and editing", () => {
+  const g = game({ campaign: {
+    started: true, introComplete: true, world: { phase: "setup", scene: "house", x: 4, y: 3 }
+  } });
+  g.get("character-style").value = "boy";
+  g.get("professor-preference").value = "woman";
+  g.get("character-form").dispatch("input");
+  assert.equal(g.get("professor-preview").innerHTML,
+    g.run('fernlightWorld.avatarSvg({...fernlightWorld.defaultAvatar, style: "girl"}, "professor")'));
+  g.get("character-form").dispatch("submit");
+  assert.equal(g.saved().campaign.professor, "woman");
+  const reloaded = game(g.saved());
+  reloaded.run('progress.campaign.world.scene = "lab"; renderWorld()');
+  const professor = reloaded.get("world-map").children.find((child) => child["aria-label"] === "Professor Narsturk");
+  assert.equal(professor.innerHTML, reloaded.run('fernlightWorld.avatarSvg({...fernlightWorld.defaultAvatar, style: "girl"}, "professor")'));
+  reloaded.get("edit-character").dispatch("click");
+  assert.equal(reloaded.get("professor-preference").value, "woman");
+  reloaded.get("professor-preference").value = "man";
+  reloaded.get("character-form").dispatch("submit");
+  assert.equal(reloaded.saved().campaign.professor, "man");
+  assert.notEqual(reloaded.run("professorSprite()"), professor.innerHTML);
+});
+
+test("three save slots isolate progress and support confirmed deletion and reload", () => {
+  const first = game({ wins: 7, campaign: { started: true } });
+  first.get("manage-saves").dispatch("click");
+  assert.equal(first.get("save-dialog").open, true);
+  assert.equal(first.get("save-slots").children.length, 3);
+  assert.equal(first.get("save-slots").children[0].children[0].children[0].textContent, "Save 1 · Current");
+  first.get("save-slots").children[1].children[1].dispatch("click");
+  assert.equal(first.reloaded(), true);
+
+  const second = game(null, null, first.storage);
+  assert.equal(second.run("progress.wins"), 0);
+  second.run("progress.wins = 12; progress.campaign.professor = 'woman'; saveProgress()");
+  second.get("manage-saves").dispatch("click");
+  second.get("save-slots").children[2].children[1].dispatch("click");
+  const third = game(null, null, first.storage);
+  third.run("progress.wins = 22; saveProgress()");
+  third.get("manage-saves").dispatch("click");
+  third.confirm(false);
+  third.get("save-slots").children[0].children[2].dispatch("click");
+  assert.equal(JSON.parse(first.storage.local.get("wildbound-rpg-save-v1")).wins, 7);
+  third.confirm(true);
+  third.get("save-slots").children[0].children[2].dispatch("click");
+  assert.equal(first.storage.local.has("wildbound-rpg-save-v1"), false);
+  assert.equal(third.saved().wins, 22);
+  third.get("save-slots").children[1].children[1].dispatch("click");
+  const returned = game(null, null, first.storage);
+  assert.equal(returned.run("progress.wins"), 12);
+  assert.equal(returned.run("progress.campaign.professor"), "woman");
+  returned.get("manage-saves").dispatch("click");
+  returned.failSave(true);
+  returned.get("save-slots").children[1].children[2].dispatch("click");
+  assert.match(returned.get("save-dialog-message").textContent, /could not delete/i);
+  assert.equal(returned.saved().wins, 12);
+  returned.failSave(false);
+  returned.get("save-slots").children[1].children[2].dispatch("click");
+  assert.equal(returned.reloaded(), true);
+  const fresh = game(null, null, first.storage);
+  assert.equal(fresh.run("progress.wins"), 0);
+  assert.equal(JSON.parse(first.storage.local.get("wildbound-rpg-save-v1-slot-3")).wins, 22);
+});
+
+test("an unreadable save is not overwritten and an active battle requires confirmation to switch", () => {
+  const storage = { local: new Map([["wildbound-rpg-save-v1", "{invalid"]]), session: new Map() };
+  const g = game(null, null, storage);
+  assert.equal(g.get("save-load-error").hidden, false);
+  assert.equal(g.run("saveProgress()"), false);
+  assert.equal(storage.local.get("wildbound-rpg-save-v1"), "{invalid");
+  g.get("manage-saves").dispatch("click");
+  assert.equal(g.get("save-slots").children[0].children[0].children[1].textContent, "Unreadable save");
+  g.run("state.active = true");
+  g.confirm(false);
+  g.get("save-slots").children[1].children[1].dispatch("click");
+  assert.equal(g.reloaded(), false);
+  g.confirm(true);
+  g.get("save-slots").children[1].children[1].dispatch("click");
+  assert.equal(g.reloaded(), true);
+  assert.equal(storage.session.get("mon-game-active-save-slot"), "2");
+  const invalidNull = game(null, null, { local: new Map([["wildbound-rpg-save-v1", "null"]]), session: new Map() });
+  assert.equal(invalidNull.run("saveProgress()"), false);
+  assert.equal(invalidNull.storage.local.get("wildbound-rpg-save-v1"), "null");
+});
+
+test("anime-inspired avatars preserve appearance choices and use expressive iris gradients", () => {
   const g = game();
   const boy = g.run('fernlightWorld.avatarSvg({ style: "boy", age: 12, skin: "light", hair: "black" })');
   const girl = g.run('fernlightWorld.avatarSvg({ style: "girl", age: 17, skin: "deep", hair: "silver" })');
@@ -656,6 +1198,10 @@ test("illustrated avatars preserve appearance choices and use distinct gradients
   assert.match(boy, /stop-color="#24242b"/);
   assert.match(girl, /stop-color="#603b31"/);
   assert.match(girl, /stop-color="#c9ced1"/);
+  assert.match(boy, /radialGradient id="avatar-player-boy-light-black-iris"/);
+  assert.match(boy, /<ellipse cx="46.5" cy="51" rx="4.6" ry="7.5"/);
+  assert.match(boy, /<circle cx="45" cy="47.5" r="2"/);
+  assert.match(girl, /M32 44 Q26 29 38 16/);
   assert.match(boy, /id="avatar-player-boy-light-black-skin"/);
   assert.match(girl, /id="avatar-player-girl-deep-silver-skin"/);
   assert.notEqual(boy, girl);
@@ -672,6 +1218,7 @@ test("the lead Mon follows successful steps and stays put when movement is block
   assert.equal(g.run("partnerPosition.x"), 5);
   assert.equal(g.run("partnerPosition.y"), 4);
   assert.equal(follower().children[0].alt, "Aurorawyrm");
+  assert.equal(follower().children[0].style["--mon-size"], "1.08");
   assertFollowerAt(5, 4);
 
   g.directions[3].dispatch("click");
@@ -683,6 +1230,92 @@ test("the lead Mon follows successful steps and stays put when movement is block
 
   g.run("renderWorld()");
   assertFollowerAt(6, 3);
+});
+
+test("walking moves continuously and diagonally without changing the saved tile until crossing it", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run("advanceWorldMovement(1, 1, .05)");
+  assert.equal(g.run("progress.campaign.world.x"), 5);
+  assert.equal(g.run("progress.campaign.world.y"), 3);
+  assert.ok(Math.abs(g.run("worldView().x") - (5 + .15 / Math.SQRT2)) < 1e-10);
+  assert.ok(Math.abs(g.run("worldView().y") - (3 + .15 / Math.SQRT2)) < 1e-10);
+  assert.equal(g.run("fernlightWorld.avatarPosition(worldView().x, worldView().y, fernlightWorld.cameraFor(worldView(), regionAreas)).left"), 45);
+  assert.notEqual(g.get("world-map").children[0].style.top, "-10%");
+  for (let i = 0; i < 4; i++) g.run("advanceWorldMovement(1, 1, .05)");
+  assert.equal(g.run("progress.campaign.world.x"), 6);
+  assert.equal(g.run("progress.campaign.world.y"), 4);
+  assert.equal(g.saved().campaign.world.x, 6);
+  assert.equal(g.saved().campaign.world.y, 4);
+});
+
+test("continuous walking respects obstacles and activates door transitions", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run("progress.campaign.world.x = 6; progress.campaign.world.y = 2; renderWorld()");
+  for (let i = 0; i < 10; i++) g.run("advanceWorldMovement(0, -1, .05)");
+  assert.equal(g.run("progress.campaign.world.y"), 2);
+  assert.ok(g.run("worldView().y") > 1.5);
+
+  g.run("travelToFernlight(); progress.campaign.world.x = 2; progress.campaign.world.y = 3; renderWorld()");
+  for (let i = 0; i < 4; i++) g.run("advanceWorldMovement(0, -1, .05)");
+  assert.equal(g.run("progress.campaign.world.scene"), "house");
+  assert.equal(g.saved().campaign.world.scene, "house");
+  assert.equal(g.run("worldView().x"), 4);
+  assert.equal(g.run("worldView().y"), 4);
+});
+
+test("solid scenery, town building backs, and interior furniture block movement", () => {
+  const g = adventureAt("gloam-finale", 28);
+  assert.equal(g.run(`(() => {
+    const area = regionAreas.find((entry) => entry.landmarks.some((landmark) => landmark.id === "gloam-finale"));
+    const tree = area.landmarks.find((landmark) => landmark.id === "gloam-finale");
+    return fernlightWorld.isBlocked("region", tree.x + 2, tree.y - 1, false, area) &&
+      !fernlightWorld.isBlocked("region", tree.x + 2, tree.y - 1, false,
+        regionAreas.find((entry) => entry.id === "route-1-wild"));
+  })()`), true);
+  assert.equal(g.run('fernlightWorld.nextPosition("region", 5, 2, "up", true)'), null);
+  assert.equal(g.run('fernlightWorld.nextPosition("region", 5, 2, "up", false).y'), 1);
+  assert.equal(g.run('fernlightWorld.nextPosition("lab", 6, 2, "right")'), null);
+  assert.equal(g.run('fernlightWorld.nextPosition("gym", 2, 2, "left")'), null);
+
+  const restored = adventureAt("gloam-finale", 28, {
+    world: { version: 2, phase: "explore", scene: "region", place: "gloam-finale",
+      x: 7, y: 2, journeyStarted: true }
+  });
+  assert.equal(restored.run("progress.campaign.world.x"), 2);
+  assert.equal(restored.run("progress.campaign.world.y"), 3);
+});
+
+test("continuous movement keeps a margin from walls and can slide past their corners", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run("progress.campaign.world.x = 6; progress.campaign.world.y = 2; renderWorld()");
+  for (let i = 0; i < 10; i++) g.run("advanceWorldMovement(0, -1, .05)");
+  assert.ok(Math.abs(g.run("worldView().y") - 1.66) < 1e-10);
+  for (let i = 0; i < 10; i++) g.run("advanceWorldMovement(1, -1, .05)");
+  assert.ok(g.run("worldView().x") > 6.9);
+  assert.ok(g.run("worldView().y") >= 1.66 - 1e-10);
+});
+
+test("continuous movement still activates a saved doorway when pressing into its wall", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run("progress.campaign.world.scene = 'house'; progress.campaign.world.place = null; progress.campaign.world.x = 4; progress.campaign.world.y = 5; renderWorld()");
+  for (let i = 0; i < 4; i++) g.run("advanceWorldMovement(0, 1, .05)");
+  assert.equal(g.run("progress.campaign.world.scene"), "town");
+  g.run("renderWorld()");
+  for (let i = 0; i < 4; i++) g.run("advanceWorldMovement(0, -1, .05)");
+  assert.equal(g.run("progress.campaign.world.scene"), "house");
+});
+
+test("continuous walking starts wild encounters when crossing into grass", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`{
+    const patch = currentRegionPlace().grassPatches[0];
+    progress.campaign.world.x = patch.x;
+    progress.campaign.world.y = patch.y + 1;
+    renderWorld();
+  }`);
+  for (let i = 0; i < 4; i++) g.run("advanceWorldMovement(0, -1, .05)");
+  assert.equal(g.run("state.active"), true);
+  assert.equal(g.run("state.currentEvent.id"), "route-1-wild");
 });
 
 test("partner changes, empty parties, and location changes update the follower", () => {
@@ -698,6 +1331,7 @@ test("partner changes, empty parties, and location changes update the follower",
     renderSelection()`);
   g.get("roster-list").children[g.run('creatures.findIndex((creature) => creature.id === "rime-drake")')].dispatch("click");
   assert.equal(follower().children[0].alt, "Dunlet");
+  assert.equal(follower().children[0].style["--mon-size"], "0.58");
   assert.equal(g.saved().campaign.partyIds[0], "dunewing");
 
   g.run("travelToFernlight(); renderWorld()");
@@ -712,7 +1346,8 @@ test("partner changes, empty parties, and location changes update the follower",
 
 test("a successful orb catch is saved and advances a wild story encounter", () => {
   const g = adventureAt("route-1-wild", 0);
-  g.run('Math.random = () => 0; interactInWorld()');
+  g.run('Math.random = () => 0');
+  walkIntoWildGrass(g);
   assert.equal(g.get("use-orb").disabled, false);
   g.get("use-orb").dispatch("click");
   assert.equal(g.run("state.active"), false);
@@ -725,7 +1360,8 @@ test("a successful orb catch is saved and advances a wild story encounter", () =
 
 test("a successful catch with unavailable storage leaves the previous save intact and reports the failure", () => {
   const g = adventureAt("route-1-wild", 0);
-  g.run('Math.random = () => 0; interactInWorld()');
+  g.run('Math.random = () => 0');
+  walkIntoWildGrass(g);
   g.failSave(true);
   g.get("use-orb").dispatch("click");
   assert.equal(g.saved().orbs, 3);
@@ -739,7 +1375,8 @@ test("a successful catch with unavailable storage leaves the previous save intac
 
 test("an unsuccessful orb is consumed, but a failed save does not consume one", () => {
   const g = adventureAt("route-1-wild", 0);
-  g.run('Math.random = () => .99; interactInWorld()');
+  g.run('Math.random = () => .99');
+  walkIntoWildGrass(g);
   g.failSave(true);
   g.get("use-orb").dispatch("click");
   assert.equal(g.run("progress.orbs"), 3);
@@ -755,7 +1392,8 @@ test("an unsuccessful orb is consumed, but a failed save does not consume one", 
 
 test("defeating a non-story wild Mon does not automatically recruit it", () => {
   const g = adventureAt("route-2-wild", 3);
-  g.run('Math.random = () => .99; interactInWorld()');
+  g.run('Math.random = () => .99');
+  walkIntoWildGrass(g);
   const enemy = g.run("state.enemy.id");
   assert.ok(!g.run("progress.campaign.unlockedCreatureIds").includes(enemy));
   g.run("finishMatch(true)");
@@ -770,17 +1408,18 @@ test("one route holds separate gated encounters, allows exploration, and permits
   g.run('progress.campaign.world.x = 11; progress.campaign.world.y = 7; interactInWorld()');
   assert.match(g.get("world-message").textContent, /not yet available/i);
   assert.equal(g.run("state.active"), false);
-  g.run('progress.campaign.world.x = 5; progress.campaign.world.y = 3; interactInWorld()');
+  walkIntoWildGrass(g);
   assert.equal(g.run("state.active"), true);
   g.run("finishMatch(true)");
   assert.equal(g.saved().campaign.nextEventIndex, 1);
   assert.ok(g.saved().campaign.unlockedCreatureIds.includes("dunewing"));
   assert.equal(g.saved().campaign.world.place, "route-1-wild");
   g.get("resume-adventure").dispatch("click");
-  g.run('progress.campaign.world.x = 19; interactInWorld()');
+  g.run('progress.campaign.world.x = 19; progress.campaign.world.y = 3; interactInWorld()');
   assert.match(g.get("world-message").textContent, /Rookie Noel/);
   assert.equal(g.saved().campaign.world.place, "route-1-wild");
-  g.run('progress.campaign.world.x = 5; interactInWorld(); finishMatch(true)');
+  walkIntoWildGrass(g);
+  g.run("finishMatch(true)");
   assert.equal(g.saved().campaign.nextEventIndex, 1);
   g.get("resume-adventure").dispatch("click");
   g.run('progress.campaign.world.x = 11; progress.campaign.world.y = 7; interactInWorld(); finishMatch(true)');
@@ -794,7 +1433,8 @@ test("a shared wild capture saves the Mon while waiting for the partner", () => 
   const sharedJourney = { code: "ABCDEF123456", token: "a".repeat(48), id: "journey-test-123",
     phase: "active", wonEvent: null };
   const g = adventureAt("route-1-wild", 0, { sharedJourney });
-  g.run('window.multiplayer = { draw() {}, storyBlockReason() { return ""; } }; Math.random = () => 0; interactInWorld()');
+  g.run('window.multiplayer = { draw() {}, storyBlockReason() { return ""; } }; Math.random = () => 0');
+  walkIntoWildGrass(g);
   g.get("use-orb").dispatch("click");
   assert.equal(g.saved().campaign.nextEventIndex, 0);
   assert.equal(g.saved().campaign.sharedJourney.wonEvent, 0);
@@ -988,19 +1628,22 @@ test("all campaign locations connect in order through the League and Heartroot",
   const count = g.run("campaignEvents.length");
   for (let i = 0; i < count; i++) {
     assert.equal(g.run(`currentRegionPlace().eventIndices.includes(${i})`), true);
-    g.run(`{
-      const landmark = currentRegionPlace().landmarks.find((entry) => entry.eventIndex === ${i});
-      progress.campaign.world.x = landmark.x; progress.campaign.world.y = landmark.y;
-      interactInWorld();
-      if (landmark.kind === "gym") {
-        progress.campaign.world.x = 5; progress.campaign.world.y = 2; interactInWorld();
-      }
-      finishMatch(true);
-      resumeAdventure();
-      if (landmark.kind === "gym") {
-        progress.campaign.world.x = 4; progress.campaign.world.y = 4; moveInWorld("down");
-      }
-    }`);
+    const wild = g.run(`campaignEvents[${i}].type === "wild"`);
+    if (wild) walkIntoWildGrass(g);
+    else g.run(`{
+        const landmark = currentRegionPlace().landmarks.find((entry) => entry.eventIndex === ${i});
+        progress.campaign.world.x = landmark.x; progress.campaign.world.y = landmark.y;
+        interactInWorld();
+        if (landmark.kind === "gym") {
+          progress.campaign.world.x = 5; progress.campaign.world.y = 2; interactInWorld();
+        }
+        finishMatch(true);
+        resumeAdventure();
+        if (landmark.kind === "gym") {
+          progress.campaign.world.x = 4; progress.campaign.world.y = 4; moveInWorld("down");
+        }
+      }`);
+    if (wild) g.run("finishMatch(true); resumeAdventure()");
     assert.equal(g.run("progress.campaign.nextEventIndex"), i + 1);
     if (i < count - 1 && g.run("currentRegionPlace().eventIndices.at(-1)") === i) {
       g.run('progress.campaign.world.x = 18; progress.campaign.world.y = 3; moveInWorld("right")');
@@ -1105,18 +1748,21 @@ test("walking back through area edges returns to Fernlight and retains its start
 test("region exits, encounters, and town facilities are reachable on foot", () => {
   const g = game();
   const reachable = g.run(`(() => {
-    const queue = [{x: 1, y: 3}], seen = new Set(["1,3"]);
-    for (const point of queue) {
-      for (const direction of ["up", "down", "left", "right"]) {
-        const next = fernlightWorld.nextPosition("region", point.x, point.y, direction, true);
-        if (next && !seen.has(next.x + "," + next.y)) {
-          seen.add(next.x + "," + next.y);
-          queue.push(next);
+    return regionAreas.every((area) => {
+      const queue = [{x: 1, y: 3}], seen = new Set(["1,3"]);
+      for (const point of queue) {
+        for (const direction of ["up", "down", "left", "right"]) {
+          const next = fernlightWorld.nextPosition("region", point.x, point.y, direction, area.kind === "town", area);
+          if (next && !seen.has(next.x + "," + next.y)) {
+            seen.add(next.x + "," + next.y);
+            queue.push(next);
+          }
         }
       }
-    }
-    return ["0,3", "19,3", "5,3", "3,2", "6,2", "1,5", "3,5", "6,5", "8,5"].every((tile) => seen.has(tile)) &&
-      regionAreas.every((area) => area.landmarks.every((point) => seen.has(point.x + "," + point.y)));
+      const facilities = area.kind === "town" ? ["3,2", "6,2", "1,5", "3,5", "6,5", "8,5"] : [];
+      return ["0,3", "19,3", ...facilities].every((tile) => seen.has(tile)) &&
+        area.landmarks.every((point) => seen.has(point.x + "," + point.y));
+    });
   })()`);
   assert.equal(reachable, true);
 });
@@ -1207,11 +1853,12 @@ test("elemental routes share a panorama while their local surfaces remain distin
     const canvas = document.createElement("canvas");
     fernlightWorld.drawOverworld(canvas, ${JSON.stringify(scene)},
       {id:"test-area", kind:"wild", art:${JSON.stringify(art)}, name:"Test"});
-    return JSON.stringify(canvas.getContext("2d").polygons);
+    const context = canvas.getContext("2d");
+    return JSON.stringify({polygons: context.polygons, ellipses: context.ellipses});
   })()`));
   const arts = ["forest", "water", "frost", "cliffs", "bellvine", "storm", "mire", "caldera"];
   const scenes = Object.fromEntries(arts.map((art) => [art, render(art)]));
-  const contains = (polygons, color) => polygons.some((polygon) => polygon.color === color);
+  const contains = (scene, color) => [...scene.polygons, ...scene.ellipses].some((shape) => shape.color === color);
 
   // The golden dune and the storm bank are visible beyond every local board.
   for (const art of arts) {
@@ -1224,7 +1871,7 @@ test("elemental routes share a panorama while their local surfaces remain distin
   assert.ok(contains(scenes.water, "#b9f1e8"), "coastal surf reaches beyond the board");
   assert.ok(contains(scenes.storm, "#ffe59b"), "lightning breaks through the storm");
   assert.ok(contains(scenes.mire, "#c5b5c680"), "mist hangs over the marsh");
-  assert.ok(scenes.bellvine.filter((polygon) => polygon.color === "#f39ab0").length > 5,
+  assert.ok(scenes.bellvine.ellipses.filter((ellipse) => ellipse.color === "#f39ab0").length > 5,
     "flowers spread across the meadow rather than forming one isolated prop");
   const bridgeColors = g.run(`(() => {
     const area = {id:"glasswater", name:"Glasswater", kind:"wild", art:"water", offset:20, landmarks:[]};
@@ -1257,27 +1904,49 @@ test("overworld ground and landmarks use illustrated texture and outline details
     "buildings have defined material edges");
 });
 
+test("outdoor terrain hides the tile grid and trees have rounded foliage", () => {
+  const g = game();
+  const details = JSON.parse(g.run(`(() => {
+    const canvas = document.createElement("canvas");
+    fernlightWorld.drawOverworld(canvas, "town", null, {scene:"town", x:10, y:5});
+    const context = canvas.getContext("2d");
+    return JSON.stringify({polygons: context.polygons, ellipses: context.ellipses, strokes: context.strokes});
+  })()`));
+  assert.equal(details.strokes.filter((stroke) => stroke.color === "#19352d50").length, 0);
+  assert.equal(details.polygons.filter((shape) =>
+    shape.points.length === 4 && ["#78a867", "#5d8551"].includes(shape.color)).length, 0);
+  assert.ok(details.ellipses.filter((shape) => ["#286641", "#43844d", "#689947"].includes(shape.color)).length > 6);
+});
+
 test("wild Mon spawn points get grass patches in every biome", () => {
   const g = game();
   for (const art of ["forest", "water", "frost", "cliffs", "bellvine", "storm", "mire", "caldera"]) {
     const patches = g.run(`(() => {
+      const area = fernlightWorld.buildAreas([{
+        id: "spawn-route", type: "wild", location: "Spawn Route", title: "Spawn Route",
+        terrain: { art: ${JSON.stringify(art)} }
+      }], [])[0];
       const canvas = document.createElement("canvas");
-      fernlightWorld.drawOverworld(canvas, "region",
-        {id:"spawn-route", kind:"wild", art:${JSON.stringify(art)}, name:"Spawn Route"});
-      return canvas.getContext("2d").strokes.filter((stroke) => stroke.color === "#193a2b99").length;
+      fernlightWorld.drawOverworld(canvas, "region", area,
+        {scene:"region", place:area.id, x:5, y:3}, [area]);
+      return {
+        count: area.grassPatches.length,
+        drawn: canvas.getContext("2d").strokes.filter((stroke) => stroke.color === "#193a2b99").length
+      };
     })()`);
-    assert.equal(patches, 1, `${art} wild areas have a grass patch`);
+    assert.ok(patches.count > 0, `${art} routes have grass patches`);
+    assert.equal(patches.drawn, patches.count, `${art} route renders each patch`);
   }
 
   const connectedPatches = g.run(`(() => {
     const area = {id:"spawn-route", name:"Spawn Route", kind:"wild", art:"forest", offset:20,
-      landmarks:[{x:5,y:3,kind:"wild",title:"Meadow Mon"},{x:11,y:7,kind:"wild",title:"Forest Mon"}]};
+      grassPatches:[{x:8,y:1},{x:14,y:2}], landmarks:[]};
     const canvas = document.createElement("canvas");
     fernlightWorld.drawOverworld(canvas, "region", area,
       {scene:"region", place:area.id, x:5, y:3}, [area]);
     return canvas.getContext("2d").strokes.filter((stroke) => stroke.color === "#193a2b99").length;
   })()`);
-  assert.equal(connectedPatches, 2, "each wild encounter landmark has its own grass patch");
+  assert.equal(connectedPatches, 2, "each route grass patch is rendered");
 });
 
 test("each building interior renders furnished walls and scene-specific decorations", () => {
@@ -1308,6 +1977,32 @@ test("world bounds, reachable destinations and legacy saves are valid", () => {
   assert.equal(g.run('fernlightWorld.normalizeWorld({scene:"lab", x:5, y:2, returnPosition:{x:5, y:2}}, true).returnPosition.x'), 5);
   assert.equal(g.run('fernlightWorld.normalizeWorld(null, true).avatar.style'), "boy");
   assert.equal(g.run('fernlightWorld.normalizeAvatar({style:"girl", age:121, skin:"tan", hair:"brown"})'), null);
+});
+
+test("route grass varies by biome and stepping into a patch starts its wild encounter", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const routes = JSON.parse(g.run(`JSON.stringify(regionAreas.filter((area) => area.kind === "wild")
+    .map(({ art, grassPatches }) => ({ art, grassPatches })))`));
+  const counts = routes.map((route) => route.grassPatches.length);
+  assert.equal(routes.length, 8);
+  assert.ok(new Set(counts).size > 1);
+  assert.ok(routes.every((route) => route.grassPatches.length > 0));
+  const waterRoute = routes.find((route) => route.art === "water");
+  assert.ok(waterRoute.grassPatches.every(({ x, y }) =>
+    y !== 0 && y !== 5 && !(x <= 1 && y < 3) && !(x >= 8 && y > 2)));
+  assert.equal(g.run(`fernlightWorld.buildAreas([
+    { id: "sand-route", type: "wild", location: "Sand Route", terrain: { art: "sand" } }
+  ], [])[0].grassPatches.length`), 0);
+  assert.equal(g.run('fernlightWorld.actionAt("region", 5, 3, currentRegionPlace())'), null);
+
+  g.run("progress.campaign.world.x = 8; progress.campaign.world.y = 2");
+  g.directions[1].dispatch("click");
+  assert.equal(g.run("state.active"), false);
+  g.directions[3].dispatch("click");
+  assert.equal(g.run("state.active"), false);
+  g.directions[0].dispatch("click");
+  assert.equal(g.run("state.currentEvent.id"), "route-1-wild");
+  assert.equal(g.run("state.active"), true);
 });
 
 test("line of sight requires alignment and an unobstructed path", () => {

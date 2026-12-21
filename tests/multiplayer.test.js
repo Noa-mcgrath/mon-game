@@ -66,8 +66,9 @@ test("two clients share presence and require both victories to advance", async (
       avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" } };
     const progress = { campaign: { world, nextEventIndex: 0, starterCreatureId: "rime-drake", sharedJourney: null } };
     const context = {
-      document: { getElementById: element, createElement: () => ({ style: {}, setAttribute() {} }) },
-      $: element, progress, state: { active: false }, campaignEvents: [{}, {}], regionAreas: [],
+      document: { getElementById: element, createElement: () => ({ style: {}, dataset: {}, setAttribute() {} }) },
+      $: element, progress, state: { active: false }, campaignEvents: [{}, {}], regionAreas: [], activeSaveSlot: 1,
+      worldView: () => world,
       fernlightWorld: vm.runInNewContext(
         fs.readFileSync(path.join(__dirname, "..", "fernlight-world.js"), "utf8") + ";fernlightWorld"),
       renderSelection() {}, saveProgress: () => true,
@@ -251,6 +252,11 @@ test("synced friends can battle as rivals without advancing their shared story",
     const statusResult = await post("rival/move", { ...hostPayload, journeyId, rivalId: statusId, moveIndex: 1 });
     assert.equal(statusResult.body.rival.friendTeam[0].confused, 2);
     assert.ok(statusResult.body.rival.log.some((entry) => /became confused/.test(entry)));
+    assert.ok(statusResult.body.rival.lastMoves.some((move) =>
+      move.side === "you" && move.id === "frostlet" && move.name === "Frostlet"));
+    const guestRound = await post("update", guestPayload);
+    assert.ok(guestRound.body.rival.lastMoves.some((move) =>
+      move.side === "friend" && move.id === "frostlet" && move.name === "Frostlet"));
 
     await post("rival/end", { ...hostPayload, journeyId, rivalId: statusId });
     hostAdventure.party = [mon("frostlet", "Frostlet", 100, 40, 20, "Keen Eye", ["Normal"], [
