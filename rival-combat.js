@@ -28,7 +28,7 @@ const contactMoves = new Set([
   "Drain Punch", "Liquidation", "Wave Crash", "Close Combat", "Drill Peck", "Dune Talon", "Shadow Claw",
   "Midnight Dive", "Phantom Force", "Pursuit Dive", "Double-Edge", "U-turn", "Facade", "Stomping Tantrum",
   "Head Smash", "Body Press", "Horn Leech", "Glacier Press", "Wrap", "Dragon Tail", "Dragon Rush", "Outrage",
-  "Skitter Smack", "Razor Shell", "Lunge", "Leech Life", "Prism Lance", "Eclipse Feint", "Cathedral Break"
+  "Skitter Smack", "Razor Shell", "Lunge", "Leech Life", "Prism Lance", "Eclipse Feint", "Cathedral Break", "Nuzzle", "Spark"
 ]);
 const moveAccuracy = {
   Toxic: .9, "Poison Gas": .9, "Will-O-Wisp": .85, "Leech Seed": .9, "Fire Spin": .85, Whirlpool: .85,
@@ -94,6 +94,10 @@ function resolveRound(duel, random = Math.random) {
   };
   const boost = (mon, key, amount, source = mon, reflected = false) => {
     const side = sideOf(mon);
+    if (amount < 0 && source !== mon && duel.sides[side].heartstring) {
+      say(`${mon.name} was protected from the stat drop by Heartstring Spark.`);
+      return;
+    }
     if (amount < 0 && source !== mon && mon.ability === "Mirror Armor" && !reflected) {
       say(`${mon.name} reflected the stat drop with Mirror Armor.`);
       boost(source, key, amount, mon, true);
@@ -163,6 +167,8 @@ function resolveRound(duel, random = Math.random) {
   };
   const enter = (side, mon) => {
     mon.riverSovereignUsed = false;
+    mon.starveilUsed = false;
+    mon.rekindlingGraceUsed = false;
     if (duel.sides[side].rocks && mon.ability !== "Magic Guard") {
       const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp * typeEffectiveness("Rock", mon.types) / 8)));
       mon.hp -= damage;
@@ -219,7 +225,8 @@ function resolveRound(duel, random = Math.random) {
       Agility: { spe: 2 }, "Rock Polish": { spe: 2 }, Harden: { def: 1 }, Withdraw: { def: 1 }, "Defense Curl": { def: 1 },
       "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 }, "Calm Mind": { spa: 1, spd: 1 },
       "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 }, Coil: { atk: 1, def: 1, accuracy: 1 },
-      "Quiver Dance": { spa: 1, spd: 1, spe: 1 }, "Hone Claws": { atk: 1, accuracy: 1 }, Howl: { atk: 1 }, Charge: { spd: 1 }
+      "Quiver Dance": { spa: 1, spd: 1, spe: 1 }, "Hone Claws": { atk: 1, accuracy: 1 }, Howl: { atk: 1 }, Charge: { spd: 1 },
+      "Guiding Gleam": { accuracy: 1 }
     };
     if (boosts[move.name]) Object.entries(boosts[move.name]).forEach(([key, amount]) => boost(attacker, key, amount));
     else if (["Roost", "Recover", "Slack Off", "Synthesis", "Moonlight", "Morning Sun"].includes(move.name)) {
@@ -250,9 +257,9 @@ function resolveRound(duel, random = Math.random) {
         if (mon.ability === "Soundproof") say(`${mon.name} blocked Perish Song with Soundproof.`);
         else { mon.perish = 3; say(`${mon.name} heard the Perish Song.`); }
       });
-    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
+    } else if (["Growl", "Play Nice", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
       boost(defender, move.name === "Sand Attack" ? "accuracy" : move.name === "Tail Whip" ? "def" : "atk",
-        ["Growl", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
+        ["Growl", "Play Nice", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
     } else if (move.name === "Strength Sap") {
       heal(attacker, defender.atk * stage(defender.boosts.atk) / attacker.maxHp, "with Strength Sap");
       boost(defender, "atk", -1, attacker);
@@ -314,7 +321,7 @@ function resolveRound(duel, random = Math.random) {
           (defender.ability === "Sand Veil" && duel.weather === "sand")) chance *= .8;
     }
     if (selected.category === "Status") {
-      if (!["Wishfoam", "Dawn Mend", "Promise Glow"].includes(selected.name) && random() >= Math.min(1, chance)) { playback.missed = true; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
+      if (!["Wishfoam", "Dawn Mend", "Promise Glow", "Guiding Gleam"].includes(selected.name) && random() >= Math.min(1, chance)) { playback.missed = true; say(`${attacker.name}'s ${selected.name} missed.`); attacker.lastMoveFailed = true; return; }
       statusMove(side, attacker, defender, selected);
       return;
     }
@@ -380,13 +387,31 @@ function resolveRound(duel, random = Math.random) {
     let damage = selected.name === "Night Shade" ? attacker.level : Math.max(1, Math.floor(selected.power * (.55 + attacker.level / 50) *
       (selected.category === "Physical" ? attacker.atk : attacker.spa) /
       Math.max(1, defender[defenseKey]) * modifier * (.9 + random() * .2)));
+    if (defender.ability === "Starveil" && !defender.starveilUsed) {
+      defender.starveilUsed = true;
+      damage = Math.max(1, Math.floor(damage * .75));
+      say(`${defender.name} softened the hit with Starveil.`);
+    }
     if (defender.ability === "Sturdy" && defender.hp === defender.maxHp && damage >= defender.hp && defender.hp > 1) {
       damage = defender.hp - 1; say(`${defender.name} endured the hit with Sturdy!`);
     }
     const dealt = Math.min(defender.hp, damage);
     defender.hp -= dealt;
     say(`${attacker.name} used ${selected.name} for ${dealt} damage${effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
-    if (["Starfall Wish", "Lilywake"].includes(selected.name) && dealt >= 4) heal(attacker, Math.floor(dealt / 4) / attacker.maxHp, `after ${selected.name}`);
+    if (dealt > 0 && selected.name === "Heartstring Spark") {
+      duel.sides[side].heartstring = true;
+      say(`${attacker.name} protected its side with Heartstring Spark.`);
+    }
+    if (dealt > 0 && selected.name === "Snowstar Promise" && duel.weather !== "snow") {
+      duel.weather = "snow";
+      duel.weatherTurns = 5;
+      say("Snow began.");
+    }
+    if (dealt > 0 && selected.name === "Astral Requiem") {
+      Object.assign(duel.sides[side], { spikes: 0, toxicSpikes: 0, rocks: false, stickyWeb: false });
+      say(`${attacker.name} cleared its side's entry hazards with Astral Requiem.`);
+    }
+    if (["Starfall Wish", "Lilywake", "Bloomfire"].includes(selected.name) && dealt >= 4) heal(attacker, Math.floor(dealt / 4) / attacker.maxHp, `after ${selected.name}`);
     if (["Absorb", "Mega Drain", "Draining Kiss", "Giga Drain", "Drain Punch", "Horn Leech", "Leech Life"].includes(selected.name)) {
       heal(attacker, dealt * (selected.name === "Draining Kiss" ? .75 : .5) / attacker.maxHp, "after draining HP");
     }
@@ -397,6 +422,9 @@ function resolveRound(duel, random = Math.random) {
       say(`${defender.name} was trapped by ${selected.name}.`);
     }
     if (defender.hp > 0 && defender.ability !== "Shield Dust") {
+      if (selected.name === "Mystical Fire") boost(defender, "spa", -1, attacker);
+      if (selected.name === "Nuzzle" || (selected.name === "Spark" && random() < .3)) setStatus(defender, "paralysis", attacker);
+      if (selected.name === "Radiant Ray" && random() < .2) boost(defender, "spa", -1, attacker);
       if (selected.name === "Suncrest Roar" && random() < .2) boost(defender, "spd", -1, attacker);
       if (selected.name === "Aurora Cascade" && random() < .3) boost(defender, "spa", -1, attacker);
       if (selected.name === "Cathedral Break" && random() < .2) boost(defender, "def", -1, attacker);
@@ -466,6 +494,7 @@ function resolveRound(duel, random = Math.random) {
       say(`${defender.name}'s Cursed Body disabled ${selected.name}.`);
     }
     if (selected.name === "Flame Charge") boost(attacker, "spe", 1);
+    if (dealt > 0 && selected.name === "Zenith Rampart" && random() < .5) boost(attacker, "def", 1);
     if (selected.name === "Charge Beam" && random() < .7) boost(attacker, "spa", 1);
     if (["Draco Meteor", "Leaf Storm", "Overheat"].includes(selected.name)) boost(attacker, "spa", -2);
     if (selected.name === "Close Combat") { boost(attacker, "def", -1); boost(attacker, "spd", -1); }
@@ -473,6 +502,17 @@ function resolveRound(duel, random = Math.random) {
       attacker.riverSovereignUsed = true;
       boost(attacker, "spe", 1);
       say(`${attacker.name} gained momentum with River Sovereign.`);
+    }
+    if (attacker.hp > 0 && attacker.ability === "Heart Circuit" && selected.type === "Electric" && attacker.heartCircuitTurn !== duel.turn) {
+      attacker.heartCircuitTurn = duel.turn;
+      heal(attacker, 1 / 16, "with Heart Circuit");
+    }
+    if (dealt > 0 && attacker.hp > 0 && attacker.ability === "Rekindling Grace" && !attacker.rekindlingGraceUsed && selected.type === "Fire" && attacker.status) {
+      attacker.rekindlingGraceUsed = true;
+      attacker.status = null;
+      attacker.toxicTurns = 0;
+      attacker.sleepTurns = 0;
+      say(`${attacker.name} was cured by Rekindling Grace.`);
     }
     if (selected.name === "Outrage" && attacker.outrageTurns && --attacker.outrageTurns === 0) {
       attacker.confused = 2 + Math.floor(random() * 4);
@@ -542,7 +582,7 @@ function resolveRound(duel, random = Math.random) {
       const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 16)));
       mon.hp -= damage; say(`${mon.name} took ${damage} sandstorm damage.`);
     }
-    if (mon.hp > 0 && duel.weather === "snow" && ["Evergreen", "Ice Body"].includes(mon.ability)) {
+    if (mon.hp > 0 && duel.weather === "snow" && ["Evergreen", "Ice Body", "Wishlight"].includes(mon.ability)) {
       heal(mon, mon.ability === "Evergreen" ? 1 / 8 : 1 / 16, `with ${mon.ability}`);
     }
     if (mon.hp > 0 && mon.aquaRing) heal(mon, 1 / 16, "with Aqua Ring");
@@ -577,6 +617,7 @@ function resolveRound(duel, random = Math.random) {
     if (mon.hp <= 0) nextLiving(side);
   }
   for (const field of duel.sides) ["tailwind", "fog", "mist", "veil", "safeguard"].forEach((name) => { if (field[name]) field[name]--; });
+  for (const field of duel.sides) field.heartstring = false;
   if (duel.misty) duel.misty--;
   if (duel.weatherTurns && --duel.weatherTurns <= 0) { duel.weather = null; say("The weather cleared."); }
   duel.submissions.clear();

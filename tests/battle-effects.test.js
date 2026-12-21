@@ -89,6 +89,315 @@ function battle(player, enemy, options = {}) {
   };
 }
 
+test("regional weather starts Adventure battles and can be overridden by an entry ability", async () => {
+  const water = creature("player", "Keen Eye", [move("Water Gun", "Water", "Special")]);
+  const foe = creature("enemy", "Keen Eye", [move("Harden")]);
+  const event = { terrain: { weather: "rain" } };
+  const rainy = battle(water, foe, { gameMode: "adventure", currentEvent: event });
+  assert.ok(rainy.logs.includes("Rain began."));
+  await rainy.turn();
+  assert.equal(rainy.state.enemyHp, 40, "rain boosts Water damage by 50%");
+
+  const snow = battle(water, creature("enemy", "Snow Warning", [move("Harden")]),
+    { gameMode: "adventure", currentEvent: event });
+  assert.ok(snow.logs.indexOf("Snow began.") > snow.logs.indexOf("Rain began."));
+  await snow.turn();
+  assert.equal(snow.state.enemyHp, 60, "the entry ability replaced the rain");
+
+  const quick = battle(water, foe, { currentEvent: event });
+  assert.ok(!quick.logs.includes("Rain began."), "Quick Battle does not inherit regional weather");
+
+  const duration = battle(creature("player", "Keen Eye", [move("Harden")]), foe,
+    { gameMode: "adventure", currentEvent: event });
+  for (let turn = 0; turn < 4; turn++) await duration.turn();
+  assert.ok(!duration.logs.includes("The rain ended."));
+  await duration.turn();
+  assert.ok(duration.logs.includes("The rain ended."), "regional weather lasts five turns");
+});
+
+test("Luminieve's snow and Wishlight work without refreshing existing snow in local and rival battles", async () => {
+  const snowstar = move("Snowstar Promise", "Light", "Special");
+  const guide = move("Guiding Gleam", "Light");
+  const local = battle(creature("player", "Wishlight", [snowstar, guide]),
+    creature("enemy", "Keen Eye", [move("Splash")]), { gameMode: "adventure", hp: 40, currentEvent: { terrain: { weather: "rain" } } });
+  await local.turn(0);
+  assert.equal(local.state.playerHp, 46);
+  assert.ok(local.logs.includes("Snow began."));
+  await local.turn(0);
+  for (let turn = 0; turn < 3; turn++) await local.turn(1);
+  assert.ok(local.logs.includes("The snow ended."), "a second hit does not refresh snow");
+  assert.ok(local.logs.some((entry) => entry.includes("accuracy rose")));
+  const missed = battle(creature("player", "Wishlight", [snowstar]),
+    creature("enemy", "Keen Eye", [move("Splash")]));
+  missed.context.calculateDamage = () => ({ damage: 0, effectiveness: 0 });
+  await missed.turn();
+  assert.ok(!missed.logs.includes("Snow began."));
+
+  const mon = (name, ability, moves) => ({
+    name, level: 50, types: ["Normal"], ability, maxHp: 200,
+    atk: 50, def: 100, spa: 50, spd: 100, spe: name === "user" ? 100 : 50, moves
+  });
+  const duel = createDuel(["a", "b"], [[mon("user", "Wishlight", [snowstar, guide])], [mon("foe", "Keen Eye", [move("Splash")])]]);
+  duel.teams[0][0].hp = 100;
+  duel.weather = "rain";
+  duel.weatherTurns = 3;
+  for (const index of [0, 0, 1, 1, 1]) {
+    duel.submissions.set("a", index);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => .5);
+  }
+  assert.equal(duel.weather, null);
+  assert.equal(duel.teams[0][0].hp, 160);
+  assert.equal(duel.teams[0][0].boosts.accuracy, 3);
+  assert.equal(duel.log.filter((entry) => entry === "Snow began.").length, 1);
+});
+
+test("Radiant Ray lowers Special Attack with its specified chance in local and rival battles", async () => {
+  for (const [random, expected] of [[.19, true], [.21, false]]) {
+    const ray = move("Radiant Ray", "Light", "Special");
+    const local = battle(creature("player", "Keen Eye", [ray]),
+      creature("enemy", "Keen Eye", [move("Splash")]), { random });
+    await local.turn();
+    assert.equal(local.logs.some((entry) => entry.includes("enemy's Special Attack fell")), expected);
+    const mon = (name, moves) => ({ name, level: 50, types: ["Normal"], ability: "Keen Eye", maxHp: 200,
+      atk: 50, def: 100, spa: 50, spd: 100, spe: 50, moves });
+    const duel = createDuel(["a", "b"], [[mon("user", [ray])], [mon("foe", [move("Splash")])]]);
+    duel.submissions.set("a", 0);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => random);
+    assert.equal(duel.teams[1][0].boosts.spa, expected ? -1 : 0);
+  }
+});
+
+test("Heartstring Spark protects for the current turn and Heart Circuit heals only after Electric damage", async () => {
+  const spark = move("Heartstring Spark", "Electric", "Special");
+  const fairy = move("Fairy Wind", "Fairy", "Special");
+  const local = battle(creature("player", "Heart Circuit", [spark, fairy]),
+    creature("enemy", "Keen Eye", [move("Growl")]), { gameMode: "adventure", hp: 40 });
+  await local.turn(0);
+  assert.equal(local.state.playerHp, 46);
+  assert.ok(local.logs.some((entry) => entry.includes("protected from the stat drop by Heartstring Spark")));
+  await local.turn(1);
+  assert.equal(local.state.playerHp, 46);
+  assert.ok(local.logs.some((entry) => entry.includes("player's Attack fell")));
+
+  const blocked = battle(creature("player", "Heart Circuit", [spark]),
+    creature("enemy", "Lightning Rod", [move("Growl")]), { gameMode: "adventure", hp: 40 });
+  await blocked.turn();
+  assert.equal(blocked.state.playerHp, 40);
+  assert.ok(!blocked.logs.some((entry) => entry.includes("protected from the stat drop by Heartstring Spark")));
+  const immune = battle(creature("player", "Heart Circuit", [spark]),
+    creature("enemy", "Keen Eye", [move("Growl")]), { gameMode: "adventure", hp: 40 });
+  immune.context.calculateDamage = () => ({ damage: 0, effectiveness: 0 });
+  await immune.turn();
+  assert.equal(immune.state.playerHp, 40);
+  assert.ok(!immune.logs.some((entry) => entry.includes("protected from the stat drop by Heartstring Spark")));
+
+  const mon = (name, ability, moves, types = ["Normal"]) => ({
+    name, level: 50, types, ability, maxHp: 200,
+    atk: 50, def: 100, spa: 50, spd: 100, spe: name === "user" ? 100 : 50, moves
+  });
+  const duel = createDuel(["a", "b"], [[mon("user", "Heart Circuit", [spark, fairy])], [mon("foe", "Keen Eye", [move("Growl")])]]);
+  duel.teams[0][0].hp = 100;
+  for (const index of [0, 1]) {
+    duel.submissions.set("a", index);
+    duel.submissions.set("b", 0);
+    resolveRound(duel, () => .5);
+  }
+  assert.equal(duel.teams[0][0].hp, 112);
+  assert.equal(duel.teams[0][0].boosts.atk, -1);
+  assert.ok(duel.log.some((entry) => entry.includes("protected from the stat drop by Heartstring Spark")));
+  const ground = createDuel(["a", "b"], [[mon("user", "Heart Circuit", [spark])], [mon("foe", "Keen Eye", [move("Growl")], ["Ground"])]]);
+  ground.teams[0][0].hp = 100;
+  ground.submissions.set("a", 0);
+  ground.submissions.set("b", 0);
+  resolveRound(ground, () => .5);
+  assert.equal(ground.teams[0][0].hp, 100);
+  assert.equal(ground.teams[0][0].boosts.atk, -1);
+
+  const slow = mon("user", "Heart Circuit", [spark]);
+  slow.spe = 10;
+  const early = createDuel(["a", "b"], [[slow], [mon("foe", "Keen Eye", [move("Growl")])]]);
+  early.submissions.set("a", 0);
+  early.submissions.set("b", 0);
+  resolveRound(early, () => .5);
+  assert.equal(early.teams[0][0].boosts.atk, -1, "earlier stat drops are not reversed");
+
+  const electric = battle(creature("player", "Heart Circuit", [move("Thunder Shock", "Electric", "Special")]),
+    creature("enemy", "Keen Eye", [move("Splash")]), { gameMode: "adventure", hp: 40 });
+  await electric.turn();
+  assert.equal(electric.state.playerHp, 46, "other Electric moves also activate Heart Circuit");
+});
+
+function wardenCombatant(name, ability, moves, types = ["Normal"]) {
+  return { name, ability, moves, types, level: 50, maxHp: 500,
+    atk: 100, def: 100, spa: 100, spd: 100, spe: name === "user" ? 100 : 50 };
+}
+
+function wardenRound(duel, a = 0, b = 0, random = .5) {
+  duel.submissions.set("a", a);
+  duel.submissions.set("b", b);
+  resolveRound(duel, () => random);
+}
+
+test("Starveil reduces only the first direct hit per entry in local and rival battles", async () => {
+  for (const category of ["Physical", "Special"]) {
+    const local = battle(creature("player", "Starveil", [move("Splash")]),
+      creature("enemy", "Keen Eye", [move("Test", "Normal", category)]), { enemyDamage: 40 });
+    await local.turn();
+    assert.equal(local.state.playerHp, 70);
+    await local.turn();
+    assert.equal(local.state.playerHp, 30);
+    const immune = battle(creature("player", "Starveil", [move("Splash")]),
+      creature("enemy", "Keen Eye", [move("Test", "Normal", category)]));
+    await immune.turn();
+    assert.ok(!immune.logs.some((entry) => entry.includes("softened the hit with Starveil")));
+  }
+  const duel = createDuel(["a", "b"], [[
+    wardenCombatant("user", "Starveil", [move("Splash")]),
+    wardenCombatant("backup", "Keen Eye", [move("Splash")])
+  ], [wardenCombatant("foe", "Keen Eye", [
+    move("Test", "Normal", "Special"), move("Toxic"), move("Ghost test", "Ghost", "Special")
+  ])]]);
+  wardenRound(duel, 0, 1);
+  assert.equal(duel.teams[0][0].starveilUsed, undefined, "poison damage does not consume Starveil");
+  wardenRound(duel, 0, 2);
+  assert.equal(duel.teams[0][0].starveilUsed, undefined, "an immunity does not consume Starveil");
+  wardenRound(duel);
+  assert.equal(duel.teams[0][0].starveilUsed, true);
+  wardenRound(duel);
+  assert.equal(duel.log.filter((line) => line.includes("softened the hit with Starveil")).length, 1);
+  wardenRound(duel, { kind: "switch", index: 1 });
+  wardenRound(duel, { kind: "switch", index: 0 });
+  assert.equal(duel.log.filter((line) => line.includes("softened the hit with Starveil")).length, 2);
+});
+
+test("Astral Requiem clears only its own entry hazards and requires damage", async () => {
+  const requiem = move("Astral Requiem", "Ghost", "Special");
+  for (const damages of [true, false]) {
+    const local = battle(creature("player", "Starveil", [requiem]),
+      creature("enemy", "Keen Eye", [move("Splash")]));
+    if (!damages) local.context.calculateDamage = () => ({ damage: 0, effectiveness: 0 });
+    await local.turn();
+    assert.equal(local.logs.some((line) => line.includes("cleared its side's entry hazards")), damages);
+    const duel = createDuel(["a", "b"], [[wardenCombatant("user", "Starveil", [requiem])],
+      [wardenCombatant("foe", "Keen Eye", [move("Splash")], damages ? ["Ghost"] : ["Normal"])]]);
+    Object.assign(duel.sides[0], { spikes: 3, toxicSpikes: 2, rocks: true, stickyWeb: true, veil: 3, safeguard: 3 });
+    Object.assign(duel.sides[1], { spikes: 2, toxicSpikes: 1, rocks: true, stickyWeb: true });
+    duel.weather = "rain";
+    duel.weatherTurns = 3;
+    duel.misty = 3;
+    wardenRound(duel);
+    assert.equal(duel.sides[0].spikes, damages ? 0 : 3);
+    assert.equal(duel.sides[0].toxicSpikes, damages ? 0 : 2);
+    assert.equal(duel.sides[0].rocks, !damages);
+    assert.equal(duel.sides[0].stickyWeb, !damages);
+    assert.equal(duel.sides[0].veil, 2);
+    assert.equal(duel.sides[0].safeguard, 2);
+    assert.equal(duel.sides[1].rocks, true);
+    assert.equal(duel.sides[1].spikes, 2);
+    assert.equal(duel.sides[1].toxicSpikes, 1);
+    assert.equal(duel.sides[1].stickyWeb, true);
+    assert.equal(duel.weather, "rain");
+    assert.equal(duel.misty, 2);
+  }
+});
+
+test("Zenith Rampart has a 50% self Defense boost even against Shield Dust and is noncontact", async () => {
+  const rampart = move("Zenith Rampart", "Light", "Physical");
+  for (const [random, expected] of [[.49, true], [.5, false]]) {
+    const local = battle(creature("player", "Horizon Bastion", [rampart]),
+      creature("enemy", "Shield Dust", [move("Splash")]), { random });
+    await local.turn();
+    assert.equal(local.logs.some((line) => line.includes("player's Defense rose")), expected);
+    const duel = createDuel(["a", "b"], [[wardenCombatant("user", "Horizon Bastion", [rampart])],
+      [wardenCombatant("foe", "Shield Dust", [move("Splash")])]]);
+    wardenRound(duel, 0, 0, random);
+    assert.equal(duel.teams[0][0].boosts.def, expected ? 1 : 0);
+  }
+  const local = battle(creature("player", "Horizon Bastion", [rampart]),
+    creature("enemy", "Static", [move("Splash")]), { random: .1 });
+  await local.turn();
+  assert.ok(!local.logs.some((line) => line.includes("was paralyzed")));
+  const immune = battle(creature("player", "Horizon Bastion", [rampart]),
+    creature("enemy", "Keen Eye", [move("Splash")]), { random: .1 });
+  immune.context.calculateDamage = () => ({ damage: 0, effectiveness: 0 });
+  await immune.turn();
+  assert.ok(!immune.logs.some((line) => line.includes("Defense rose")));
+  const single = battle(creature("player", "Horizon Bastion", [move("Splash")]),
+    creature("enemy", "Keen Eye", [move("Test", "Normal", "Physical")]), { enemyDamage: 40 });
+  await single.turn();
+  assert.equal(single.state.playerHp, 60, "Horizon Bastion never protects its user");
+});
+
+test("Bloomfire heals a quarter of actual damage without burning or healing on absorption", async () => {
+  const bloomfire = move("Bloomfire", "Fire", "Special");
+  const local = battle(creature("player", "Rekindling Grace", [bloomfire]),
+    creature("enemy", "Keen Eye", [move("Splash")]), { gameMode: "adventure", hp: 40, random: .05 });
+  local.context.calculateDamage = () => ({ damage: 400, effectiveness: 1 });
+  await local.turn();
+  assert.equal(local.state.playerHp, 65, "overkill heals from the target's 100 remaining HP, not 400 damage");
+  assert.ok(!local.logs.some((line) => line.includes("was burned")));
+  const blocked = battle(creature("player", "Rekindling Grace", [bloomfire]),
+    creature("enemy", "Flash Fire", [move("Splash")]), { gameMode: "adventure", hp: 40 });
+  await blocked.turn();
+  assert.equal(blocked.state.playerHp, 40);
+  const duel = createDuel(["a", "b"], [[wardenCombatant("user", "Rekindling Grace", [bloomfire])],
+    [wardenCombatant("foe", "Keen Eye", [move("Splash")])]]);
+  duel.teams[0][0].hp = 100;
+  duel.teams[1][0].hp = 8;
+  wardenRound(duel, 0, 0, .05);
+  assert.equal(duel.teams[0][0].hp, 102);
+  assert.equal(duel.teams[1][0].status, null);
+});
+
+test("Rekindling Grace waits for eligible Fire damage and resets only on reentry", async () => {
+  const bloomfire = move("Bloomfire", "Fire", "Special");
+  const local = battle(creature("player", "Rekindling Grace", [bloomfire]),
+    creature("enemy", "Keen Eye", [move("Toxic")]));
+  local.context.calculateDamage = () => ({ damage: 8, effectiveness: 1 });
+  await local.turn();
+  assert.ok(!local.logs.some((line) => line.includes("was cured by Rekindling Grace")));
+  await local.turn();
+  await local.turn();
+  assert.equal(local.logs.filter((line) => line.includes("was cured by Rekindling Grace")).length, 1);
+  const duel = createDuel(["a", "b"], [[
+    wardenCombatant("user", "Rekindling Grace", [bloomfire, move("Fairy Wind", "Fairy", "Special")]),
+    wardenCombatant("backup", "Keen Eye", [move("Splash")])
+  ], [wardenCombatant("foe", "Flash Fire", [move("Splash")])]]);
+  const user = duel.teams[0][0];
+  const foe = duel.teams[1][0];
+  wardenRound(duel);
+  assert.equal(user.rekindlingGraceUsed, undefined);
+  user.status = "toxic";
+  user.toxicTurns = 2;
+  user.confused = 2;
+  user.boosts.spa = -1;
+  wardenRound(duel, 1);
+  assert.equal(user.status, "toxic", "Fairy damage does not activate the ability");
+  assert.equal(user.rekindlingGraceUsed, undefined);
+  user.confused = 2;
+  wardenRound(duel);
+  assert.equal(user.status, "toxic", "absorbed Fire does not activate the ability");
+  foe.ability = "Keen Eye";
+  user.confused = 2;
+  wardenRound(duel);
+  assert.equal(user.status, null);
+  assert.equal(user.toxicTurns, 0);
+  assert.equal(user.sleepTurns, 0);
+  assert.equal(user.rekindlingGraceUsed, true);
+  assert.ok(user.confused > 0, "confusion is not cured");
+  assert.equal(user.boosts.spa, -1, "stat drops are not cured");
+  user.status = "poison";
+  wardenRound(duel, 1);
+  wardenRound(duel);
+  assert.equal(user.status, "poison", "a second status remains until reentry");
+  wardenRound(duel, { kind: "switch", index: 1 });
+  wardenRound(duel, { kind: "switch", index: 0 });
+  wardenRound(duel);
+  assert.equal(user.status, null);
+});
+
 test("River Sovereign activates only after Water damage, once per entry", async () => {
   const g = battle(creature("player", "River Sovereign", [
     move("Rain Dance", "Water"), move("Water Gun", "Water", "Special")

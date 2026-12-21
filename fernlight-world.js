@@ -256,11 +256,23 @@ const fernlightWorld = (() => {
         landmark.id === "gloam-finale" && x === landmark.x + 2 && y === landmark.y - 1)) || false;
   }
 
-  function nextPosition(scene, x, y, direction, town = false, place = null) {
+  function isTravelWater(scene, place, x, y) {
+    return scene === "region" && place?.kind !== "town" &&
+      isWaterTile(place?.art, x, y) && !isPathTile(scene, place, x, y);
+  }
+
+  function outdoorTile(scene, place, x, y) {
+    if (isPathTile(scene, place, x, y)) return "path";
+    return isTravelWater(scene, place, x, y) ? "water" : "ground";
+  }
+
+  function nextPosition(scene, x, y, direction, town = false, place = null, canTravelWater = true) {
     const delta = moves[direction];
     if (!delta || !blocked[scene]) return null;
     const nextX = x + delta[0], nextY = y + delta[1];
-    if (isBlocked(scene, nextX, nextY, town, place)) return null;
+    if (isBlocked(scene, nextX, nextY, town, place) ||
+        (!canTravelWater && isTravelWater(scene, place, nextX, nextY) &&
+          !isTravelWater(scene, place, x, y))) return null;
     return { x: nextX, y: nextY };
   }
 
@@ -280,7 +292,7 @@ const fernlightWorld = (() => {
     return true;
   }
 
-  function constrainMovement(scene, x, y, axis, amount, town = false, place = null) {
+  function constrainMovement(scene, x, y, axis, amount, town = false, place = null, canTravelWater = true) {
     const radius = .16;
     const position = axis === "x" ? x : y;
     const other = axis === "x" ? y : x;
@@ -291,7 +303,10 @@ const fernlightWorld = (() => {
       const tile = Math.floor(position + .5) + Math.sign(amount);
       const blockedX = axis === "x" ? tile : cross;
       const blockedY = axis === "x" ? cross : tile;
-      if (!isBlocked(scene, blockedX, blockedY, town, place)) continue;
+      const currentX = Math.floor(x + .5), currentY = Math.floor(y + .5);
+      if (!isBlocked(scene, blockedX, blockedY, town, place) &&
+          (canTravelWater || !isTravelWater(scene, place, blockedX, blockedY) ||
+            isTravelWater(scene, place, currentX, currentY))) continue;
       const boundary = tile - Math.sign(amount) * (.5 + radius);
       if (amount > 0 && position <= boundary) target = Math.min(target, boundary);
       if (amount < 0 && position >= boundary) target = Math.max(target, boundary);
@@ -605,6 +620,16 @@ const fernlightWorld = (() => {
         polygon(ctx, [{ x, y }, { x: x + 70, y: y - 9 }, { x: x + 46, y: y + 2 },
           { x: x + 8, y: y + 6 }], "#b9f1e8");
       });
+      polygon(ctx, [{ x: 360, y: 272 }, { x: 405, y: 267 }, { x: 410, y: 355 },
+        { x: 436, y: 415 }, { x: 368, y: 416 }, { x: 378, y: 355 }], "#b4e6e1");
+      polygon(ctx, [{ x: 370, y: 273 }, { x: 383, y: 271 }, { x: 389, y: 354 },
+        { x: 382, y: 391 }, { x: 395, y: 414 }, { x: 372, y: 411 }, { x: 382, y: 353 }], "#edf9ee");
+      polygon(ctx, [{ x: 392, y: 270 }, { x: 402, y: 269 }, { x: 402, y: 352 },
+        { x: 423, y: 411 }, { x: 410, y: 409 }, { x: 394, y: 354 }], "#e1f8f2");
+      ctx.fillStyle = "#e8fbefbb";
+      ctx.beginPath();
+      ctx.ellipse(402, 412, 51, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
     } else if (art === "mire") {
       polygon(ctx, [{ x: 0, y: 401 }, { x: 176, y: 370 }, { x: 293, y: 387 },
         { x: 155, y: 411 }, { x: 0, y: 423 }], "#c5b5c680");
@@ -665,7 +690,11 @@ const fernlightWorld = (() => {
   }
 
   function isWaterTile(art, x, y) {
-    if (art === "water") return y === 0 || y === 5 || (x <= 1 && y < 3) || (x >= 8 && y > 2);
+    if (art === "water") return (y === 5 && x >= 0 && x <= 16) ||
+      (y === 6 && x >= 5 && x <= 8) ||
+      (y === 8 && x >= 12 && x <= 15) ||
+      (y === 9 && x >= 11 && x <= 16) ||
+      (y === 10 && x >= 12 && x <= 16);
     if (art === "mire") return (x === 1 && y === 2) || (x === 8 && y === 4) || (x === 0 && y === 3);
     if (art === "caldera") return (x === 1 && y === 4) || (x === 8 && y === 1);
     return false;
@@ -716,16 +745,16 @@ const fernlightWorld = (() => {
 
   function drawTile(ctx, x, y, palette, scene, place, index) {
     const corners = tileCorners(x, y);
-    if (x === (scene === "connected" ? outdoorSize.width - 1 : 9)) {
+    if (scene !== "connected" && x === 9) {
       const lower = corners.map((point) => ({ x: point.x, y: point.y + 22 }));
       polygon(ctx, [corners[1], corners[2], lower[2], lower[1]], "#1c302a");
     }
-    if (y === (scene === "connected" ? outdoorSize.height - 1 : 5)) {
+    if (scene !== "connected" && y === 5) {
       const lower = corners.map((point) => ({ x: point.x, y: point.y + 22 }));
       polygon(ctx, [corners[2], corners[3], lower[3], lower[2]], "#304537");
     }
-    const water = scene !== "interior" && isWaterTile(place?.art || "forest", x, y) && !isPathTile(scene, place, x, y) &&
-      (scene !== "connected" || isBlocked("region", x, y, place?.kind === "town"));
+    const water = scene !== "interior" && place?.kind !== "town" &&
+      isWaterTile(place?.art || "forest", x, y) && !isPathTile(scene, place, x, y);
     const fill = water ? palette.water : isPathTile(scene, place, x, y)
       ? palette.path : palette.ground[scene === "interior" ? index % palette.ground.length : 0];
     polygon(ctx, corners, fill, scene === "interior" ? "#776d5c80" : null);
@@ -736,6 +765,10 @@ const fernlightWorld = (() => {
     }
     if (water) {
       const center = projectTile(x + 0.5, y + 0.5);
+      const depth = ctx.createLinearGradient(0, 0, 1800, 900);
+      depth.addColorStop(0, "#75c7c599");
+      depth.addColorStop(1, "#064c70aa");
+      polygon(ctx, corners, depth);
       ctx.strokeStyle = "#d4f1dc66";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -987,6 +1020,55 @@ const fernlightWorld = (() => {
     drawBox(ctx, x + 1.76, y + .12, 9, 9, 18, "#553c32", "#c79a5e");
     drawBox(ctx, x + .12, y + .88, 9, 9, 18, "#553c32", "#c79a5e");
     drawBox(ctx, x + 1.76, y + .88, 9, 9, 18, "#553c32", "#c79a5e");
+  }
+
+  function drawRiverCrossing(ctx, x, y) {
+    const corners = [projectTile(x, y), projectTile(x + 1, y),
+      projectTile(x + 1, y + 2), projectTile(x, y + 2)];
+    polygon(ctx, corners, "#a7774d");
+    for (let plank = 0; plank < 8; plank++) {
+      const start = y + plank / 4;
+      polygon(ctx, [projectTile(x, start), projectTile(x + 1, start),
+        projectTile(x + 1, start + .25), projectTile(x, start + .25)],
+      plank % 2 ? "#ba8a58" : "#8e6342");
+    }
+    for (const [px, py] of [[x + .1, y + .1], [x + .8, y + .1],
+      [x + .1, y + 1.8], [x + .8, y + 1.8]]) {
+      drawBox(ctx, px, py, 7, 7, 14, "#553c32", "#c79a5e");
+    }
+  }
+
+  function drawFlame(ctx, x, y) {
+    const base = projectTile(x + .5, y + .5);
+    ctx.fillStyle = "#ffb94b55";
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y, 22, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    polygon(ctx, [{ x: base.x - 10, y: base.y }, { x: base.x - 7, y: base.y - 15 },
+      { x: base.x - 1, y: base.y - 29 }, { x: base.x + 3, y: base.y - 16 },
+      { x: base.x + 9, y: base.y - 22 }, { x: base.x + 10, y: base.y - 7 },
+      { x: base.x + 7, y: base.y }], "#e65c31");
+    polygon(ctx, [{ x: base.x - 5, y: base.y }, { x: base.x - 3, y: base.y - 11 },
+      { x: base.x + 1, y: base.y - 20 }, { x: base.x + 5, y: base.y - 8 },
+      { x: base.x + 5, y: base.y }], "#ffd16c");
+  }
+
+  function drawWaterfall(ctx, x, y) {
+    const base = projectTile(x + .5, y + .5);
+    polygon(ctx, [{ x: base.x - 42, y: base.y }, { x: base.x - 38, y: base.y - 65 },
+      { x: base.x - 20, y: base.y - 92 }, { x: base.x + 27, y: base.y - 88 },
+      { x: base.x + 42, y: base.y - 55 }, { x: base.x + 40, y: base.y + 2 }], "#687e7b");
+    polygon(ctx, [{ x: base.x - 25, y: base.y - 82 }, { x: base.x + 22, y: base.y - 80 },
+      { x: base.x + 17, y: base.y - 14 }, { x: base.x + 32, y: base.y + 2 },
+      { x: base.x - 30, y: base.y + 2 }, { x: base.x - 17, y: base.y - 14 }], "#a6dedb");
+    polygon(ctx, [{ x: base.x - 18, y: base.y - 79 }, { x: base.x - 7, y: base.y - 80 },
+      { x: base.x - 5, y: base.y - 15 }, { x: base.x - 15, y: base.y }], "#edf9f1");
+    polygon(ctx, [{ x: base.x + 4, y: base.y - 80 }, { x: base.x + 12, y: base.y - 80 },
+      { x: base.x + 10, y: base.y - 17 }, { x: base.x + 21, y: base.y }], "#d9f6ef");
+    ctx.fillStyle = "#e8fbefbb";
+    ctx.beginPath();
+    ctx.ellipse(base.x, base.y + 1, 33, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawLabel(ctx, x, y, text) {
@@ -1341,15 +1423,29 @@ const fernlightWorld = (() => {
           const building = (scene === "town" || area.kind === "town") &&
             (["1,1", "2,1", "4,1", "5,1", "7,1", "8,1"].includes(`${x},${y}`) ||
               neighborhoodBlocked.has(`${x},${y}`) || regionTownBuildings.has(`${x},${y}`));
-          if (isBlocked(scene, x, y, area.kind === "town") && !building && (x + y) % 2 === 0) {
+          if (area.kind !== "town" && isBlocked(scene, x, y, area.kind === "town") && isWaterTile(area.art, x, y) &&
+              x > 0 && x < outdoorSize.width - 1 && y > 0 && y < outdoorSize.height - 1) {
+            drawRock(ctx, x, y, palette, .7);
+          }
+          if (isBlocked(scene, x, y, area.kind === "town") && !building &&
+              (area.kind === "town" || !isWaterTile(area.art, x, y)) &&
+              ((x + y) % 2 === 0 || (["forest", "bellvine"].includes(area.art) && y === 0))) {
             if (["forest", "bellvine", "water", "frost"].includes(area.art)) {
               drawTree(ctx, x, y, palette, .76 + ((x * 3 + y * 5) % 4) * .09,
                 area.art === "bellvine", area.art === "frost");
-            } else drawRock(ctx, x, y, palette);
+            } else {
+              drawRock(ctx, x, y, palette);
+              if (area.art === "caldera" && (x * 3 + y) % 4 === 0) drawFlame(ctx, x, y);
+            }
           }
         }
       }
-      if (area.art === "water") drawBridge(ctx, 17, 3);
+      if (area.art === "water" && area.kind !== "town") {
+        drawWaterfall(ctx, 0, 5);
+        drawBridge(ctx, 17, 3);
+        drawRiverCrossing(ctx, 3, 4);
+        drawRiverCrossing(ctx, 10, 4);
+      }
       if (!area.id) {
         [[2, 2, "home", "HOME"], [5, 2, "lab", "FIELD LAB"], [7, 2, "nursery", "NURSERY"],
           [1, 5, "shop", "MONSTORE"], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]]
@@ -1445,5 +1541,5 @@ const fernlightWorld = (() => {
 
   return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,
     regionSvg, scenes, drawOverworld, avatarPosition, peopleAt, buildAreas, migrateArea, dimensions, landmarkAt, exitAt,
-    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile };
+    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile };
 })();

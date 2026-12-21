@@ -69,6 +69,22 @@
     .type-chart-table td.effect-none { background: #49304d; color: #efcaff; font-weight: 750; }
     .type-chart-table td.effect-neutral { color: #9aa8a0; }
     .type-chart-close { margin-top: 14px; }
+    .dex-dialog { width: min(950px, calc(100% - 24px)); max-height: 90vh; overflow: auto; padding: clamp(16px, 3vw, 26px); border: 1px solid #799073; border-radius: 16px; background: #19221c; color: var(--text); }
+    .dex-dialog::backdrop { background: #080e0ddd; }
+    .dex-header, .dex-controls, .dex-entry-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .dex-header { justify-content: space-between; }
+    .dex-header h2, .dex-entry-heading h3 { margin: 0; }
+    .dex-intro, .dex-note { color: var(--muted); font-size: 13px; }
+    .dex-controls { margin: 16px 0; }
+    .dex-controls label { display: grid; flex: 1 1 180px; gap: 5px; color: var(--muted); font-size: 12px; }
+    .dex-controls input, .dex-controls select { width: 100%; min-height: 42px; padding: 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; }
+    .dex-entry { padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+    .dex-art { display: grid; width: 100px; height: 100px; place-items: center; flex: 0 0 100px; }
+    .dex-art > * { width: 100%; height: 100%; object-fit: contain; }
+    .dex-entry h4 { margin: 20px 0 6px; color: var(--lime); }
+    .dex-entry p { margin: 6px 0; }
+    .dex-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 5px 16px; padding: 0; list-style: none; font-size: 13px; }
+    .dex-moves li { padding: 6px 0; border-bottom: 1px solid var(--line); }
     .save-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #202724; }
     .save-slot-info { flex: 1 1 180px; }
     .save-slot-info strong, .save-slot-info span { display: block; }
@@ -151,21 +167,19 @@
     }
     .creature-sprite {
       display: block; width: 75%; height: 100%; background-size: 400% 200%; background-repeat: no-repeat;
-      image-rendering: pixelated; transform-origin: center bottom;
-      animation: sprite-idle 1.6s steps(4, end) infinite, mon-idle 2s ease-in-out infinite;
+      background-position: 0 0; image-rendering: pixelated; transform-origin: center bottom;
+      animation: mon-idle 2s ease-in-out infinite;
     }
-    .creature-sprite.attacking { animation: sprite-attack .6s steps(4, end), mon-attack .6s ease-in-out; }
+    .creature-sprite.attacking { animation: mon-attack .6s ease-in-out; }
     .creature-art > :is(.creature-image, .creature-sprite, .creature-fallback),
     .world-partner > :is(.creature-image, .creature-sprite, .creature-fallback),
     .evolution-figure > div > :is(.creature-image, .creature-sprite, .creature-fallback),
     .rival-featured > :is(.creature-image, .creature-sprite, .creature-fallback) {
       scale: var(--mon-size, 1); transform-origin: center bottom;
     }
-    @keyframes sprite-idle { from { background-position: 0 0; } to { background-position: 133.333333% 0; } }
-    @keyframes sprite-attack { from { background-position: 0 100%; } to { background-position: 133.333333% 100%; } }
     @keyframes mon-idle {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-3%) scale(1.02, .98); }
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(.985, 1.025); }
     }
     @keyframes mon-attack {
       0%, 100% { transform: translateX(0) scale(1); }
@@ -213,6 +227,20 @@
     button.roster-card:disabled { cursor: default; opacity: .7; }
     .roster-emoji { position: relative; display: grid; flex: 0 0 39px; width: 39px; height: 39px; place-items: center; overflow: hidden; border-radius: 12px; background: #ffffff0a; font-size: 23px; }
     .roster-emoji img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .roster-emoji .creature-sprite, .slot-emoji .creature-sprite {
+      width: 100%; height: 100%; background-size: 400% 200%;
+      background-repeat: no-repeat; image-rendering: pixelated;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .quick-builder :is(.roster-emoji, .slot-emoji) > :is(.creature-image, .creature-sprite, .creature-fallback) {
+        animation: menu-mon-idle 2.8s ease-in-out infinite;
+      }
+    }
+    @keyframes menu-mon-idle {
+      0%, 100% { transform: rotate(0) scale(1); }
+      25% { transform: rotate(-1deg) scale(.98, 1.04); }
+      75% { transform: rotate(1deg) scale(.98, 1.04); }
+    }
     .roster-card strong { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
     .roster-card small { display: block; color: var(--muted); font-size: 10px; line-height: 1.35; overflow-wrap: anywhere; }
     .roster-tip { margin: 12px 19px 0; color: var(--muted); font-size: 11px; }
@@ -450,6 +478,8 @@
     .world-avatar.world-walking svg { animation: world-walk .3s ease-in-out infinite alternate; }
     @keyframes world-walk { to { transform: perspective(350px) rotateX(7deg) translateY(-4px) rotate(2deg); } }
     .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
+    .world-mount { z-index: 1; }
+    .world-mount::before { content: ""; position: absolute; bottom: 3%; width: 80%; height: 23%; border: 2px solid #d5f8ee; border-radius: 50%; background: #64c3c6aa; box-shadow: 0 0 0 4px #a5e5dc77; }
     .world-partner img { width: 75%; height: 75%; object-fit: contain; image-rendering: pixelated; }
     .world-partner .creature-sprite { width: 65%; height: 80%; image-rendering: pixelated; }
     .world-hud-bottom { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; max-height: 55%; overflow-y: auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #101b18ee 40%); }
@@ -594,6 +624,11 @@
           <button class="home-option" id="home-team" type="button">
             <span class="home-option-icon" aria-hidden="true">&#10023;</span>
             <span><strong>Team Building</strong><small>Browse every Mon. Try evolutions, abilities, and moves to find your favorite lineup.</small></span>
+            <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
+          </button>
+          <button class="home-option" id="home-dex" type="button">
+            <span class="home-option-icon" aria-hidden="true">&#9776;</span>
+            <span><strong>Asteriadex</strong><small>Explore every Mon, its moves, evolutions, habitats, and type matchups.</small></span>
             <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
           </button>
         </nav>
@@ -908,6 +943,21 @@
     <div class="type-chart-scroll" id="type-chart-content" role="region" aria-label="Scrollable type matchup table" tabindex="0"></div>
     <button class="onboarding-secondary type-chart-close" id="close-type-chart" type="button" autofocus>CLOSE</button>
   </dialog>
+  <dialog class="dex-dialog" id="dex-dialog" aria-labelledby="dex-heading">
+    <div class="dex-header">
+      <h2 id="dex-heading">Asteriadex</h2>
+      <button class="onboarding-secondary" id="dex-close" type="button">CLOSE</button>
+    </div>
+    <p class="dex-intro">Explore every form, whether or not you have encountered it. This reference does not change your team or save.</p>
+    <div class="dex-controls">
+      <label>Search by name or type<input id="dex-search" type="search" autocomplete="off" placeholder="Search Mon or type"></label>
+      <label>Choose a Mon<select id="dex-select"></select></label>
+      <button class="onboarding-secondary" id="dex-previous" type="button">PREVIOUS</button>
+      <button class="onboarding-secondary" id="dex-next" type="button">NEXT</button>
+    </div>
+    <p class="dex-note" id="dex-count" role="status"></p>
+    <div class="dex-entry" id="dex-entry"></div>
+  </dialog>
   <div class="evolution-overlay" id="evolution-overlay" hidden>
     <div class="evolution-dialog" role="dialog" aria-modal="true" aria-labelledby="evolution-heading" aria-describedby="evolution-description">
       <h2 id="evolution-heading">Evolution!</h2>
@@ -924,6 +974,8 @@
   <script src="move-animations.js"></script>
   <script src="battle-effects.js"></script>
   <script src="fernlight-world.js"></script>
+  <script src="node_modules/three/build/three.min.js"></script>
+  <script src="fernlight-3d.js"></script>
   <script>
     const creatures = [
       {
@@ -1019,17 +1071,12 @@
     ];
 
     creatures.push(...newCreatures);
-    const spriteSheetLines = new Set([
-      "rime-drake", "venom-court", "autumn-flame", "chiming-court", "lantern-moth",
-      "river-champion", "dunewing", "midnight-watch", "storm-phantom", "living-caldera",
-      "wind-courier", "frost-swan", "deep-miner", "wishing-star", "sulfur-spring",
-      "winter-grove", "sunken-voyage"
-    ]);
-    const spriteSheetForms = new Set(creatures.filter((creature) => spriteSheetLines.has(creature.id))
-      .flatMap((creature) => creature.stages.map((form) => form.name)));
+    const spriteSheetLines = new Set(creatures.map((creature) => creature.id));
+    const spriteSheetForms = new Set(creatures.flatMap((creature) =>
+      [...creature.stages, ...Object.values(creature.branches || {})].map((form) => form.name)));
     const creatureSizes = new Map();
-    const smallCreatureLines = new Set(["tidewish", "current-weaver", "wind-courier", "masked-raven", "falseleaf-line"]);
-    const largeCreatureLines = new Set(["rime-drake", "living-caldera", "river-sovereign", "glacier-sentinel", "deep-miner", "winter-grove", "sunken-voyage"]);
+    const smallCreatureLines = new Set(["tidewish", "current-weaver", "wind-courier", "masked-raven", "falseleaf-line", "luminieve", "twinkindle"]);
+    const largeCreatureLines = new Set(["rime-drake", "living-caldera", "river-sovereign", "glacier-sentinel", "deep-miner", "walking-badlands", "winter-grove", "sunken-voyage"]);
     creatures.forEach((creature) => {
       const sizes = smallCreatureLines.has(creature.id) ? [.48, .64, .8]
         : largeCreatureLines.has(creature.id) ? [.62, .83, 1.08] : [.58, .77, .96];
@@ -1041,6 +1088,9 @@
     });
     creatureSizes.set("Bloomarsh", 1.02);
     creatureSizes.set("Mourndrift", .9);
+    creatureSizes.set("Vaeloryx", 1.08);
+    creatureSizes.set("Aegisolar", 1.08);
+    creatureSizes.set("Solivelle", 1.02);
     creatures.forEach((creature) => {
       creature.stages.forEach((form) => { form.abilities ||= form.ability.split(/\s*(?:\/|· HA)\s*/); });
       creature.moves.forEach((move) => {
@@ -1052,6 +1102,7 @@
     });
     const starterCreatureIds = ["rime-drake", "venom-court", "autumn-flame"];
     const postgameGiftIds = ["chiming-court", "lantern-moth", "river-champion"];
+    const frostGymRewardIds = ["midnight-watch", "storm-phantom"];
     const chapters = [
       {
         route: "Route 1 · Fernlight Way", town: "Brackenport Town", wildLevel: 3, wildReward: "dunewing",
@@ -1067,13 +1118,13 @@
       },
       {
         route: "Route 3 · Frostline Pass", town: "Frostwatch Town", wildLevel: 12,
-        terrain: { name: "Snowy pass", types: ["Ice"], art: "frost" },
+        terrain: { name: "Snowy pass", types: ["Ice"], art: "frost", weather: "snow" },
         trainer: "Scout Eira", trainerId: "storm-phantom", trainerLevel: 14,
         gym: "Frostwatch Gym", leader: "Oryn", gymId: "rime-drake", gymLevel: 16, badge: "Frost Badge"
       },
       {
         route: "Route 4 · Moonfall Cliffs", town: "Stoneveil Town", wildLevel: 19, wildReward: "midnight-watch",
-        terrain: { name: "Rocky cliffs", types: ["Rock", "Ghost"], art: "cliffs" },
+        terrain: { name: "Rocky cliffs", types: ["Rock", "Ghost"], art: "cliffs", weather: "sand" },
         trainer: "Miner Cal", trainerId: "dunewing", trainerLevel: 20,
         gym: "Stoneveil Gym", leader: "Petra", gymId: "midnight-watch", gymLevel: 22, badge: "Stone Badge"
       },
@@ -1085,7 +1136,7 @@
       },
       {
         route: "Route 6 · Thunderbloom Road", town: "Stormcross Town", wildLevel: 31,
-        terrain: { name: "Stormy hills", types: ["Electric", "Flying"], art: "storm" },
+        terrain: { name: "Stormy hills", types: ["Electric", "Flying"], art: "storm", weather: "rain" },
         trainer: "Ranger Venn", trainerId: "river-champion", trainerLevel: 32,
         gym: "Stormcross Gym", leader: "Vela", gymId: "storm-phantom", gymLevel: 34, badge: "Storm Badge"
       },
@@ -1097,7 +1148,7 @@
       },
       {
         route: "Route 8 · Caldera Rise", town: "Emberwake Town", wildLevel: 48, wildReward: "living-caldera",
-        terrain: { name: "Volcanic springs", types: ["Fire", "Water"], art: "caldera" },
+        terrain: { name: "Volcanic springs", types: ["Fire", "Water"], art: "caldera", weather: "sun" },
         trainer: "Summit Guide Taro", trainerId: "river-champion", trainerLevel: 49,
         gym: "Emberwake Gym", leader: "Dax", gymId: "living-caldera", gymLevel: 52, badge: "Caldera Badge"
       }
@@ -1410,7 +1461,8 @@
       return [
         ...creature.moves.filter((move) => !futureMoves.has(move[1])),
         ...(branch ? creature.branchMoves?.[branch] || [] : []),
-        ...(form === creature.stages.at(-1) && !creature.branches ? creature.evolutionMoves || [] : [])
+        ...(form === creature.stages.at(-1) && !creature.branches ? creature.evolutionMoves || [] : []),
+        ...(creature.extraMoves || [])
       ].filter((move, index, rows) => rows.findIndex((other) => other[1] === move[1]) === index);
     }
 
@@ -1805,8 +1857,9 @@
     }
 
     function terrainDescription(terrain) {
+      const weather = { rain: "rain", sun: "harsh sunlight", snow: "snow", sand: "a sandstorm" };
       return terrain
-        ? `${terrain.name}: ${terrain.types.join(" / ")} moves deal 20% more damage for both sides.`
+        ? `${terrain.name}: ${terrain.types.join(" / ")} moves deal 20% more damage for both sides.${terrain.weather ? ` Battles start with ${weather[terrain.weather]} for five turns.` : ""}`
         : "Neutral arena: no area type bonus.";
     }
 
@@ -1993,6 +2046,13 @@
       return regionPlaces.find((place) => place.id === progress.campaign.world.place);
     }
 
+    function waterTravelMon() {
+      return state.team.find((creature) => {
+        const stats = creatureStats(creature, creatureProgress(creature).level, true, false);
+        return stats.form.types.includes("Water") || stats.moves.some((move) => move.name === "Surf");
+      });
+    }
+
     function travelToPlace(place, fromEast = false) {
       $("monstore").hidden = true;
       const campaign = progress.campaign;
@@ -2054,7 +2114,7 @@
           ? "Explore town, visit the nursery, or head east to Route 1."
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
       const map = $("world-map");
-      const canvas = document.createElement("canvas");
+      let canvas = document.createElement("canvas");
       const foreground = document.createElement("canvas");
       foreground.className = "world-foreground";
       if (!interior) {
@@ -2066,10 +2126,27 @@
       canvas.setAttribute("aria-label", interior
         ? `${$("world-title").textContent}. ${exitDirections}`
         : `${place?.name || "Fernlight"} 2.5D overworld scene`);
-      fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
-        interior ? undefined : { x: 80, y: 60 });
-      map.replaceChildren(canvas, foreground);
-      const partner = state.team[0];
+      if (!interior && typeof fernlight3d !== "undefined" && fernlight3d.available()) {
+        canvas = fernlight3d.draw(view, place, regionAreas);
+        canvas.className = "world-pan";
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} elevated 3D overworld scene`);
+      } else {
+        fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
+          interior ? undefined : { x: 80, y: 60 });
+        if (!interior) {
+          $("world-objective").textContent += " 3D view unavailable: run npm install and use a WebGL-enabled browser.";
+        }
+      }
+      if (canvas.parentElement === map) {
+        Array.from(map.children).filter((child) => child !== canvas).forEach((child) => child.remove());
+        map.append(foreground);
+      } else {
+        map.replaceChildren(canvas, foreground);
+      }
+      const onWater = fernlightWorld.isTravelWater(world.scene, place, world.x, world.y);
+      const mount = onWater ? waterTravelMon() : null;
+      const partner = onWater ? null : state.team[0];
       if (partner) {
         if (!partnerPosition || partnerPosition.scene !== world.scene || partnerPosition.place !== world.place ||
             partnerPosition.playerX !== world.x || partnerPosition.playerY !== world.y) {
@@ -2091,6 +2168,16 @@
         map.append(follower);
       } else {
         partnerPosition = null;
+      }
+      if (mount) {
+        const rider = document.createElement("div");
+        rider.className = "world-partner world-mount";
+        const mountPosition = fernlightWorld.avatarPosition(view.x, view.y, camera);
+        rider.style.left = `${mountPosition.left}%`;
+        rider.style.top = `${mountPosition.top}%`;
+        rider.setAttribute("role", "img");
+        rider.setAttribute("aria-label", `${formAtLevel(mount).name} helps you travel over the water`);
+        map.append(rider);
       }
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
@@ -2359,8 +2446,14 @@
         interactInWorld(true);
         return;
       }
-      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place);
+      const canTravelWater = Boolean(waterTravelMon());
+      const next = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place, canTravelWater);
       if (!next) {
+        const waterStep = fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place, true);
+        if (waterStep && fernlightWorld.isTravelWater(world.scene, place, waterStep.x, waterStep.y)) {
+          $("world-message").textContent = "Bring a Water-type Mon or a Mon that knows Surf to travel over water.";
+          return;
+        }
         const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
         if (direction === "up" && !fernlightWorld.isInterior(world.scene) &&
             isDoorAction(action, town, place, world.x, world.y)) interactInWorld(true);
@@ -2417,14 +2510,15 @@
       const scene = world.scene, place = world.place;
       const area = scene === "region" ? currentRegionPlace() : null;
       const town = scene === "town" || area?.kind === "town";
+      const canTravelWater = Boolean(waterTravelMon());
       let changed = false;
       for (const [axis, amount] of [["x", dx * distance], ["y", dy * distance]]) {
         if (!amount) continue;
         const cell = axis === "x" ? "cellX" : "cellY";
-        const target = fernlightWorld.constrainMovement(scene, walkingPosition.x, walkingPosition.y, axis, amount, town, area);
+        const target = fernlightWorld.constrainMovement(scene, walkingPosition.x, walkingPosition.y, axis, amount, town, area, canTravelWater);
         const direction = axis === "x" ? (amount > 0 ? "right" : "left") : (amount > 0 ? "down" : "up");
         if (target !== walkingPosition[axis] + amount &&
-            !fernlightWorld.nextPosition(scene, world.x, world.y, direction, town, area)) {
+            !fernlightWorld.nextPosition(scene, world.x, world.y, direction, town, area, canTravelWater)) {
           moveInWorld(direction);
           if (world.scene !== scene || world.place !== place || state.active) {
             walkingPosition = null;
@@ -2789,7 +2883,7 @@
         if (reward) rewards.push(reward);
       }
       if (event.id === "gym-3") {
-        ["midnight-watch", "storm-phantom"].forEach((id) => {
+        frostGymRewardIds.forEach((id) => {
           const reward = unlockCampaignCreature(id, event.level);
           if (reward) rewards.push(reward);
         });
@@ -3462,6 +3556,147 @@
       $("home-title").focus();
     }
 
+    const dexForms = creatures.flatMap((creature) => quickStages(creature).map((form) => ({ creature, form })));
+    let dexMatches = dexForms;
+    let dexIndex = 0;
+
+    function dexLocations(creature) {
+      const routes = campaignEvents.filter((event) => {
+        if (event.type !== "wild") return false;
+        if (event.rewardCreatureId === creature.id) return true;
+        const poolEntry = event.newWildPool.find((entry) => entry.id === creature.id);
+        if (newCreatures.includes(creature) && !poolEntry) return false;
+        const level = Math.max(event.level, poolEntry?.minLevel || 1);
+        if (creature.evolutionRules) return true;
+        const stage = creature.stages.reduce((current, next) => level >= next.level ? next : current, creature.stages[0]);
+        const possible = [stage];
+        if (creature.friendshipEvolution) possible.push(creature.stages.at(-1));
+        if (creature.friendshipFinalLevel && level >= creature.friendshipFinalLevel) possible.push(creature.stages.at(-1));
+        if (creature.branches && level >= creature.stages.at(-1).level) possible.push(...Object.values(creature.branches));
+        return possible.some((form) => form.types.some((type) => event.terrain.types.includes(type)));
+      }).map((event) => event.location);
+      return [...new Set(routes)];
+    }
+
+    function dexEvolutions(creature) {
+      if (creature.evolutionHint) return `${creature.stages.map((form) => form.name).join(" → ")}. ${creature.evolutionHint}`;
+      const steps = creature.stages.slice(1).map((form, index) => {
+        let method = `level ${form.level}`;
+        if (creature.friendshipFinalLevel && index === creature.stages.length - 2) {
+          method = `level up at level ${creature.friendshipFinalLevel} or higher with maximum friendship (255)`;
+        }
+        return `${creature.stages[index].name} → ${form.name}: ${method}.`;
+      });
+      if (creature.branches) {
+        steps.push("Reedrafter → Bloomarsh: use a Leaf Stone. Reedrafter → Mourndrift: use a Dusk Stone at night (6 p.m.–5:59 a.m.).");
+      }
+      if (creature.friendshipEvolution && !creature.friendshipFinalLevel) {
+        steps.push(`Alternatively, reaching maximum friendship (255) changes this line directly into ${creature.stages.at(-1).name}.`);
+      }
+      return steps.join(" ") || "This Mon does not evolve.";
+    }
+
+    function renderDexEntry() {
+      const entry = $("dex-entry");
+      entry.replaceChildren();
+      const selected = dexMatches[dexIndex];
+      $("dex-previous").disabled = !selected || dexIndex === 0;
+      $("dex-next").disabled = !selected || dexIndex === dexMatches.length - 1;
+      $("dex-select").disabled = !selected;
+      $("dex-count").textContent = selected ? `${dexIndex + 1} of ${dexMatches.length} forms` : "No Mon match your search.";
+      if (!selected) return;
+      const { creature, form } = selected;
+      const header = document.createElement("div");
+      header.className = "dex-entry-heading";
+      const art = document.createElement("div");
+      art.className = "dex-art";
+      art.append(creatureArtwork(form));
+      const heading = document.createElement("div");
+      const name = document.createElement("h3");
+      name.textContent = form.name;
+      const types = document.createElement("p");
+      types.textContent = `Type: ${form.types.join(" / ")}`;
+      heading.append(name, types);
+      header.append(art, heading);
+      entry.append(header);
+      const section = (title, text) => {
+        const h = document.createElement("h4");
+        const p = document.createElement("p");
+        h.textContent = title;
+        p.textContent = text;
+        entry.append(h, p);
+      };
+      section("Description", form.description || creature.description);
+      if (creature.referenceArtwork) {
+        const artworkLink = document.createElement("a");
+        artworkLink.href = creature.referenceArtwork;
+        artworkLink.target = "_blank";
+        artworkLink.rel = "noopener";
+        artworkLink.textContent = "View original artwork";
+        entry.append(artworkLink);
+      }
+      (creature.dexDetails || []).forEach(([title, text]) => section(title, text));
+      const routes = dexLocations(creature);
+      const sources = [];
+      if (starterCreatureIds.includes(creature.id)) sources.push("Starter choice at the research center");
+      if (postgameGiftIds.includes(creature.id)) sources.push("Reward after the Heartroot finale");
+      if (frostGymRewardIds.includes(creature.id)) sources.push("Reward for defeating Frostwatch Gym");
+      if (routes.length) sources.push(`Wild encounter or first-visit reward for this evolution line: ${routes.join("; ")}`);
+      if (!sources.length) sources.push("No wild encounter or gift is currently assigned to this line");
+      section("Where to find", `${sources.join(". ")}. Habitat note: ${creature.unlock}. Wild forms depend on encounter level and evolution progress; evolve a member of the line to obtain other forms.`);
+      section("Evolution line", dexEvolutions(creature));
+
+      const matchup = (value) => Object.keys(typeChart).filter((type) => typeEffectiveness(type, form.types) === value).join(", ") || "None";
+      section("Defensive matchups", `Weak to: ${[4, 2].map((value) => `${value}× ${matchup(value)}`).join("; ")}. Resists: ${[0.5, 0.25].map((value) => `${value}× ${matchup(value)}`).join("; ")}. Immune to: ${matchup(0)}. These are type matchups; abilities and move effects can change damage.`);
+      const offense = form.types.map((type) => {
+        const strong = Object.keys(typeChart).filter((defender) => typeEffectiveness(type, [defender]) > 1).join(", ") || "None";
+        return `${type} attacks are super effective against: ${strong}`;
+      });
+      section("Attacking effectiveness", `${offense.join(". ")}. Dual-type defenders combine both matchups.`);
+
+      const title = document.createElement("h4");
+      title.textContent = "Moves";
+      const note = document.createElement("p");
+      note.className = "dex-note";
+      note.textContent = `Adventure level-up and evolution moves for this line and form, including inherited moves. Evolution can change a form before it reaches a listed level. Quick Battle extras are marked separately.${creature.moves.some(([level]) => level > MAX_LEVEL) ? ` Adventure is capped at level ${MAX_LEVEL}; higher-level moves are available in Quick Battle.` : ""}`;
+      const list = document.createElement("ul");
+      list.className = "dex-moves";
+      const branch = Object.entries(creature.branches || {}).find(([, stage]) => stage === form)?.[0];
+      const levelRows = creature.stageMovePools
+        ? creature.stageMovePools.slice(0, creature.stages.indexOf(form) + 1).flat()
+        : [...creature.moves, ...(branch ? creature.branchMoves[branch] : []),
+          ...(form === creature.stages.at(-1) && !creature.branches ? creature.evolutionMoves || [] : [])];
+      const rows = [...levelRows.map((row) => ({ row, extra: false })),
+        ...(creature.extraMoves || []).map((row) => ({ row, extra: true }))];
+      const seen = new Set();
+      rows.forEach(({ row, extra }) => {
+        const [level, move, type, , category] = row;
+        if (seen.has(move)) return;
+        seen.add(move);
+        const item = document.createElement("li");
+        item.textContent = `${extra ? "Quick Battle extra" : level === 0 ? "Evolution" : `Lv. ${level}`} · ${move} · ${type} · ${category}`;
+        list.append(item);
+      });
+      entry.append(title, note, list);
+    }
+
+    function filterDex() {
+      const query = $("dex-search").value.trim().toLowerCase();
+      dexMatches = dexForms.filter(({ form }) =>
+        form.name.toLowerCase().includes(query) || form.types.some((type) => type.toLowerCase().includes(query)));
+      dexIndex = 0;
+      const select = $("dex-select");
+      select.replaceChildren();
+      dexMatches.forEach(({ form }, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = form.name;
+        select.append(option);
+      });
+      select.value = "0";
+      renderDexEntry();
+    }
+
     function continueJourney() {
       if (!progress.campaign.started || saveReadError || state.active) return;
       worldMenuOpen = false;
@@ -3473,6 +3708,24 @@
     }
 
     $("back-home").addEventListener("click", openHome);
+    $("home-dex").addEventListener("click", () => {
+      filterDex();
+      $("dex-dialog").showModal();
+      $("dex-search").focus();
+    });
+    $("dex-close").addEventListener("click", () => $("dex-dialog").close());
+    $("dex-search").addEventListener("input", filterDex);
+    $("dex-select").addEventListener("change", () => {
+      dexIndex = Number($("dex-select").value);
+      renderDexEntry();
+    });
+    for (const [id, offset] of [["dex-previous", -1], ["dex-next", 1]]) {
+      $(id).addEventListener("click", () => {
+        dexIndex += offset;
+        $("dex-select").value = String(dexIndex);
+        renderDexEntry();
+      });
+    }
     ["type-chart-home", "type-chart-nav", "type-chart-world", "type-chart-battle"].forEach((id) => {
       $(id).addEventListener("click", openTypeChart);
     });

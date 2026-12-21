@@ -1,3 +1,11 @@
+const celestialWardenDetails = [
+  ["The Celestial Wardens", "Three standalone Legendary Asteriamon protect different aspects of one living world. Vaeloryx, Warden of Memory, guards the land's memories and spiritual boundaries through constellations and the night between stars. Aegisolar, Warden of Foundations, guards its stability and physical boundaries through sunlight and celestial orbits. Solivelle, Warden of Renewal, guards its capacity to recover and flourish through comets and the first light of dawn. Together they preserve what came before, defend what exists now, and safeguard what can grow next."],
+  ["Shared legend: The Night the Sky Broke", "Long ago, a celestial object fell toward the region. Before impact, the earth fractured, strange spirits emerged, and forests withered beneath an unnatural glow. Vaeloryx sealed the spiritual wounds so the boundary between the living and the dead would not tear open. Aegisolar stood beneath the falling fragments, shielding the land and holding its fractured foundations together. Solivelle carried warmth across the devastated ground, allowing life to return. None could have saved the region alone. People afterward built three sanctuaries, each with a central opening framing the same point in the sky. These sanctuaries are lore, not yet playable Adventure encounters."],
+  ["Their relationship", "The Wardens are allies whose duties sometimes conflict. Vaeloryx resists change that erases memory; Aegisolar resists change that threatens stability; Solivelle resists preservation that prevents recovery. Memory can become stagnation, protection can become confinement, and renewal can become careless destruction. Their ideal is not an unchanging land, but a land that can remember, endure, and grow."],
+  ["Shared visual language", "Each carries a suspended celestial element: Vaeloryx's broken crescent, Aegisolar's orbiting rings, and Solivelle's floating chest ember. Each bears a small diamond-shaped mark associated with its core power. Their starlight takes distinct forms: constellations, geometric shields, and flowering sparks. Their silhouettes remain a flowing dragon, a grounded construct, and a radiant winged creature: three answers to what it means to protect a living world."],
+  ["Game rules and move availability", "The supplied suggested move pools are available from level 1; no level-up schedule was specified. Listed signature powers use the game's existing internal damage scale in battle. The game uses singles, with no adjacent allies, Substitute damage, blocking moves, or separate multi-hit resolution. Protect, Reflect, Light Screen and Wide Guard remain unimplemented; their cosmetic animations do not grant protection. Light uses the game's existing type chart."]
+];
+
 const newCreatures = [
   {
     id: "river-sovereign", unlock: "Waterways", description: "A playful river wyrm grows into a serpentine guardian of rivers and rainfall.",
@@ -209,10 +217,174 @@ const newCreatures = [
       { level: 38, name: "Sylvaburn", types: ["Fire", "Ice"], ability: "Blaze / Snow Warning · HA Flash Fire", abilities: ["Blaze", "Snow Warning", "Flash Fire"], hp: 92, atk: 112, def: 88, spa: 98, spd: 82, spe: 90, emoji: "🦔", tint: "#7c8b87" }
     ],
     moves: [[1, "Ember", "Fire", 15, "Special"], [1, "Powder Snow", "Ice", 14, "Special"], [6, "Defense Curl", "Normal", 0, "Status"], [12, "Quick Attack", "Normal", 15, "Physical"], [18, "Ice Shard", "Ice", 15, "Physical"], [24, "Flame Charge", "Fire", 18, "Physical"], [30, "Icicle Crash", "Ice", 24, "Physical"], [38, "Sylvan Frostfire", "Fire", 26, "Special", 90], [42, "Flare Blitz", "Fire", 29, "Physical"], [46, "Blizzard", "Ice", 28, "Special"], [50, "Swords Dance", "Normal", 0, "Status"]]
+  },
+  {
+    id: "sipbud-line", unlock: "Moonlit gardens", description: "An enchanted nectar flower conceals dangerous poison beneath an irresistibly sweet fragrance.",
+    stages: [
+      { level: 1, name: "Sipbud", types: ["Fairy", "Poison"], ability: "Nectar Snare / Liquid Ooze · HA Aroma Veil", abilities: ["Nectar Snare", "Liquid Ooze", "Aroma Veil"], hp: 48, atk: 32, def: 52, spa: 62, spd: 58, spe: 38, emoji: "🌸", tint: "#e5a1bd" },
+      { level: 22, name: "Nectrap", types: ["Fairy", "Poison"], ability: "Nectar Snare / Liquid Ooze · HA Aroma Veil", abilities: ["Nectar Snare", "Liquid Ooze", "Aroma Veil"], hp: 68, atk: 42, def: 70, spa: 88, spd: 82, spe: 46, emoji: "🌺", tint: "#c879a2" },
+      { level: 48, name: "Venobloom", types: ["Fairy", "Poison"], ability: "Nectar Snare / Liquid Ooze · HA Aroma Veil", abilities: ["Nectar Snare", "Liquid Ooze", "Aroma Veil"], hp: 95, atk: 50, def: 90, spa: 115, spd: 110, spe: 55, emoji: "🌸", tint: "#9c557f" }
+    ],
+    stageEvolutionMoves: { Nectrap: "Venoshock", Venobloom: "Honeyed Hex" },
+    moves: [[1, "Fairy Wind", "Fairy", 16, "Special"], [1, "Growth", "Normal", 0, "Status"], [4, "Acid", "Poison", 18, "Special"], [8, "Sweet Scent", "Grass", 0, "Status"], [12, "Draining Kiss", "Fairy", 20, "Special"], [16, "Poison Powder", "Poison", 0, "Status"], [20, "Acid Spray", "Poison", 18, "Special"], [22, "Venoshock", "Poison", 23, "Special"], [26, "Charm", "Fairy", 0, "Status"], [30, "Dazzling Gleam", "Fairy", 23, "Special"], [33, "Gastro Acid", "Poison", 0, "Status"], [36, "Toxic", "Poison", 0, "Status"], [40, "Sludge Bomb", "Poison", 25, "Special"], [44, "Strength Sap", "Grass", 0, "Status"], [48, "Honeyed Hex", "Fairy", 85, "Special", 90], [48, "Moonblast", "Fairy", 26, "Special"], [52, "Toxic Spikes", "Poison", 0, "Status"], [56, "Sludge Wave", "Poison", 27, "Special"], [60, "Aromatic Mist", "Fairy", 0, "Status"], [64, "Petal Dance", "Grass", 29, "Special"], [68, "Misty Terrain", "Fairy", 0, "Status"]]
+  },
+  {
+    id: "tatterimp-line", unlock: "Moonlit crossroads", description: "A mischievous knot of enchanted ribbons that bends bargains, promises, and expectations.",
+    stages: [
+      { level: 1, name: "Tatterimp", types: ["Fairy", "Dark"], ability: "Tangled Intent / Prankster · HA Pickpocket", abilities: ["Tangled Intent", "Prankster", "Pickpocket"], hp: 44, atk: 62, def: 52, spa: 42, spd: 55, spe: 58, emoji: "🎀", tint: "#7d4d78" },
+      { level: 30, name: "Ravelgrin", types: ["Fairy", "Dark"], ability: "Tangled Intent / Prankster · HA Pickpocket", abilities: ["Tangled Intent", "Prankster", "Pickpocket"], hp: 80, atk: 110, def: 85, spa: 65, spd: 85, spe: 85, emoji: "🎀", tint: "#5d355e" }
+    ],
+    stageEvolutionMoves: { Ravelgrin: "Ravel Lash" },
+    moves: [[1, "Wrap", "Normal", 12, "Physical"], [1, "Fairy Wind", "Fairy", 16, "Special"], [4, "Leer", "Normal", 0, "Status"], [8, "Thief", "Dark", 18, "Physical"], [12, "Fake Tears", "Dark", 0, "Status"], [16, "Assurance", "Dark", 16, "Physical"], [20, "Draining Kiss", "Fairy", 20, "Special"], [24, "Torment", "Dark", 0, "Status"], [28, "Knock Off", "Dark", 23, "Physical"], [30, "Ravel Lash", "Dark", 85, "Physical", 90], [34, "Taunt", "Dark", 0, "Status"], [38, "Sucker Punch", "Dark", 21, "Physical"], [42, "Play Rough", "Fairy", 25, "Physical"], [46, "Switcheroo", "Dark", 0, "Status"], [50, "Lash Out", "Dark", 24, "Physical"], [54, "Encore", "Normal", 0, "Status"], [58, "Swords Dance", "Normal", 0, "Status"], [62, "Throat Chop", "Dark", 24, "Physical"]]
+  },
+  {
+    id: "chimlet-line", unlock: "Old Belfry", description: "A spectral porcelain chime preserves comforting memories and helps lost companions find their way home.",
+    friendshipEvolution: true,
+    stages: [
+      { level: 1, name: "Chimlet", types: ["Fairy", "Ghost"], ability: "Sheltering Chime / Levitate · HA Friend Guard", abilities: ["Sheltering Chime", "Levitate", "Friend Guard"], hp: 48, atk: 38, def: 50, spa: 60, spd: 65, spe: 42, emoji: "🔔", tint: "#b9a1ca" },
+      { level: 2, name: "Hushime", types: ["Fairy", "Ghost"], ability: "Sheltering Chime / Levitate · HA Friend Guard", abilities: ["Sheltering Chime", "Levitate", "Friend Guard"], hp: 70, atk: 48, def: 72, spa: 82, spd: 90, spe: 50, emoji: "🔔", tint: "#987bac" },
+      { level: 32, name: "Requielle", types: ["Fairy", "Ghost"], ability: "Sheltering Chime / Levitate · HA Friend Guard", abilities: ["Sheltering Chime", "Levitate", "Friend Guard"], hp: 95, atk: 40, def: 90, spa: 105, spd: 120, spe: 60, emoji: "🔔", tint: "#7f6798" }
+    ],
+    stageEvolutionMoves: { Hushime: "Draining Kiss", Requielle: "Homeward Toll" },
+    moves: [[1, "Astonish", "Ghost", 15, "Physical"], [1, "Fairy Wind", "Fairy", 16, "Special"], [4, "Growl", "Normal", 0, "Status"], [8, "Echoed Voice", "Normal", 16, "Special"], [12, "Confuse Ray", "Ghost", 0, "Status"], [16, "Disarming Voice", "Fairy", 18, "Special"], [20, "Night Shade", "Ghost", 20, "Special"], [24, "Hex", "Ghost", 21, "Special"], [28, "Life Dew", "Water", 0, "Status"], [32, "Heal Pulse", "Psychic", 0, "Status"], [36, "Dazzling Gleam", "Fairy", 23, "Special"], [40, "Safeguard", "Normal", 0, "Status"], [44, "Shadow Ball", "Ghost", 25, "Special"], [48, "Moonblast", "Fairy", 26, "Special"], [52, "Light Screen", "Psychic", 0, "Status"], [56, "Perish Song", "Normal", 0, "Status"], [60, "Moonlight", "Fairy", 0, "Status"], [64, "Healing Wish", "Psychic", 0, "Status"], [68, "Misty Terrain", "Fairy", 0, "Status"]]
+  },
+  {
+    id: "velastra", unlock: "Cloud Coast", description: "A manta-like sky drifter guides lost travelers through mist with silken wings and a trail of golden light.",
+    stages: [
+      { level: 1, name: "Velastra", types: ["Flying", "Fairy"], ability: "Silken Slipstream · HA Cloud Nine", abilities: ["Silken Slipstream", "Cloud Nine"], hp: 90, atk: 45, def: 80, spa: 105, spd: 110, spe: 90, emoji: "🪁", tint: "#91b9df" }
+    ],
+    signatureMove: "Veilwind",
+    moves: [[1, "Gust", "Flying", 16, "Special"], [1, "Fairy Wind", "Fairy", 16, "Special"], [1, "Growl", "Normal", 0, "Status"], [5, "Mist", "Ice", 0, "Status"], [9, "Disarming Voice", "Fairy", 18, "Special"], [13, "Quick Attack", "Normal", 15, "Physical"], [17, "Air Cutter", "Flying", 19, "Special"], [21, "Draining Kiss", "Fairy", 20, "Special"], [25, "Safeguard", "Normal", 0, "Status"], [29, "Air Slash", "Flying", 22, "Special"], [33, "Life Dew", "Water", 0, "Status"], [37, "Dazzling Gleam", "Fairy", 23, "Special"], [41, "Veilwind", "Flying", 80, "Special", 100], [45, "Tailwind", "Flying", 0, "Status"], [49, "Roost", "Flying", 0, "Status"], [53, "Moonblast", "Fairy", 26, "Special"], [57, "Light Screen", "Psychic", 0, "Status"], [61, "Hurricane", "Flying", 28, "Special"], [65, "Healing Wish", "Psychic", 0, "Status"], [69, "Wide Guard", "Rock", 0, "Status"]]
+  },
+  {
+    id: "luminieve", unlock: "Snowy mountain villages and frozen overlooks (proposed habitat)", referenceArtwork: "art/luminieve.png",
+    description: "Luminieve is a tiny winter spirit said to appear when someone makes a selfless wish beneath the first snowfall. A miniature star shines inside its translucent body, keeping a gentle light alive through the longest polar night.",
+    dexDetails: [
+      ["Identity", "Mythical Snowwish Mon · Light / Ice · 0.4 m · 2.8 kg · Gender unknown. Luminieve does not evolve or breed. Its name combines luminous with nieve, the Spanish word for snow."],
+      ["Base stats and role", "HP 100 · Attack 50 · Defense 90 · Special Attack 120 · Special Defense 120 · Speed 120 · Total 600. A fast special attacker and supportive snow setter, it trades physical strength for speed, special resilience and healing."],
+      ["Appearance", "Its small rounded body is made of translucent frosted ice, with a warm four-pointed star and drifting snowflakes visible through a clear oval chest. Deep-blue eyes hold star-shaped highlights, and its pink cheeks brighten with happiness. A six-pointed mantle of soft snow crystals frames its face; mitten-like arms, hovering feet and two translucent aurora-colored ribbons complete its snowflake silhouette. It leaves brief star-shaped frost marks when it touches down."],
+      ["Personality", "Affectionate and curious, Luminieve follows acts of kindness while leaving tiny frost stars instead of revealing itself. It likes resting in hoods and scarves, chasing reflections, balancing snowflakes, offering little ice stars, and falling asleep holding a trusted companion's finger. It avoids shouting and demands for rewards, but becomes determined when protecting someone vulnerable."],
+      ["Wishlight and legend", "The star inside its chest is called wishlight. Folklore says it forms from a wish for someone else's happiness and remains with Luminieve until that hope is passed on through another kind act. Its glow brightens with excitement, flickers with worry, shines white and icy blue when protective, and pulses slowly during sleep. Its body feels cool, but the window over its heart is warm. It travels among snowy valleys, frozen observatories and mountain villages, guiding travelers toward lights left burning for them."],
+      ["Ability: Wishlight", "During snow, Luminieve restores 1/16 of its maximum HP at the end of each turn. In the proposed doubles rules, an adjacent ally also heals; this game currently uses singles battles."],
+      ["Signature move: Snowstar Promise", "A Light special attack with 85 listed power, 100% accuracy and 10 PP. After successfully dealing damage, it starts snow for five turns, including the current turn. It replaces other weather but does not refresh snow already in progress. It has no additional freezing effect."],
+      ["Other custom moves", "Glowglint is a 40-power Light special attack. Guiding Gleam raises the user's accuracy by one stage. Radiant Ray is an 80-power Light special attack with a 20% chance to lower the target's Special Attack."],
+      ["Shiny appearance", "Its white body becomes pale lavender, its eyes soft teal, and its cheeks light peach. The ribbons turn mint and silver, while the wishlight becomes a warm rose-pink star."],
+      ["Proposed encounter: A Light Left Burning", "In a mountain village during a long snowstorm, an elderly lantern keeper lights an abandoned path in memory of an earlier kindness. The player restores three guide lanterns and helps a stranded Mon reach shelter. Star-shaped frost leads to a frozen overlook, where Luminieve tends one last light and approaches after the player relights it. This story encounter is a concept and is not yet playable."],
+      ["Field notes", "A tiny star glows inside its frozen body, said to brighten when someone wishes for another's happiness. It leaves star-shaped frost beside lights kept burning for travelers, and lost Mon gather around its warm light until the storm passes."]
+    ],
+    stages: [
+      { level: 1, name: "Luminieve", types: ["Light", "Ice"], ability: "Wishlight", abilities: ["Wishlight"], hp: 100, atk: 50, def: 90, spa: 120, spd: 120, spe: 120, emoji: "✦", tint: "#b7dcf4" }
+    ],
+    signatureMove: "Snowstar Promise",
+    moves: [[1, "Powder Snow", "Ice", 14, "Special"], [1, "Glowglint", "Light", 14, "Special", 40], [1, "Charm", "Fairy", 0, "Status"], [1, "Mist", "Ice", 0, "Status"], [7, "Icy Wind", "Ice", 16, "Special"], [14, "Guiding Gleam", "Light", 0, "Status"], [21, "Draining Kiss", "Fairy", 20, "Special"], [28, "Aurora Beam", "Ice", 20, "Special"], [35, "Life Dew", "Water", 0, "Status"], [42, "Radiant Ray", "Light", 24, "Special", 80], [49, "Snowscape", "Ice", 0, "Status"], [56, "Snowstar Promise", "Light", 24, "Special", 85], [63, "Ice Beam", "Ice", 24, "Special"], [70, "Wish", "Normal", 0, "Status"], [77, "Aurora Veil", "Ice", 0, "Status"], [84, "Dazzling Gleam", "Fairy", 23, "Special"], [91, "Blizzard", "Ice", 28, "Special"], [98, "Healing Wish", "Psychic", 0, "Status"]],
+    extraMoves: [[1, "Ice Shard", "Ice", 15, "Physical"], [1, "Icicle Spear", "Ice", 18, "Physical"], [1, "Avalanche", "Ice", 22, "Physical"], [1, "Haze", "Ice", 0, "Status"], [1, "Ice Spinner", "Ice", 24, "Physical"], [1, "Psychic", "Psychic", 26, "Special"], [1, "Psyshock", "Psychic", 22, "Special"], [1, "Shadow Ball", "Ghost", 25, "Special"], [1, "Water Pulse", "Water", 19, "Special"], [1, "Stored Power", "Psychic", 18, "Special"], [1, "Swift", "Normal", 18, "Special"], [1, "Hyper Voice", "Normal", 25, "Special"], [1, "Protect", "Normal", 0, "Status"], [1, "Substitute", "Normal", 0, "Status"], [1, "Helping Hand", "Normal", 0, "Status"], [1, "Light Screen", "Psychic", 0, "Status"], [1, "Reflect", "Psychic", 0, "Status"], [1, "Safeguard", "Normal", 0, "Status"], [1, "Calm Mind", "Psychic", 0, "Status"], [1, "Encore", "Normal", 0, "Status"], [1, "Heal Pulse", "Psychic", 0, "Status"], [1, "Rest", "Psychic", 0, "Status"], [1, "Sleep Talk", "Normal", 0, "Status"], [1, "Endure", "Normal", 0, "Status"]]
+  },
+  {
+    id: "twinkindle", unlock: "Festival streets and bridges between communities (proposed habitat)", referenceArtwork: "art/twinkindle.png",
+    description: "Twinkindle is a tiny living knot of enchanted golden ribbon. It appears when one small kindness inspires another, carrying that feeling onward as a playful spark of connection.",
+    dexDetails: [
+      ["Identity", "Mythical Heartstring Mon · Fairy / Electric · 0.3 m · 0.8 kg · Gender unknown. Twinkindle does not evolve or breed. Its name combines twinkle and kindle."],
+      ["Base stats and role", "HP 100 · Attack 60 · Defense 90 · Special Attack 115 · Special Defense 105 · Speed 130 · Total 600. A fast special attacker and supporter, it relies on timing, modest recovery and teamwork rather than physical strength."],
+      ["Appearance and movement", "Twinkindle's body is a compact knot of warm, luminous golden ribbon, not clothing around a hidden creature. Two large loops with blush-pink interiors form a heart-shaped bow above its deep-plum eyes, tiny mouth and rosy cheeks. Ribbon ends curl into hands, and folded tabs serve as feet. It hovers, bounces and tumbles by tightening and releasing its knot; its long zigzag streamer ends in a four-pointed spark. A magenta diamond beneath its face, the heartknot, gathers its magical and electrical energy."],
+      ["Personality", "Affectionate, mischievous and curious about relationships, Twinkindle notices shared food, apologies and other small gestures. It likes holding a finger, perching on shoulders, tying decorative bows and chasing static sparks. It sometimes ties together things that should remain separate and becomes embarrassed when its help goes wrong. When a companion is threatened, its loops pull taut and its heartknot shines white-pink."],
+      ["Power and legend", "Enchanted ribbon surfaces sliding together generate electricity, which Fairy magic shapes into threads and star-like sparks. Its emotions influence their steadiness, but kindness is not an unlimited energy source. Twinkindle travels among festival streets, old meeting places and paths connecting communities. A local story recalls a storm-damaged bridge: after a child tied a ribbon to its repaired railing, tiny lights showed villagers where to secure the remaining supports. Small bows on repaired bridges remember everyone who helped."],
+      ["Ability: Heart Circuit", "Once per turn, after an Electric move successfully damages an opponent and finishes resolving, Twinkindle restores 1/16 of its maximum HP while conscious and still on the field. Misses, immunities and absorbed attacks do not trigger it. Its proposed adjacent-ally healing is not used in the game's singles battles."],
+      ["Signature move: Heartstring Spark", "An Electric special attack with 85 listed power, 100% accuracy and 10 PP. After dealing damage, it protects the user's side from opposing stat reductions until the end of the turn, without undoing earlier reductions or preventing self-inflicted drops. A successful hit can also activate Heart Circuit."],
+      ["Suggested move sets", "Heartstring Helper: Heartstring Spark, Moonblast, Helping Hand and Protect. Spark and Return: Heartstring Spark, Moonblast, Volt Switch and Encore. A Promise Kept: Heartstring Spark, Draining Kiss, Calm Mind and Protect. Some proposed move effects, including Protect and Encore, are not yet implemented in this game."],
+      ["Shiny appearance", "Its golden ribbon becomes soft periwinkle, the pink inner loops become pale peach, and its plum eyes turn deep teal. Its heartknot becomes rose-gold; its sparks become creamy white with peach centers."],
+      ["Proposed encounter: The Unfinished Bow", "During a town's lantern festival, two groups prepare separate celebrations after an argument. The player returns misplaced supplies, delivers an apology and helps repair their meeting bridge. Golden knots appear on repaired objects. At the bridge, the groups hold the ends of a decorative ribbon together, and Twinkindle emerges from the glowing knot. This story encounter is a concept and is not yet playable."],
+      ["Field notes", "It appears where a small kindness inspires another, its golden ribbon seemingly without beginning or end. When it trusts someone, it loops a ribbon hand around their finger and shares a gentle warmth. Legends say its sparks follow invisible heartstrings to reunite lost friends."]
+    ],
+    stages: [
+      { level: 1, name: "Twinkindle", types: ["Fairy", "Electric"], ability: "Heart Circuit", abilities: ["Heart Circuit"], hp: 100, atk: 60, def: 90, spa: 115, spd: 105, spe: 130, emoji: "✦", tint: "#f5c87d" }
+    ],
+    signatureMove: "Heartstring Spark",
+    moves: [[1, "Thunder Shock", "Electric", 16, "Special"], [1, "Fairy Wind", "Fairy", 16, "Special"], [1, "Charm", "Fairy", 0, "Status"], [1, "Play Nice", "Normal", 0, "Status"], [7, "Nuzzle", "Electric", 12, "Physical"], [14, "Disarming Voice", "Fairy", 18, "Special"], [21, "Helping Hand", "Normal", 0, "Status"], [28, "Spark", "Electric", 20, "Physical"], [35, "Draining Kiss", "Fairy", 20, "Special"], [42, "Electro Ball", "Electric", 22, "Special"], [49, "Wish", "Normal", 0, "Status"], [56, "Heartstring Spark", "Electric", 24, "Special", 85], [63, "Dazzling Gleam", "Fairy", 23, "Special"], [70, "Thunderbolt", "Electric", 26, "Special"], [77, "Encore", "Normal", 0, "Status"], [84, "Moonblast", "Fairy", 26, "Special"], [91, "Electric Terrain", "Electric", 0, "Status"], [98, "Healing Wish", "Psychic", 0, "Status"]],
+    extraMoves: [[1, "Volt Switch", "Electric", 21, "Special"], [1, "Discharge", "Electric", 23, "Special"], [1, "Thunder", "Electric", 28, "Special"], [1, "Charge Beam", "Electric", 20, "Special"], [1, "Electric Web", "Electric", 17, "Special"], [1, "Psychic", "Psychic", 26, "Special"], [1, "Psyshock", "Psychic", 22, "Special"], [1, "Shadow Ball", "Ghost", 25, "Special"], [1, "Stored Power", "Psychic", 18, "Special"], [1, "Swift", "Normal", 18, "Special"], [1, "Grass Knot", "Grass", 20, "Special"], [1, "Protect", "Normal", 0, "Status"], [1, "Substitute", "Normal", 0, "Status"], [1, "Light Screen", "Psychic", 0, "Status"], [1, "Reflect", "Psychic", 0, "Status"], [1, "Safeguard", "Normal", 0, "Status"], [1, "Calm Mind", "Psychic", 0, "Status"], [1, "Thunder Wave", "Electric", 0, "Status"], [1, "Eerie Impulse", "Electric", 0, "Status"], [1, "Charge", "Electric", 0, "Status"], [1, "Baton Pass", "Normal", 0, "Status"], [1, "Rest", "Psychic", 0, "Status"], [1, "Sleep Talk", "Normal", 0, "Status"], [1, "Endure", "Normal", 0, "Status"]]
+  },
+  {
+    id: "vaeloryx", unlock: "Ancestral sanctuaries, ancient resting places, and spiritual boundaries beneath mountains and forests (lore habitat)", referenceArtwork: "art/vaeloryx.png",
+    description: "Vaeloryx is a vast celestial dragon said to travel through the dark spaces between constellations. It protects ancient resting places, keeps dangerous spirits from crossing into the living world, and preserves memories embedded in the land. Protecting a place also means remembering what happened there.",
+    dexDetails: [
+      ["Identity", "Legendary Starveil Mon · Warden of Memory · Ghost / Dragon · Length 7.4 m / 24 ft 3 in · Weight 184 kg / 405.7 lb · Gender unknown · No evolution."],
+      ["Full appearance", "A long, flowing dragon with deep indigo scales fading to translucent violet along its underside and tail. Its narrow, dignified head is not skeletal. Two swept-back horns resemble pale branches of starlight, and a broken crescent-shaped crest floats behind its head. Four slender limbs end in silver claws for gripping cliffs or standing in shrines, although it usually floats. Two enormous trailing veils of spectral membrane replace conventional wings; bright points form shifting constellations within them. Its tail becomes transparent, breaking into a thin ribbon of stars before reforming."],
+      ["Face and expression", "Calm silver eyes have violet pupils. Its smooth, closed mouth shows only small fangs, and two long luminous whiskers drift independently of the wind. Its solemn expression becomes unexpectedly gentle around frightened Mon. It feels mysterious and sacred, never evil or decayed."],
+      ["Personality and behavior", "Patient and observant, Vaeloryx may watch a ruined settlement for centuries, ensuring its grief never endangers nearby communities. It dislikes careless destruction of old places, but does not demand that everything remain unchanged: a rebuilt village that honors its history earns its protection. It guides lost travelers as a distant string of lights rather than revealing its full body."],
+      ["Guardian duties", "It protects burial grounds, ancestral sanctuaries, spiritual boundaries beneath mountains and forests, places scarred by ancient conflicts, and wandering spirits' safe passage. Ghost represents existence between material and spiritual space; Dragon represents ancient power and enduring guardianship."],
+      ["Ability: Starveil", "The first damaging hit received each time Vaeloryx enters battle deals 25% less damage, whether physical or special. Switching out and returning resets it; indirect damage does not consume it. In the full design, it affects only one hit of a multi-hit move and damage dealt only to a Substitute does not consume it. Its spectral wing stars briefly connect into a protective constellation, then scatter."],
+      ["Signature move: Astral Requiem", "Ghost · Special · 90 listed power · 100% accuracy · 10 PP · One opponent. After successfully damaging its target, removes only entry hazards from Vaeloryx's side: Spikes, Toxic Spikes, Stealth Rock and Sticky Web. It does not remove either side's screens, terrain or weather, or opposing hazards. Missing, blocking or dealing no damage does not clear hazards. In the full design, damaging a Substitute counts. Its wings draw a constellation and release a silent star-filled wave; returning spectral light clears debris from its companions' path, protecting those who follow through remembrance."],
+      ["Base stats and battle identity", "HP 110 · Attack 85 · Defense 100 · Special Attack 145 · Special Defense 140 · Speed 100 · Total 680. A specially resilient attacker that supports its team by clearing hazards."],
+      ["Field entry", "The lights within its wings are said to remember places that no longer exist. It spreads those wings over the land when ancient grief begins to stir."],
+      ...celestialWardenDetails
+    ],
+    stages: [
+      { level: 1, name: "Vaeloryx", types: ["Ghost", "Dragon"], ability: "Starveil", abilities: ["Starveil"], hp: 110, atk: 85, def: 100, spa: 145, spd: 140, spe: 100, emoji: "✦", tint: "#9b8cdf" }
+    ],
+    signatureMove: "Astral Requiem",
+    moves: [[1, "Protect", "Normal", 0, "Status"], [1, "Rest", "Psychic", 0, "Status"], [1, "Dragon Tail", "Dragon", 19, "Physical"], [1, "Will-O-Wisp", "Fire", 0, "Status"], [1, "Hex", "Ghost", 19, "Special"], [1, "Ancient Power", "Rock", 18, "Special"], [1, "Psychic", "Psychic", 26, "Special"], [1, "Shadow Ball", "Ghost", 25, "Special"], [1, "Calm Mind", "Psychic", 0, "Status"], [1, "Dragon Pulse", "Dragon", 24, "Special"], [1, "Draco Meteor", "Dragon", 30, "Special"], [1, "Astral Requiem", "Ghost", 26, "Special", 90]]
+  },
+  {
+    id: "aegisolar", unlock: "Mountain passes, protective monuments, ancient seals, and sacred sites with unstable ground (lore habitat)", referenceArtwork: "art/aegisolar.png",
+    description: "Aegisolar is a celestial guardian whose body resembles a living astronomical instrument. It anchors unstable ground, shields settlements from falling debris, and stands watch over the structures that allow life to endure. It represents protection through strength, order, and dependable boundaries.",
+    dexDetails: [
+      ["Identity", "Legendary Sunshield Mon · Warden of Foundations · Steel / Light · Height 3.1 m / 10 ft 2 in · Weight 786 kg / 1,732.8 lb · Gender unknown · No evolution."],
+      ["Full appearance", "A massive four-legged construct with a low, powerful body. Its metal plates, orbiting rings and luminous core are living anatomy, not armor worn by a person. Ivory-silver metal edged in warm gold surrounds deep-blue gaps filled with moving points of light. Its wedge-shaped, shieldlike head has narrow turquoise eyes and a broad ceremonial-shield crest rather than horns. Four heavy legs end in wide segmented feet that spread to distribute its weight. Three incomplete golden rings orbit a brilliant core above its shoulders; they align into a great circular shield before its body. Shallow geometric channels illuminate its back like a star chart."],
+      ["Silhouette", "Broad, grounded and unmistakably defensive, like a sacred observatory become a living guardian. No human torso, handheld sword, wheels, cannons or recognizable animal face."],
+      ["Personality and behavior", "Reserved and extraordinarily dependable, it may stand motionless for years once it chooses a place to defend. Plants grow around its feet, and small Mon shelter beneath it. Protection is not confinement: if a settlement must relocate, it accompanies the departing inhabitants rather than defending empty walls. Its rings turn slowly when calm; rapid rotation signals an approaching threat."],
+      ["Guardian duties", "It protects mountain passes and natural barriers, settlements threatened by falling stone, ancient seals and protective monuments, and the earth's stability around sacred sites. Steel represents endurance and physical structure; Light reveals danger, establishes safe boundaries and creates protective radiance."],
+      ["Ability: Horizon Bastion", "While Aegisolar is on the field, physical attack damage received by adjacent allies is reduced by 25%. It never reduces damage to Aegisolar itself and has no effect without an adjacent ally, so it is inactive in this game's singles battles. Special and indirect damage are unaffected, multiple instances do not stack, and protection ends immediately when it leaves or faints. A faint golden arc stretches from its rings toward its companion: a literal shield for others."],
+      ["Signature move: Zenith Rampart", "Light · Physical · 90 listed power · 100% accuracy · 10 PP · Noncontact · One opponent. After dealing damage, has a 50% chance to raise the user's Defense by one stage. Its three rings align into a radiant disc, drive forward as a solid wall of light, and return as fragments of reinforced armor. Although made of light, the attack strikes as a physical force."],
+      ["Base stats and battle identity", "HP 110 · Attack 135 · Defense 150 · Special Attack 75 · Special Defense 130 · Speed 80 · Total 680. A physically powerful defensive anchor, especially suited to protecting a partner."],
+      ["Field entry", "When its golden rings align, even a mountainside's falling stones are turned aside. It stands where the land most needs something that will not yield."],
+      ...celestialWardenDetails
+    ],
+    stages: [
+      { level: 1, name: "Aegisolar", types: ["Steel", "Light"], ability: "Horizon Bastion", abilities: ["Horizon Bastion"], hp: 110, atk: 135, def: 150, spa: 75, spd: 130, spe: 80, emoji: "✦", tint: "#e5c46e" }
+    ],
+    signatureMove: "Zenith Rampart",
+    moves: [[1, "Heavy Slam", "Steel", 24, "Physical"], [1, "Earthquake", "Ground", 28, "Physical"], [1, "Rock Slide", "Rock", 21, "Physical"], [1, "Reflect", "Psychic", 0, "Status"], [1, "Light Screen", "Psychic", 0, "Status"], [1, "Wide Guard", "Rock", 0, "Status"], [1, "Protect", "Normal", 0, "Status"], [1, "Rest", "Psychic", 0, "Status"], [1, "Iron Head", "Steel", 24, "Physical"], [1, "Body Press", "Fighting", 23, "Physical"], [1, "Iron Defense", "Steel", 0, "Status"], [1, "Zenith Rampart", "Light", 26, "Physical", 90]]
+  },
+  {
+    id: "solivelle", unlock: "Sacred groves, flowering valleys, and habitats recovering after natural disasters (lore habitat)", referenceArtwork: "art/solivelle.png",
+    description: "Solivelle is a celestial mothlike guardian associated with comets, dawn, and new growth after disaster. Its sacred fire opens space for recovery, warms frozen soil, and drives lingering corruption from struggling places. It represents the difference between preserving a world and allowing that world to live again.",
+    dexDetails: [
+      ["Identity", "Legendary Dawnweaver Mon · Warden of Renewal · Fire / Fairy · Body length 2.2 m / 7 ft 3 in · Wingspan 5.8 m / 19 ft · Weight 46 kg / 101.4 lb · Gender unknown · No evolution."],
+      ["Full appearance", "A slender pearl-colored body surrounded by six enormous flowing wings. The upper wings resemble a luminous moth's, with soft cream centers and intricate rose-gold markings; lower wings stretch into long cometlike streamers. Controlled peach, pink and golden flames cling to wing outlines rather than engulfing its body. A small bright ember shaped like a flower bud rests at its chest. Long antennae curve upward and outward to glowing beads. Its face has large amber eyes, a small mouth and a calm, attentive expression. Six delicate legs fold beneath it in flight and perch on cliffs or ruined structures; it is not humanoid."],
+      ["Celestial movement", "At full speed its lower wings draw three brilliant trails across the sky, making it resemble a slow-moving comet."],
+      ["Personality and behavior", "Compassionate but not naive, Solivelle approaches damaged places. After storms or eruptions it searches for survivors and circles land where recovery can begin. It expresses affection through warmth, sheltering small Mon beneath its wings or resting near exhausted travelers until they can continue. Anger makes it intensely focused: its wing flames turn white-gold and its flowing movements become sharp and precise."],
+      ["Guardian duties", "It protects new growth after natural disasters, sacred groves and flowering valleys, Mon displaced from their habitats, and the balance between necessary change and needless destruction. Fire represents warmth, transformation and purification; Fairy represents hope, flourishing life and the magic that encourages recovery."],
+      ["Ability: Rekindling Grace", "Once each time it enters battle, after a Fire move successfully damages an opponent and fully resolves, Solivelle cures its major status conditions and those of adjacent allies. It cures burn, poison, bad poison, paralysis, sleep and freeze, but not confusion, infatuation or stat reductions. It must remain conscious and on the field. No activation or consumption occurs if nobody eligible has a status condition; damage only to a Substitute does not trigger it. Switching out and returning resets availability. Singles battles cure only Solivelle. Warm sparks rise into tiny flower-shaped lights before fading."],
+      ["Signature move: Bloomfire", "Fire · Special · 90 listed power · 100% accuracy · 10 PP · One opponent. After successfully dealing damage, restores the user's HP by 25% of actual damage dealt, never allies' HP, with no additional burn chance. Damage only to a Substitute does not heal. It folds its wings around its chest ember, then opens them into a flower of golden flame; petals burst around the opponent and returning embers gather at its chest. A successful Bloomfire can both heal and activate the still-available Rekindling Grace."],
+      ["Base stats and battle identity", "HP 100 · Attack 75 · Defense 90 · Special Attack 145 · Special Defense 130 · Speed 140 · Total 680. A fast special attacker that helps a damaged team recover momentum."],
+      ["Field entry", "Flowers are said to open beneath the path of its burning wings. It appears not before a disaster, but when the land is ready to begin again."],
+      ...celestialWardenDetails
+    ],
+    stages: [
+      { level: 1, name: "Solivelle", types: ["Fire", "Fairy"], ability: "Rekindling Grace", abilities: ["Rekindling Grace"], hp: 100, atk: 75, def: 90, spa: 145, spd: 130, spe: 140, emoji: "✦", tint: "#f5b59f" }
+    ],
+    signatureMove: "Bloomfire",
+    moves: [[1, "Fire Blast", "Fire", 29, "Special"], [1, "Dazzling Gleam", "Fairy", 23, "Special"], [1, "Mystical Fire", "Fire", 22, "Special"], [1, "Giga Drain", "Grass", 22, "Special"], [1, "Will-O-Wisp", "Fire", 0, "Status"], [1, "Safeguard", "Normal", 0, "Status"], [1, "Protect", "Normal", 0, "Status"], [1, "Healing Wish", "Psychic", 0, "Status"], [1, "Flamethrower", "Fire", 24, "Special"], [1, "Moonblast", "Fairy", 26, "Special"], [1, "Morning Sun", "Normal", 0, "Status"], [1, "Bloomfire", "Fire", 26, "Special", 90]]
+  },
+  {
+    id: "walking-badlands", unlock: "Dry riverbed", description: "A prehistoric shovel-tusk elephant grows from a sifting calf into a living mesa of layered sandstone.",
+    stages: [
+      { level: 1, name: "Siltuft", types: ["Ground", "Rock"], ability: "Strata Guard / Sturdy · HA Sand Force", abilities: ["Strata Guard", "Sturdy", "Sand Force"], hp: 60, atk: 65, def: 75, spa: 25, spd: 40, spe: 25, emoji: "🐘", tint: "#b58a55" },
+      { level: 26, name: "Stratusk", types: ["Ground", "Rock"], ability: "Strata Guard / Sturdy · HA Sand Force", abilities: ["Strata Guard", "Sturdy", "Sand Force"], hp: 85, atk: 95, def: 105, spa: 35, spd: 55, spe: 30, emoji: "🐘", tint: "#9d7650" },
+      { level: 44, name: "Terramast", types: ["Ground", "Rock"], ability: "Strata Guard / Sturdy · HA Sand Force", abilities: ["Strata Guard", "Sturdy", "Sand Force"], hp: 115, atk: 130, def: 125, spa: 45, spd: 75, spe: 35, emoji: "🐘", tint: "#80684c" }
+    ],
+    stageEvolutionMoves: { Stratusk: "Rock Tomb", Terramast: "Strata Breaker" },
+    signatureMove: "Strata Breaker",
+    moves: [[1, "Tackle", "Normal", 12, "Physical"], [1, "Defense Curl", "Normal", 0, "Status"], [4, "Mud-Slap", "Ground", 16, "Special"], [8, "Rollout", "Rock", 18, "Physical"], [12, "Bulldoze", "Ground", 20, "Physical"], [16, "Rock Throw", "Rock", 17, "Physical"], [20, "Sandstorm", "Rock", 0, "Status"], [24, "Stomp", "Normal", 19, "Physical"], [26, "Rock Tomb", "Rock", 19, "Physical"], [30, "Dig", "Ground", 22, "Physical"], [34, "Rock Slide", "Rock", 21, "Physical"], [38, "High Horsepower", "Ground", 24, "Physical"], [42, "Iron Defense", "Steel", 0, "Status"], [44, "Strata Breaker", "Ground", 27, "Physical", 90], [48, "Heavy Slam", "Steel", 24, "Physical"], [52, "Wide Guard", "Rock", 0, "Status"], [56, "Earthquake", "Ground", 28, "Physical"], [60, "Stone Edge", "Rock", 28, "Physical"], [64, "Slack Off", "Normal", 0, "Status"], [68, "Headlong Rush", "Ground", 29, "Physical"], [72, "Fissure", "Ground", 30, "Physical"]]
   }
 ];
 
 const additionalMoves = {
+  "vaeloryx": [],
+  "aegisolar": [],
+  "solivelle": [],
+  "luminieve": [],
+  "twinkindle": [],
+  "walking-badlands": [],
   "river-sovereign": [],
   "current-weaver": [],
   "drifting-garden": [],
@@ -221,6 +393,10 @@ const additionalMoves = {
   "living-furnace": [],
   "buried-kiln": [],
   "frostfire-quills": [],
+  "sipbud-line": [],
+  "tatterimp-line": [],
+  "chimlet-line": [],
+  "velastra": [],
   "wind-courier": [
     [3, "Growl", "Normal", 0, "Status"], [19, "Pursuit Dive", "Flying", 20, "Physical", 60],
     [20, "Feather Dance", "Flying", 0, "Status"], [24, "Agility", "Psychic", 0, "Status"],
@@ -321,6 +497,18 @@ const additionalMoves = {
 };
 
 const newStageDescriptions = {
+  Siltuft: "A compact ocher elephant with three cream-and-rust sandstone plates across its back, a shovel-shaped trunk tip, small flat tusks, and a mineral-coated tail tuft.",
+  Stratusk: "A broad, heavily shouldered elephant with a continuous layered sandstone mantle, wide digging tusks, angular sediment-striped ears, and dark gray-brown skin between its plates.",
+  Terramast: "An enormous prehistoric elephant with four pillar legs and a broad mesa-shaped mantle of cream, ocher, and reddish-brown strata across its shoulders and back.",
+  Sipbud: "A small pale-pink pitcher flower supported by three flexible root feet; it folds its curved lid shut when startled.",
+  Nectrap: "A taller nectar trap that reads visitors by scent and uses its broad leaflike feelers to misdirect intruders.",
+  Venobloom: "A broad, imposing flower creature with suspended opalescent nectar droplets and an amber-eyed, calculating gaze.",
+  Tatterimp: "A compact bundle of plum and burgundy ribbons tied around a hollow center, with pale-gold eyes peering through the knots.",
+  Ravelgrin: "A large low-arching knot of broad ribbons whose independent streamers test objects and catch opponents in false openings.",
+  Chimlet: "A small floating porcelain bell with violet eyes and one lavender spirit-ribbon where a clapper would be.",
+  Hushime: "Three pearl-colored bells suspended beneath a crescent of spectral material, forming a different note as each bell moves.",
+  Requielle: "Seven porcelain bells float around an open moonstone ring; their ribbons and gold seams preserve reassuring, remembered sounds.",
+  Velastra: "A manta-like sky drifter with pale-blue diamond-shaped wings, translucent panels, golden condensation, and two ribbonlike tail streamers.",
   Cindlet: "A quiet banked ember that settles among cold ashes until a narrow opening brightens.",
   Embervault: "A pressure furnace that closes its protective shutters before gathering heat for a heavy strike.",
   Furnarok: "A towering furnace colossus that releases heat in carefully timed bursts between heavy blows.",
@@ -441,7 +629,7 @@ const lightCreatures = [
     abilities: ["Static", "Run Away", "Lightning Rod"], tint: "#edcf73", stats: [75, 70, 70, 110, 80, 120],
     description: "Swift luminous canines leave glowing footprints and guide travelers between settlements.",
     evolutionRules: [{ level: 18 }, { steps: 1500 }],
-    evolutionHint: "Zippup: level 18. Voltrail: walk 1,500 tiles as your first party Mon, then level up. Steps persist when partners change.",
+    evolutionHint: "Zippup: level 18. Voltrail: walk 1,500 tiles as your first party Asteriamon, then level up. Steps persist when partners change.",
     forms: [
       ["Zippup", "A small navy-and-cream puppy with yellow paw pads, glowing eyebrow dashes and a translucent teardrop tail tuft. Its footsteps briefly flash. Restless, friendly and delighted by races, it repeatedly runs back to make sure companions are following."],
       ["Voltrail", "A lean sighthound with branching gold circuitlike lines along its legs and flanks, swept-back ears and a narrow glowing tail streamer. It learns routes quickly and leaves illuminated marks at turns for slower companions."],

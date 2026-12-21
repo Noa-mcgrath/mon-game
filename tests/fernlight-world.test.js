@@ -41,6 +41,7 @@ class Element {
   }
   prepend(child) { child.parent = this; this.children.unshift(child); }
   replaceChildren(...children) { this.children = []; this.append(...children); }
+  get parentElement() { return this.parent || null; }
   set innerHTML(value) { this._innerHTML = value; this.children = []; }
   get innerHTML() { return this._innerHTML || ""; }
   get firstElementChild() { return this.children[0] || null; }
@@ -196,6 +197,122 @@ test("type chart reference shows the battle matchups from every game entry point
   assert.match(svgChart, /Light against Dark: 2x/);
 });
 
+test("Asteriadex browses all forms without changing the save and filters by name or type", () => {
+  const g = game(null, null, null, { enterGame: false });
+  const before = JSON.stringify(g.run("progress"));
+  g.get("home-dex").dispatch("click");
+  assert.equal(g.get("dex-dialog").open, true);
+  assert.equal(g.get("dex-select").children.length, g.run("creatures.reduce((n, creature) => n + quickStages(creature).length, 0)"));
+  assert.match(g.get("dex-count").textContent, /^1 of \d+ forms$/);
+  g.get("dex-next").dispatch("click");
+  assert.match(g.get("dex-count").textContent, /^2 of /);
+  g.get("dex-search").value = "mourndrift";
+  g.get("dex-search").dispatch("input");
+  assert.equal(g.get("dex-select").children.length, 1);
+  assert.match(g.get("dex-entry").children.map((child) => child.textContent).join(" "), /Dusk Stone at night/);
+  g.get("dex-search").value = "light";
+  g.get("dex-search").dispatch("input");
+  assert.ok(g.get("dex-select").children.length > 1);
+  assert.equal(g.run('dexMatches.every(({ form }) => form.types.includes("Light"))'), true);
+  g.get("dex-search").value = "no-such-mon";
+  g.get("dex-search").dispatch("input");
+  assert.equal(g.get("dex-next").disabled, true);
+  assert.match(g.get("dex-count").textContent, /No Mon/);
+  g.get("dex-close").dispatch("click");
+  assert.equal(g.get("dex-dialog").open, false);
+  assert.equal(JSON.stringify(g.run("progress")), before);
+});
+
+test("Asteriadex reports real routes, evolution methods, moves, and dual-type matchups", () => {
+  const g = game(null, null, null, { enterGame: false });
+  assert.deepEqual(Array.from(g.run('dexLocations(creatures.find((c) => c.id === "river-sovereign"))')), ["Route 2 · Glasswater Causeway"]);
+  assert.deepEqual(Array.from(g.run('dexLocations(creatures.find((c) => c.id === "terrasteel-line"))')), []);
+  assert.match(g.run('dexEvolutions(creatures.find((c) => c.id === "tidewish"))'), /level 32 or higher with maximum friendship/);
+  assert.match(g.run('dexEvolutions(creatures.find((c) => c.id === "suncrest-line"))'), /Suncrest Shard/);
+  assert.match(g.run('dexEvolutions(creatures.find((c) => c.id === "suncrest-line"))'), /Solisk → Aurorake → Heliodrake/);
+  assert.match(g.run('dexEvolutions(creatures.find((c) => c.id === "chimlet-line"))'), /Hushime → Requielle: level 32.*maximum friendship \(255\)/);
+  g.get("home-dex").dispatch("click");
+  g.get("dex-search").value = "Heliodrake";
+  g.get("dex-search").dispatch("input");
+  const entry = g.get("dex-entry");
+  const paragraphs = entry.children.filter((child) => child.tagName === "P").map((child) => child.textContent);
+  assert.ok(paragraphs.some((text) => text.includes("4× Ice")));
+  const moves = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
+  assert.ok(moves.some((text) => text.includes("Evolution · Suncrest Roar")));
+  assert.ok(moves.some((text) => text.includes("Lv. 4 · Gleam Spark")));
+  assert.ok(moves.some((text) => text.includes("Quick Battle extra · Protect")));
+});
+
+test("Luminieve is available in the Asteriadex and Quick Battle without inventing a wild encounter", () => {
+  const g = game(null, null, null, { enterGame: false });
+  assert.equal(g.run('dexLocations(creatures.find((c) => c.id === "luminieve")).length'), 0);
+  assert.equal(g.run('quickMoveRows(creatures.find((c) => c.id === "luminieve"), creatures.find((c) => c.id === "luminieve").stages[0]).some((row) => row[1] === "Protect")'), true);
+  g.get("home-dex").dispatch("click");
+  g.get("dex-search").value = "Luminieve";
+  g.get("dex-search").dispatch("input");
+  const entry = g.get("dex-entry");
+  const text = entry.children.map((child) => child.textContent).join(" ");
+  assert.match(text, /Mythical Snowwish/);
+  assert.match(text, /not yet playable/);
+  assert.match(text, /capped at level 80/);
+  assert.ok(entry.children.some((child) => child.href === "art/luminieve.png"));
+  const moves = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
+  assert.ok(moves.some((text) => text.includes("Lv. 56 · Snowstar Promise")));
+  assert.ok(moves.some((text) => text.includes("Quick Battle extra · Protect")));
+});
+
+test("Twinkindle's mythical entry and complete Quick Battle move pool are available without an invented encounter", () => {
+  const g = game(null, null, null, { enterGame: false });
+  assert.equal(g.run('dexLocations(creatures.find((c) => c.id === "twinkindle")).length'), 0);
+  assert.equal(g.run('quickMoveRows(creatures.find((c) => c.id === "twinkindle"), creatures.find((c) => c.id === "twinkindle").stages[0]).some((row) => row[1] === "Volt Switch")'), true);
+  g.get("home-dex").dispatch("click");
+  g.get("dex-search").value = "Twinkindle";
+  g.get("dex-search").dispatch("input");
+  const entry = g.get("dex-entry");
+  const text = entry.children.map((child) => child.textContent).join(" ");
+  assert.match(text, /Mythical Heartstring/);
+  assert.match(text, /not yet playable/);
+  assert.ok(entry.children.some((child) => child.href === "art/twinkindle.png"));
+  const moves = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
+  assert.ok(moves.some((text) => text.includes("Lv. 56 · Heartstring Spark")));
+  assert.ok(moves.some((text) => text.includes("Quick Battle extra · Volt Switch")));
+});
+
+test("the Celestial Wardens expose their full lore and move pools in the dex and saved Quick Battle teams", () => {
+  const g = game(null, null, null, { enterGame: false });
+  g.get("home-dex").dispatch("click");
+  for (const [id, name, signature, ability, poolMove] of [
+    ["vaeloryx", "Vaeloryx", "Astral Requiem", "Starveil", "Dragon Tail"],
+    ["aegisolar", "Aegisolar", "Zenith Rampart", "Horizon Bastion", "Body Press"],
+    ["solivelle", "Solivelle", "Bloomfire", "Rekindling Grace", "Morning Sun"]
+  ]) {
+    g.get("dex-search").value = name;
+    g.get("dex-search").dispatch("input");
+    assert.equal(g.get("dex-select").children.length, 1);
+    const entry = g.get("dex-entry");
+    const text = entry.children.map((child) => child.textContent).join(" ");
+    assert.match(text, /Legendary/);
+    assert.match(text, /Total 680/);
+    assert.match(text, /The Night the Sky Broke/);
+    assert.match(text, /not yet playable/);
+    assert.ok(text.includes(ability));
+    assert.ok(entry.children.some((child) => child.href === `art/${id}.png`));
+    const rows = entry.children.find((child) => child.tagName === "UL").children.map((child) => child.textContent);
+    assert.ok(rows.some((text) => text.includes(signature)));
+    assert.ok(rows.some((text) => text.includes(poolMove)));
+    assert.equal(g.run(`dexLocations(creatures.find(c => c.id === "${id}")).length`), 0);
+    assert.equal(g.run(`creatures.find(c => c.id === "${id}").stages.length`), 1);
+    assert.equal(g.run(`creatureStats(creatures.find(c => c.id === "${id}"), 100, false, true).moves.some(move => move.name === "${signature}")`), true);
+    g.run(`progress.quickTeam.push({ id: "${id}", form: "${name}", ability: "${ability}", moves: ["${signature}", "${poolMove}"] }); saveProgress()`);
+  }
+  const restored = game(null, null, g.storage, { enterGame: false });
+  assert.equal(restored.run("progress.quickTeam.length"), 3);
+  for (const id of ["vaeloryx", "aegisolar", "solivelle"]) {
+    assert.equal(restored.run(`quickMoveRows(creatures.find(c => c.id === "${id}"), creatures.find(c => c.id === "${id}").stages[0]).length`), 12);
+    assert.equal(restored.run(`quickBuild(creatures.find(c => c.id === "${id}")).moves.includes(creatures.find(c => c.id === "${id}").signatureMove)`), true);
+  }
+});
+
 test("Light type matchups affect regular battle damage in both directions", () => {
   const g = game(null, null, null, { enterGame: false });
   const effectiveness = (type, defenders) => g.run(
@@ -341,6 +458,12 @@ test("every Mon form and branching evolution has artwork and only requests an ex
 });
 
 test("all Mon artwork can idle and animate attacks, including fallbacks and late-loading sprite sheets", () => {
+  const spriteRules = html.match(/\.creature-sprite \{([^}]*)\}/)[1];
+  assert.match(spriteRules, /background-position:\s*0 0/);
+  assert.match(spriteRules, /animation:\s*mon-idle\s+2s ease-in-out infinite/);
+  assert.doesNotMatch(spriteRules, /steps\(/);
+  assert.match(html, /\.creature-sprite\.attacking \{ animation: mon-attack \.6s ease-in-out; \}/);
+  assert.match(html, /@media \(prefers-reduced-motion: no-preference\) \{\s*\.quick-builder :is\(\.roster-emoji, \.slot-emoji\) > :is\(\.creature-image, \.creature-sprite, \.creature-fallback\) \{\s*animation: menu-mon-idle 2\.8s ease-in-out infinite;/);
   const g = game();
   assert.equal(g.run(`creatures.flatMap(quickStages).every((form) =>
     creatureArtwork(form).classList.contains("creature-image"))`), true);
@@ -1314,6 +1437,61 @@ function walkIntoWildGrass(g) {
   }`);
 }
 
+test("redrawing the 3D world reuses its canvas without duplicating actors", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`globalThis.fernlight3d = {
+    canvas: document.createElement("canvas"),
+    available() { return true; },
+    draw() { return this.canvas; }
+  }; renderWorld();`);
+  const canvas = g.get("world-map").children[0];
+  g.run("renderWorld()");
+  const children = g.get("world-map").children;
+  assert.equal(children[0], canvas);
+  assert.equal(children.filter((child) => child.classList.contains("world-foreground")).length, 1);
+  assert.equal(children.filter((child) =>
+    child.classList.contains("world-avatar") && !child.classList.contains("world-npc")).length, 1);
+});
+
+test("water travel requires a Water-type or Surf user and allows a stranded player to return", () => {
+  const g = adventureAt("route-2-wild", 3);
+  g.run('progress.campaign.world.x = 7; progress.campaign.world.y = 4; moveInWorld("down")');
+  assert.equal(g.run("progress.campaign.world.y"), 4);
+  assert.match(g.get("world-message").textContent, /Water-type.*Surf/);
+
+  g.run(`{
+    const mon = creatures.find((entry) => entry.id === "drifting-garden");
+    state.team = [mon];
+    progress.campaign.partyIds = [mon.id];
+    progress.campaign.unlockedCreatureIds.push(mon.id);
+    moveInWorld("down");
+  }`);
+  assert.equal(g.run("progress.campaign.world.y"), 5);
+  assert.ok(g.get("world-map").children.some((child) => child.classList.contains("world-mount")));
+  const reloaded = game(g.saved());
+  assert.equal(reloaded.run("progress.campaign.world.y"), 5, "a water position survives reload");
+  assert.ok(reloaded.get("world-map").children.some((child) => child.classList.contains("world-mount")));
+
+  g.run('state.team = []; moveInWorld("up")');
+  assert.equal(g.run("progress.campaign.world.y"), 4, "a player on water can return to shore");
+  g.run(`{
+    const mon = creatures.find((entry) => entry.id === "rime-drake");
+    mon.moves.push([1, "Surf", "Water", 25, "Special"]);
+    creatureProgress(mon).moves = ["Surf"];
+    state.team = [mon];
+    moveInWorld("down");
+  }`);
+  assert.equal(g.run("progress.campaign.world.y"), 5, "a non-Water Mon knowing Surf also enables travel");
+});
+
+test("continuous walking cannot bypass the water requirement", () => {
+  const g = adventureAt("route-2-wild", 3);
+  g.run(`progress.campaign.world.x = 7; progress.campaign.world.y = 4;
+    for (let i = 0; i < 10; i++) advanceWorldMovement(0, 1, .05)`);
+  assert.equal(g.run("progress.campaign.world.y"), 4);
+  assert.match(g.get("world-message").textContent, /Water-type.*Surf/);
+});
+
 test("Adventure encounters enter the arena and return to the dashboard after battle", () => {
   for (const [index, type] of [[0, "wild"], [1, "trainer"], [2, "gym"]]) {
     const g = adventureAt("route-1-wild", index);
@@ -1418,13 +1596,13 @@ test("the introduction uses Professor Narsturk's default character design", () =
     g.run('fernlightWorld.avatarSvg(fernlightWorld.defaultAvatar, "professor")'));
 });
 
-test("the Psychic Glimlet line uses its own artwork without requesting missing sprite sheets", () => {
+test("the Psychic Glimlet line uses artwork and idle/battle sprite sheets", () => {
   const g = game();
   for (const [index, name] of ["glimlet", "orbitelle", "orraculon"].entries()) {
     assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+    assert.ok(fs.existsSync(path.join(root, "art", "sprites", `${name}.png`)));
     const artwork = g.run(`(() => {
       const originalImage = Image;
-      Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
       try { return creatureArtwork(creatures.find((creature) => creature.id === "orraculon-line").stages[${index}]); }
       finally { Image = originalImage; }
     })()`);
@@ -1435,13 +1613,13 @@ test("the Psychic Glimlet line uses its own artwork without requesting missing s
     "art/glimmlet.png");
 });
 
-test("Hushkit and Havenna use their artwork without requesting missing sprite sheets", () => {
+test("Hushkit and Havenna use artwork and idle/battle sprite sheets", () => {
   const g = game();
   for (const [index, name] of ["hushkit", "havenna"].entries()) {
     assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+    assert.ok(fs.existsSync(path.join(root, "art", "sprites", `${name}.png`)));
     const src = g.run(`(() => {
       const originalImage = Image;
-      Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
       try { return creatureArtwork(creatures.find((creature) => creature.id === "havenna-line").stages[${index}]).src; }
       finally { Image = originalImage; }
     })()`);
@@ -1449,7 +1627,21 @@ test("Hushkit and Havenna use their artwork without requesting missing sprite sh
   }
 });
 
-test("the Wispurr, Rooklet, Viplit, and Niphide lines use their supplied artwork", () => {
+test("Siltuft, Stratusk, and Terramast use artwork and idle/battle sprite sheets", () => {
+  const g = game();
+  for (const [index, name] of ["siltuft", "stratusk", "terramast"].entries()) {
+    assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+    assert.ok(fs.existsSync(path.join(root, "art", "sprites", `${name}.png`)));
+    const src = g.run(`(() => {
+      const originalImage = Image;
+      try { return creatureArtwork(creatures.find((creature) => creature.id === "walking-badlands").stages[${index}]).src; }
+      finally { Image = originalImage; }
+    })()`);
+    assert.equal(src, `art/${name}.png`);
+  }
+});
+
+test("the Wispurr, Rooklet, Viplit, and Niphide lines use artwork and idle/battle sprite sheets", () => {
   const g = game();
   for (const [id, names] of [
     ["eclipse-lynx", ["wispurr", "penumbral", "eclipsynx"]],
@@ -1459,9 +1651,9 @@ test("the Wispurr, Rooklet, Viplit, and Niphide lines use their supplied artwork
   ]) {
     for (const [index, name] of names.entries()) {
       assert.ok(fs.existsSync(path.join(root, "art", `${name}.png`)));
+      assert.ok(fs.existsSync(path.join(root, "art", "sprites", `${name}.png`)));
       const src = g.run(`(() => {
         const originalImage = Image;
-        Image = class { constructor() { throw new Error("Unexpected sprite sheet request"); } };
         try { return creatureArtwork(creatures.find((creature) => creature.id === "${id}").stages[${index}]).src; }
         finally { Image = originalImage; }
       })()`);

@@ -13,7 +13,9 @@ function installBattleEffects() {
     "Sovereign Current": 10, "Undertow Thread": 10,
     "Gleam Spark": 30, "Radiant Beam": 15, "Prism Lance": 10, "Dawn Mend": 10,
     "Suncrest Roar": 10, "Promise Glow": 10, "Trailflash": 15, "Aurora Cascade": 10,
-    "Eclipse Feint": 10, "Caustic Gleam": 10, "Vigil Flame": 10, "Cathedral Break": 10, "Sunlace": 15
+    "Eclipse Feint": 10, "Caustic Gleam": 10, "Vigil Flame": 10, "Cathedral Break": 10, "Sunlace": 15,
+    "Glowglint": 30, "Guiding Gleam": 20, "Radiant Ray": 15, "Snowstar Promise": 10, "Heartstring Spark": 10,
+    "Astral Requiem": 10, "Zenith Rampart": 10, "Bloomfire": 10
   };
   const contactMoves = new Set([
     "Tackle", "Scratch", "Peck", "Quick Attack", "Wing Attack", "Aerial Ace", "Brave Bird",
@@ -27,7 +29,7 @@ function installBattleEffects() {
     "Faultbreaker", "Glacier Press", "Metal Claw", "Slash", "Iron Head", "Heavy Slam", "Knock Off",
     "Falseleaf Rend", "Bug Bite", "Leech Life", "Lunge", "Feint", "Sucker Punch",
     "Night Slash", "Throat Chop", "Slash", "X-Scissor", "Wrap", "Dragon Tail", "Dragon Rush", "Outrage", "Skitter Smack", "Razor Shell",
-    "Prism Lance", "Eclipse Feint", "Cathedral Break"
+    "Prism Lance", "Eclipse Feint", "Cathedral Break", "Nuzzle", "Spark"
   ]);
   const soundMoves = new Set(["Aurora Requiem", "Hyper Voice", "Bug Buzz", "Disarming Voice", "Perish Song", "Growl", "Suncrest Roar"]);
   const moveAccuracy = {
@@ -83,6 +85,10 @@ function installBattleEffects() {
 
   function changeBoost(mon, stat, amount, source = mon, reflected = false) {
     const side = mon === battle.enemy ? "enemy" : "player";
+    if (amount < 0 && source !== mon && battle.sides[side].heartstring) {
+      addLog(`${label(mon)} was protected from the stat drop by Heartstring Spark.`);
+      return;
+    }
     if (amount < 0 && source !== mon && mon.ability === "Mirror Armor" && !reflected) {
       addLog(`${label(mon)} reflected the stat drop with Mirror Armor.`);
       changeBoost(source, stat, amount, mon, true);
@@ -124,6 +130,9 @@ function installBattleEffects() {
   function enter(side, mon) {
     falseFrontUsed.set(mon, false);
     mon.riverSovereignUsed = false;
+    mon.strataGuardUsed = false;
+    mon.starveilUsed = false;
+    mon.rekindlingGraceUsed = false;
     const conditions = battle.sides[side];
     if (conditions.rocks && mon.hp > 0 && mon.ability !== "Magic Guard") {
       const effectiveness = typeEffectiveness("Rock", mon.form.types);
@@ -389,6 +398,11 @@ function installBattleEffects() {
     if (defender.ability === "Seismic Sense" && move.type === "Ground") modifier *= .75;
     if (defender.ability === "Eerie Armor" && ["Ghost", "Dark"].includes(move.type)) modifier *= .75;
     if (defender.ability === "Filter" && result.effectiveness > 1) modifier *= .75;
+    if (defender.ability === "Strata Guard" && result.effectiveness > 1 && !defender.strataGuardUsed) {
+      defender.strataGuardUsed = true;
+      modifier *= .75;
+      addLog(`${label(defender)} softened the impact with Strata Guard.`);
+    }
     if (defender.ability === "Multiscale" && defender.hp === defender.maxHp) modifier *= .5;
     if (defender.ability === "Thick Fat" && ["Fire", "Ice"].includes(move.type)) modifier *= .5;
     if (defender.ability === "Water Bubble" && move.type === "Fire") modifier *= .5;
@@ -409,6 +423,11 @@ function installBattleEffects() {
       if (move.type === "Water") modifier *= .5;
     }
     let damage = move.name === "Night Shade" ? attacker.level : Math.max(1, Math.floor(result.damage * modifier));
+    if (defender.ability === "Starveil" && !defender.starveilUsed) {
+      defender.starveilUsed = true;
+      damage = Math.max(1, Math.floor(damage * .75));
+      addLog(`${label(defender)} softened the hit with Starveil.`);
+    }
     if (defender.ability === "Sturdy" && defender.hp === defender.maxHp && damage >= defender.hp && defender.hp > 1) {
       damage = defender.hp - 1;
       addLog(`${label(defender)} endured the hit with Sturdy!`);
@@ -430,7 +449,8 @@ function installBattleEffects() {
       "Withdraw": { def: 1 }, "Defense Curl": { def: 1 }, "Iron Defense": { def: 2 }, "Dragon Dance": { atk: 1, spe: 1 },
       "Calm Mind": { spa: 1, spd: 1 }, "Cosmic Power": { def: 1, spd: 1 }, "Swords Dance": { atk: 2 },
       "Coil": { atk: 1, def: 1, accuracy: 1 }, "Quiver Dance": { spa: 1, spd: 1, spe: 1 },
-      "Hone Claws": { atk: 1, accuracy: 1 }, "Howl": { atk: 1 }, "Charge": { spd: 1 }
+      "Hone Claws": { atk: 1, accuracy: 1 }, "Howl": { atk: 1 }, "Charge": { spd: 1 },
+      "Guiding Gleam": { accuracy: 1 }
     };
     if (selfBoosts[move.name]) {
       Object.entries(selfBoosts[move.name]).forEach(([stat, amount]) => changeBoost(attacker, stat, amount));
@@ -480,8 +500,8 @@ function installBattleEffects() {
         if (mon.ability === "Soundproof") addLog(`${label(mon)} blocked Perish Song with Soundproof.`);
         else { mon.perish = 3; addLog(`${label(mon)} heard the Perish Song.`); }
       });
-    } else if (["Growl", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
-      changeBoost(defender, move.name === "Sand Attack" ? "accuracy" : move.name === "Tail Whip" ? "def" : "atk", ["Growl", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
+    } else if (["Growl", "Play Nice", "Feather Dance", "Charm", "Sand Attack", "Tail Whip"].includes(move.name)) {
+      changeBoost(defender, move.name === "Sand Attack" ? "accuracy" : move.name === "Tail Whip" ? "def" : "atk", ["Growl", "Play Nice", "Sand Attack", "Tail Whip"].includes(move.name) ? -1 : -2, attacker);
     } else if (move.name === "Strength Sap") {
       heal(attacker, defender.form.atk * stageMultiplier(defender.boosts.atk) / attacker.maxHp, "with Strength Sap");
       changeBoost(defender, "atk", -1, attacker);
@@ -522,7 +542,7 @@ function installBattleEffects() {
       "Calm Mind", "Cosmic Power", "Swords Dance", "Roost", "Recover", "Slack Off", "Synthesis",
       "Moonlight", "Mist", "Tailwind", "Aurora Veil", "Misty Terrain", "Stealth Rock", "Toxic Spikes", "Perish Song",
       "Life Dew", "Heal Pulse", "Haven Veil", "Wishfoam", "Healing Wish", "Aqua Ring", "Safeguard", "Rest", "Helping Hand", "Defense Curl", "Coil", "Sticky Web",
-      "Dawn Mend", "Promise Glow", "Morning Sun", "Quiver Dance", "Hone Claws", "Howl", "Charge"];
+      "Dawn Mend", "Promise Glow", "Morning Sun", "Quiver Dance", "Hone Claws", "Howl", "Charge", "Guiding Gleam"];
     const automatic = ["Hail", "Snowscape", "Rain Dance", "Sandstorm", "Sunny Day", "Wish"].includes(move.name) ||
       (move.category === "Status" && selfStatus.includes(move.name));
     const missed = !automatic && Math.random() >= hitChance(attacker, defender, side, move);
@@ -598,6 +618,15 @@ function installBattleEffects() {
     }
     addLog(`${label(attacker)} used ${move.name} for ${dealt} damage${effectiveness === 0 ? " — no effect!" : effectiveness > 1 ? " — super effective!" : effectiveness < 1 ? " — not very effective." : "."}`);
     if (!dealt) { if (move.name === "Outrage") attacker.outrageTurns = 0; attacker.lastMoveFailed = true; return; }
+    if (move.name === "Heartstring Spark") {
+      battle.sides[side].heartstring = true;
+      addLog(`${label(attacker)} protected its side with Heartstring Spark.`);
+    }
+    if (move.name === "Snowstar Promise" && battle.weather?.kind !== "snow") setWeather("snow");
+    if (move.name === "Astral Requiem") {
+      Object.assign(battle.sides[side], { spikes: 0, toxicSpikes: 0, rocks: false, stickyWeb: false });
+      addLog(`${label(attacker)} cleared its side's entry hazards with Astral Requiem.`);
+    }
     if (defender.ability === "False Front" && contactMoves.has(move.name) &&
         defender.hp > 0 && !falseFrontUsed.get(defender)) {
       falseFrontUsed.set(defender, true);
@@ -605,7 +634,7 @@ function installBattleEffects() {
       addLog(`${label(defender)}'s False Front reduced ${label(attacker)}'s Defense.`);
     }
 
-    if (["Starfall Wish", "Lilywake"].includes(move.name)) {
+    if (["Starfall Wish", "Lilywake", "Bloomfire"].includes(move.name)) {
       const healed = Math.min(attacker.maxHp - attacker.hp, Math.floor(dealt / 4));
       attacker.hp += healed;
       if (healed) addLog(`${label(attacker)} restored ${healed} HP.`);
@@ -626,6 +655,9 @@ function installBattleEffects() {
         addLog(`${label(defender)} was trapped by ${move.name}.`);
       }
       const secondary = defender.ability !== "Shield Dust";
+      if (secondary && move.name === "Mystical Fire") changeBoost(defender, "spa", -1, attacker);
+      if (secondary && (move.name === "Nuzzle" || (move.name === "Spark" && Math.random() < .3))) setStatus(defender, "paralysis", attacker);
+      if (secondary && move.name === "Radiant Ray" && Math.random() < .2) changeBoost(defender, "spa", -1, attacker);
       if (secondary && move.name === "Suncrest Roar" && Math.random() < .2) changeBoost(defender, "spd", -1, attacker);
       if (secondary && move.name === "Aurora Cascade" && Math.random() < .3) changeBoost(defender, "spa", -1, attacker);
       if (secondary && move.name === "Cathedral Break" && Math.random() < .2) changeBoost(defender, "def", -1, attacker);
@@ -672,6 +704,7 @@ function installBattleEffects() {
           (["Twister", "Dragon Rush"].includes(move.name) && Math.random() < .2))) defender.flinched = true;
     }
     if (move.name === "Flame Charge") changeBoost(attacker, "spe", 1);
+    if (move.name === "Zenith Rampart" && Math.random() < .5) changeBoost(attacker, "def", 1);
     if (move.name === "Charge Beam" && Math.random() < .7) changeBoost(attacker, "spa", 1);
     if (move.name === "Metal Claw" && Math.random() < .1) changeBoost(attacker, "atk", 1);
     if (["Draco Meteor", "Leaf Storm", "Overheat"].includes(move.name)) changeBoost(attacker, "spa", -2);
@@ -700,6 +733,17 @@ function installBattleEffects() {
       attacker.riverSovereignUsed = true;
       changeBoost(attacker, "spe", 1);
       addLog(`${label(attacker)} gained momentum with River Sovereign.`);
+    }
+    if (attacker.hp > 0 && attacker.ability === "Heart Circuit" && move.type === "Electric" && attacker.heartCircuitTurn !== battle.turn) {
+      attacker.heartCircuitTurn = battle.turn;
+      heal(attacker, 1 / 16, "with Heart Circuit");
+    }
+    if (attacker.hp > 0 && attacker.ability === "Rekindling Grace" && !attacker.rekindlingGraceUsed && move.type === "Fire" && attacker.status) {
+      attacker.rekindlingGraceUsed = true;
+      attacker.status = null;
+      attacker.toxicTurns = 0;
+      attacker.sleepTurns = 0;
+      addLog(`${label(attacker)} was cured by Rekindling Grace.`);
     }
     if (move.name === "Outrage" && attacker.outrageTurns && --attacker.outrageTurns === 0) {
       attacker.confused = 2 + Math.floor(Math.random() * 4);
@@ -776,7 +820,7 @@ function installBattleEffects() {
         mon.hp -= damage;
         addLog(`${label(mon)} took ${damage} sandstorm damage.`);
       }
-      if (mon.hp > 0 && battle.weather?.kind === "snow" && ["Evergreen", "Ice Body"].includes(mon.ability)) {
+      if (mon.hp > 0 && battle.weather?.kind === "snow" && ["Evergreen", "Ice Body", "Wishlight"].includes(mon.ability)) {
         const amount = Math.min(mon.maxHp - mon.hp, Math.max(1, Math.floor(mon.maxHp / (mon.ability === "Evergreen" ? 8 : 16))));
         mon.hp += amount;
         if (amount) addLog(`${label(mon)} restored ${amount} HP with ${mon.ability}.`);
@@ -825,6 +869,7 @@ function installBattleEffects() {
       if (field.mist) field.mist--;
       if (field.veil) field.veil--;
       if (field.safeguard) field.safeguard--;
+      field.heartstring = false;
     });
     if (battle.weather && --battle.weather.turns <= 0) {
       addLog(`The ${battle.weather.kind} ended.`);
@@ -923,6 +968,9 @@ function installBattleEffects() {
       },
       weather: null, misty: 0, turn: 1, switchChoice: null
     };
+    if (gameMode === "adventure" && state.currentEvent?.terrain?.weather) {
+      setWeather(state.currentEvent.terrain.weather);
+    }
     enter("player", player());
     enter("enemy", battle.enemy);
     syncHealth();

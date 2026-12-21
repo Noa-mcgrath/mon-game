@@ -51,7 +51,17 @@ const moveAnimations = (() => {
     "Sunlace": { style: "sunlace", motif: "thread", accent: "#b3ed8c" },
     "Furnace Rush": { style: "furnace", motif: "flame", accent: "#ffe08a" },
     "Kilncoil": { style: "kilncoil", motif: "rock", accent: "#ffc46b" },
-    "Sylvan Frostfire": { style: "sylvanfrost", motif: "crystal", accent: "#b8f5ff" }
+    "Sylvan Frostfire": { style: "sylvanfrost", motif: "crystal", accent: "#b8f5ff" },
+    "Honeyed Hex": { style: "honeyhex", motif: "petal", accent: "#ffc76b" },
+    "Ravel Lash": { style: "ravellash", motif: "thread", accent: "#f1b0d7" },
+    "Homeward Toll": { style: "hometoll", motif: "bell", accent: "#d8e8ff" },
+    "Veilwind": { style: "veilwind", motif: "thread", accent: "#d3f1ff" },
+    "Strata Breaker": { style: "strata", motif: "rock", accent: "#f0c98b" },
+    "Snowstar Promise": { style: "snowstar", motif: "star", accent: "#b1f3ff" },
+    "Heartstring Spark": { style: "heartstring", motif: "thread", accent: "#ffb9dd" },
+    "Astral Requiem": { style: "starveil", motif: "star", accent: "#d5c1ff" },
+    "Zenith Rampart": { style: "rampart", motif: "metal", accent: "#80e5ee" },
+    "Bloomfire": { style: "bloomfire", motif: "petal", accent: "#ffd1b2" }
   };
   const healing = new Set(["Recover", "Roost", "Slack Off", "Synthesis", "Moonlight", "Rest",
     "Life Dew", "Heal Pulse", "Healing Wish", "Wish", "Aqua Ring", "Strength Sap", "Dawn Mend", "Morning Sun"]);
@@ -59,7 +69,7 @@ const moveAnimations = (() => {
     "Mist", "Substitute", "Harden", "Withdraw", "Iron Defense", "Defense Curl"]);
   const fields = new Set(["Hail", "Snowscape", "Rain Dance", "Sandstorm", "Misty Terrain",
     "Trick Room", "Gravity", "Tailwind", "Perish Song", "Sunny Day", "Electric Terrain"]);
-  const hostileStatus = new Set(["Growl", "Leer", "Tail Whip", "Sand Attack", "Feather Dance",
+  const hostileStatus = new Set(["Growl", "Play Nice", "Leer", "Tail Whip", "Sand Attack", "Feather Dance",
     "Charm", "Baby-Doll Eyes", "Scary Face", "Fake Tears", "Taunt", "Torment", "Trick",
     "Switcheroo", "Skill Swap", "Memento", "Hypnosis", "Glare", "Gastro Acid", "Disable",
     "Toxic", "Poison Gas", "Will-O-Wisp", "Confuse Ray", "Sweet Kiss", "Leech Seed",
@@ -184,7 +194,58 @@ const moveAnimations = (() => {
       }
     }
 
-    if (["suncrest", "promise", "lighttrail", "cascade", "lightfeint", "caustic", "vigil", "cathedral", "sunlace"].includes(look.style)) {
+    if (look.style === "starveil") {
+      ctx.strokeStyle = look.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const px = from.x + Math.cos(i * 2.4) * scale * .8;
+        const py = from.y + Math.sin(i * 2.4) * scale * .6;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      for (let i = 0; i < 7; i++) mark(ctx, "star",
+        from.x + Math.cos(i * 2.4) * scale * .8, from.y + Math.sin(i * 2.4) * scale * .6,
+        scale * .1, progress, look.accent);
+      ring(x, y, scale * (.35 + burst), look.color, .55);
+      if (progress > arrival) ring(from.x, from.y, scale * (1.3 - burst), look.accent, .3);
+      scatter("star", 16);
+    } else if (look.style === "rampart") {
+      for (let i = 0; i < 3; i++) ring(x, y, scale * (.55 + i * .2), i % 2 ? look.accent : look.color,
+        .25 + Math.sin(travel * Math.PI / 2) * .75);
+      for (let i = 0; i < 6; i++) {
+        const theta = i * Math.PI / 3 + progress;
+        mark(ctx, "metal", mix(end.x, from.x, burst) + Math.cos(theta) * scale * .6,
+          mix(end.y, from.y, burst) + Math.sin(theta) * scale * .6,
+          scale * .17, theta, look.color);
+      }
+      ring(from.x, from.y, scale * burst, look.accent);
+    } else if (look.style === "bloomfire") {
+      for (let i = 0; i < 6; i++) {
+        const theta = i * Math.PI / 3 + progress * .5;
+        mark(ctx, "petal", x + Math.cos(theta) * scale * (.3 + burst),
+          y + Math.sin(theta) * scale * (.3 + burst), scale * .4, theta,
+          i % 2 ? look.accent : look.color);
+      }
+      mark(ctx, "flame", x, y, scale * .4, 0, look.color);
+      if (progress > arrival) {
+        const returning = clamp(burst * 1.5);
+        for (let i = 0; i < 5; i++) mark(ctx, "spark", mix(end.x, from.x, returning),
+          mix(end.y, from.y, returning) + Math.sin(i * 2 + progress * 8) * scale * .2,
+          scale * .1, progress + i, look.accent);
+      }
+      scatter("petal", 12);
+    } else if (look.style === "heartstring") {
+      ring(x, y, scale * (.3 + burst * .5), look.accent, .7);
+      mark(ctx, "spark", x, y, scale * .4, progress * Math.PI, look.color);
+      ring(from.x, from.y, scale * (.25 + burst * .7), look.accent, .5);
+      scatter("spark", 10);
+    } else if (look.style === "snowstar") {
+      mark(ctx, "star", x, y, scale * .55, progress * Math.PI, look.color);
+      ring(x, y, scale * (.4 + burst), look.accent);
+      scatter("crystal", 16, true);
+    } else if (["suncrest", "promise", "lighttrail", "cascade", "lightfeint", "caustic", "vigil", "cathedral", "sunlace"].includes(look.style)) {
       if (look.style === "suncrest") {
         for (let i = 0; i < 5; i++) ring(x, y, scale * ((progress * 2 + i / 5) % 1) * 1.8, i % 2 ? look.accent : look.color);
         scatter("crystal", 9);
