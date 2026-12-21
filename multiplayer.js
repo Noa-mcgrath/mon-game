@@ -258,15 +258,18 @@
     ].filter(Boolean).join("\n");
     const activeMon = duel.yourTeam[duel.yourActive];
     if (duel.phase === "active" && !duel.yourSubmitted && activeMon) {
-      activeMon.moves.forEach((move, index) => {
+      const availableMoves = activeMon.moves
+        .map((move, index) => ({ move, index }))
+        .filter(({ move }) => activeMon.disabled !== move.name);
+      if (!availableMoves.length) availableMoves.push({
+        move: { name: "Struggle", type: "Normal", category: "Physical", power: 12 }, index: -1
+      });
+      availableMoves.forEach(({ move, index }) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "onboarding-secondary";
         button.textContent = move.category === "Status"
           ? `${move.name} · STATUS` : `${move.name} · ${move.type} · ${move.power}`;
-        button.disabled = activeMon.disabled === move.name ||
-          (activeMon.status === "sleep" || activeMon.status === "freeze") ||
-          (activeMon.status === "paralysis" && false);
         button.addEventListener("click", () => rivalMove(index));
         moves.append(button);
       });

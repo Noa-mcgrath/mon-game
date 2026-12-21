@@ -86,7 +86,7 @@ function roomStatus(room, player, journeyId) {
       friendTeam: ownIndex >= 0 ? rival.teams[1 - ownIndex] : [],
       yourActive: ownIndex >= 0 ? rival.active[ownIndex] : 0,
       friendActive: ownIndex >= 0 ? rival.active[1 - ownIndex] : 0,
-      turn: rival.turn, log: [...rival.log], weather: rival.weather
+      log: [...rival.log], weather: rival.weather
     } : null,
     outcome: typeof journeyId === "string" ? room.outcomes.get(journeyId) || null : null
   };

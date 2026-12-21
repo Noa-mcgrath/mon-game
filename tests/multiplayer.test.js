@@ -185,9 +185,10 @@ test("synced friends can battle as rivals without advancing their shared story",
   const base = `http://127.0.0.1:${instance.address().port}`;
   const state = { scene: "town", place: null, x: 2, y: 3, visible: true,
     avatar: { style: "boy", age: 12, skin: "warm", hair: "brown" } };
-  const mon = (id, name, hp, atk, power) => ({
-    id, name, level: 8, hp, maxHp: hp, types: ["Normal"], atk, def: 30, spa: atk, spd: 30,
-    moves: [{ name: "Tackle", type: "Normal", category: "Physical", power }]
+  const mon = (id, name, hp, atk, power, ability = "Keen Eye", types = ["Normal"], moves = null) => ({
+    id, name, level: 8, hp, maxHp: hp, types, atk, def: 30, spa: atk, spd: 30, spe: 40,
+    ability, abilities: [ability],
+    moves: moves || [{ name: "Tackle", type: "Normal", category: "Physical", power }]
   });
   const hostAdventure = { milestone: 0, pending: null, ready: true, battling: false,
     party: [mon("frostlet", "Frostlet", 100, 100, 100)] };
@@ -228,6 +229,40 @@ test("synced friends can battle as rivals without advancing their shared story",
     assert.equal(unchangedStory.body.shared.milestone, 0);
     assert.equal(unchangedStory.body.rival.phase, "complete");
     assert.equal((await post("rival/end", { ...hostPayload, journeyId, rivalId })).body.rival, null);
+
+    hostAdventure.party = [mon("frostlet", "Frostlet", 100, 40, 20, "Keen Eye", ["Normal"], [
+      { name: "Tackle", type: "Normal", category: "Physical", power: 12 },
+      { name: "Confuse Ray", type: "Ghost", category: "Status", power: 0 }
+    ])];
+    guestAdventure.party = [mon("sporkin", "Sporkin", 50, 20, 12, "Levitate", ["Normal"], [
+      { name: "Harden", type: "Normal", category: "Status", power: 0 }
+    ])];
+    await post("update", hostPayload);
+    await post("update", guestPayload);
+    const statusInvite = await post("rival/challenge", { ...hostPayload, journeyId });
+    const statusId = statusInvite.body.rival.id;
+    await post("rival/accept", { ...guestPayload, journeyId, rivalId: statusId });
+    await post("rival/move", { ...guestPayload, journeyId, rivalId: statusId, moveIndex: 0 });
+    const statusResult = await post("rival/move", { ...hostPayload, journeyId, rivalId: statusId, moveIndex: 1 });
+    assert.equal(statusResult.body.rival.friendTeam[0].confused, 3);
+    assert.ok(statusResult.body.rival.log.some((entry) => /became confused/.test(entry)));
+
+    await post("rival/end", { ...hostPayload, journeyId, rivalId: statusId });
+    hostAdventure.party = [mon("frostlet", "Frostlet", 100, 40, 20, "Keen Eye", ["Normal"], [
+      { name: "Earthquake", type: "Ground", category: "Physical", power: 20 }
+    ])];
+    guestAdventure.party = [mon("sporkin", "Sporkin", 50, 20, 12, "Levitate", ["Normal"], [
+      { name: "Harden", type: "Normal", category: "Status", power: 0 }
+    ])];
+    await post("update", hostPayload);
+    await post("update", guestPayload);
+    const abilityInvite = await post("rival/challenge", { ...hostPayload, journeyId });
+    const abilityId = abilityInvite.body.rival.id;
+    await post("rival/accept", { ...guestPayload, journeyId, rivalId: abilityId });
+    await post("rival/move", { ...guestPayload, journeyId, rivalId: abilityId, moveIndex: 0 });
+    const abilityResult = await post("rival/move", { ...hostPayload, journeyId, rivalId: abilityId, moveIndex: 0 });
+    assert.equal(abilityResult.body.rival.friendTeam[0].hp, 50);
+    assert.ok(abilityResult.body.rival.log.some((entry) => /blocked Earthquake with Levitate/.test(entry)));
   } finally {
     await new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve()));
   }

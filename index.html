@@ -172,6 +172,7 @@
     .rival-mon-active { color: var(--text); font-weight: 750; }
     .rival-moves { display: flex; flex-wrap: wrap; gap: 7px; }
     .rival-moves button { min-height: 36px; }
+    .rival-log { max-height: 130px; overflow: auto; margin: 10px 0 0; padding: 10px; border-radius: 8px; background: #111613; color: #c6d0c8; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
     .online-dialog { max-width: 440px; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #202724; color: #f0f3ef; }
     .online-dialog::backdrop { background: #000a; }
     .online-dialog p { line-height: 1.5; color: var(--muted); }
@@ -473,6 +474,7 @@
           <p id="online-rival-message" role="status"></p>
           <div class="rival-teams" id="online-rival-teams"></div>
           <div class="rival-moves" id="online-rival-moves"></div>
+          <pre class="rival-log" id="online-rival-log" aria-live="polite"></pre>
         </section>
       </section>
       <dialog class="online-dialog" id="online-consent" aria-labelledby="online-consent-title" aria-describedby="online-consent-description">
