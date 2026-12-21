@@ -700,7 +700,7 @@
                 <select id="character-hair"><option value="brown">Brown</option><option value="black">Black</option><option value="blond">Blond</option><option value="auburn">Auburn</option><option value="silver">Silver</option></select>
               </label>
               <label>Professor Narsturk
-                <select id="professor-preference"><option value="man">Man</option><option value="woman">Woman</option></select>
+                <select id="professor-preference"><option value="woman">Woman</option><option value="man">Man</option></select>
                 <span class="professor-preview" id="professor-preview" role="img" aria-label="Professor Narsturk preview"></span>
               </label>
               <button class="onboarding-primary" id="character-submit" type="submit">WAKE UP IN FERNLIGHT</button>
@@ -745,7 +745,7 @@
       </section>
       <section class="panel online-room" id="online-room" aria-labelledby="online-heading" hidden>
         <h2 id="online-heading" tabindex="-1">Adventure with a friend</h2>
-        <p>Share a private room to see each other. Sync your stories to become friendly rivals: challenge each other in optional party battles, then work together to stop the Gloam Accord and Director Veyra.</p>
+        <p>Share a private room to see each other. Sync your stories to become friendly rivals: challenge each other in optional party battles, then work together to stop the Gloam Accord and its leader, Viola.</p>
         <div class="online-actions">
           <button class="onboarding-primary" id="online-create" type="button">CREATE ROOM</button>
           <label for="online-code">Room code</label>
@@ -1193,7 +1193,7 @@
           description: [
             "A masked crew is siphoning energy from wild habitats. Their symbol is a dark ring around a falling star.",
             "You uncover their plan: the Gloam Accord wants to bind the Heartroot, the source of the region’s wild energy.",
-            "The Accord is moving on the League. Its director plans to use the Champion’s gathering as cover to seize the Heartroot."
+            "The Accord is moving on the League. Viola, its leader, plans to use the Champion’s gathering as cover to seize the Heartroot."
           ][clue - 1]
         });
       }
@@ -1216,9 +1216,9 @@
       },
       {
         id: "gloam-finale", type: "villain", title: "The Heartroot", location: "Heartroot Sanctuary",
-        enemyId: "living-caldera", level: 80, opponentName: "Director Veyra",
+        enemyId: "living-caldera", level: 80, opponentName: "Viola",
         terrain: { name: "Heartroot Sanctuary", types: ["Grass", "Fairy"], art: "bellvine" },
-        description: "Director Veyra intends to control every wild Mon by binding the Heartroot. Stop the Gloam Accord and restore the region."
+        description: "Viola, leader of the Gloam Accord, intends to control every wild Mon by binding the Heartroot. Stop her and restore the region."
       }
     );
     const towns = [
@@ -1312,7 +1312,7 @@
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
         starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
-        professor: "man", trainerVictories: {}, complete: false
+        professor: "woman", trainerVictories: {}, complete: false
       };
     }
 
@@ -1376,7 +1376,7 @@
         clues: Number.isInteger(saved.clues) ? Math.max(0, Math.min(3, saved.clues)) : 0,
         started,
         introComplete: started && (saved.introComplete === true || legacyAdventure),
-        professor: saved.professor === "woman" ? "woman" : "man",
+        professor: saved.professor === "man" ? "man" : "woman",
         starterCreatureId,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
         world, sharedJourney: saved.sharedJourney ?? null,
@@ -2113,6 +2113,7 @@
         : progress.campaign.starterCreatureId
           ? "Explore town, visit the nursery, or head east to Route 1."
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
+      if (place?.kind === "wild") $("world-objective").textContent += " Look for dense tall-grass patches beside the paths.";
       const map = $("world-map");
       let canvas = document.createElement("canvas");
       const foreground = document.createElement("canvas");
@@ -2487,7 +2488,7 @@
         return;
       }
       if (checkTrainerSight()) return;
-      if (world.scene === "region" && fernlightWorld.isWildGrassTile(place, world.x, world.y)) {
+      if (world.scene === "region" && fernlightWorld.isLegacyGrassEncounterTile(place, world.x, world.y)) {
         const wildEventIndex = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
         if (wildEventIndex !== undefined) {
           startWorldEncounter(wildEventIndex);
@@ -2750,7 +2751,7 @@
           ? "A masked group called the Gloam Accord is siphoning energy from wild habitats."
           : campaign.clues === 2
             ? "The Accord wants to bind the Heartroot and control the region’s wild energy."
-            : "The Accord is moving on the League. Its director is waiting at the Heartroot.";
+            : "The Accord is moving on the League. Its leader, Viola, is waiting at the Heartroot.";
       map.replaceChildren();
       const icons = { wild: "✦", trainer: "⚔", gym: "◆", story: "!", elite: "♛", champion: "★", villain: "☄" };
       function addTown(town) {
@@ -2943,7 +2944,7 @@
     function saveQuickTeam() {
       const saved = saveProgress();
       $("quick-team-status").textContent = saved
-        ? `Quick Battle team saved on this device.${progress.campaign.complete ? "" : " Defeat Director Veyra to unlock copying your Adventure team."}`
+        ? `Quick Battle team saved on this device.${progress.campaign.complete ? "" : " Defeat Viola to unlock copying your Adventure team."}`
         : "Could not save your Quick Battle team. Check browser storage and try again.";
     }
 
@@ -3204,7 +3205,7 @@
       if (gameMode === "quick" && !$("quick-team-status").textContent) {
         $("quick-team-status").textContent = progress.campaign.complete
           ? "Copy your Adventure team, or build a separate team above."
-          : "Defeat Director Veyra to unlock copying your Adventure team.";
+          : "Defeat Viola to unlock copying your Adventure team.";
       }
       $("queue-note").textContent = state.active
         ? "Match in progress. Choose moves to battle."

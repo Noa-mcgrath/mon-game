@@ -119,7 +119,7 @@ function game(saved, multiplayerBase = null, storage = null, { enterGame = true 
   };
   for (const [id, value] of Object.entries({
     "character-style": "boy", "character-age": "12", "character-skin": "light", "character-hair": "brown",
-    "professor-preference": "man"
+    "professor-preference": "woman"
   })) get(id).value = value;
   const directions = ["up", "left", "down", "right"].map((direction) => {
     const button = new Element("button");
@@ -1593,7 +1593,7 @@ test("the introduction uses Professor Narsturk's default character design", () =
   const g = game();
   g.get("begin-adventure").dispatch("click");
   assert.equal(g.get("professor-sprite").innerHTML,
-    g.run('fernlightWorld.avatarSvg(fernlightWorld.defaultAvatar, "professor")'));
+    g.run('fernlightWorld.avatarSvg({...fernlightWorld.defaultAvatar, style: "girl"}, "professor")'));
 });
 
 test("the Psychic Glimlet line uses artwork and idle/battle sprite sheets", () => {
@@ -2544,9 +2544,10 @@ test("route grass varies by biome and stepping into a patch starts its wild enco
   assert.equal(routes.length, 8);
   assert.ok(new Set(counts).size > 1);
   assert.ok(routes.every((route) => route.grassPatches.length > 0));
-  const waterRoute = routes.find((route) => route.art === "water");
-  assert.ok(waterRoute.grassPatches.every(({ x, y }) =>
-    y !== 0 && y !== 5 && !(x <= 1 && y < 3) && !(x >= 8 && y > 2)));
+  assert.equal(g.run(`regionAreas.filter(area => area.kind === "wild").every(area =>
+    area.grassPatches.every(({x, y}) =>
+      !fernlightWorld.isTravelWater("region", area, x, y) &&
+      !fernlightWorld.isBlocked("region", x, y, false, area)))`), true);
   assert.equal(g.run(`fernlightWorld.buildAreas([
     { id: "sand-route", type: "wild", location: "Sand Route", terrain: { art: "sand" } }
   ], [])[0].grassPatches.length`), 0);
@@ -2555,11 +2556,113 @@ test("route grass varies by biome and stepping into a patch starts its wild enco
   g.run("progress.campaign.world.x = 8; progress.campaign.world.y = 2");
   g.directions[1].dispatch("click");
   assert.equal(g.run("state.active"), false);
+  assert.equal(g.run('fernlightWorld.isWildGrassTile(currentRegionPlace(), 7, 2)'), true,
+    "new visual grass does not add guaranteed encounters while random encounters are inactive");
   g.directions[3].dispatch("click");
   assert.equal(g.run("state.active"), false);
   g.directions[0].dispatch("click");
   assert.equal(g.run("state.currentEvent.id"), "route-1-wild");
   assert.equal(g.run("state.active"), true);
+});
+
+test("every route has substantial connected grass clusters reachable from its entrance without blocking paths or landmarks", () => {
+  const g = game();
+  const results = JSON.parse(g.run(`JSON.stringify(regionAreas.filter(area => area.kind === "wild").map(area => {
+    const seen = new Set(["1,3"]), queue = [{x:1, y:3}];
+    for (let index = 0; index < queue.length; index++) {
+      for (const direction of ["up", "down", "left", "right"]) {
+        const point = queue[index];
+        const next = fernlightWorld.nextPosition("region", point.x, point.y, direction, false, area, false);
+        if (!next || seen.has(next.x + "," + next.y)) continue;
+        seen.add(next.x + "," + next.y);
+        queue.push(next);
+      }
+    }
+    return {name:area.name, count:area.grassPatches.length,
+      reachable:area.grassPatches.every(({x,y}) => seen.has(x + "," + y)),
+      clustered:area.grassPatches.every(point => area.grassPatches.some(other =>
+        Math.abs(point.x - other.x) + Math.abs(point.y - other.y) === 1)),
+      clear:area.grassPatches.every(({x,y}) =>
+        fernlightWorld.outdoorTile("region", area, x, y) === "ground" &&
+        ![...area.landmarks, ...area.evolutionSites].some(point => point.x === x && point.y === y)),
+      legacy:area.grassEncounterSpots.every(({x,y}) => fernlightWorld.isWildGrassTile(area,x,y))
+    };
+  }))`));
+  assert.equal(results.length, 8);
+  for (const area of results) {
+    assert.ok(area.count >= 12, `${area.name} needs at least 12 visible tall-grass tiles`);
+    assert.ok(area.reachable, `${area.name} has unreachable grass`);
+    assert.ok(area.clustered, `${area.name} has isolated single tufts`);
+    assert.ok(area.clear, `${area.name} covers a path, landmark or evolution site`);
+    assert.ok(area.legacy, `${area.name} lost existing wild encounter grass`);
+  }
+});
+
+test("new random grass and roaming encounters remain inactive without rates and do not touch saves", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const before = JSON.stringify(g.run("progress"));
+  const plan = g.run(`(() => {
+    const random = () => { throw new Error("Disabled encounters must not roll randomness."); };
+    const place = currentRegionPlace();
+    const patch = place.grassPatches[0];
+    if (fernlightWorld.rollGrassEncounter(place, patch.x, patch.y, undefined, random)) throw new Error("Encounter activated.");
+    return fernlightWorld.planWildEncounters({place, pool:[], partyLevels:[10]}, undefined, random);
+  })()`);
+  assert.equal(plan.grassChance, null);
+  assert.equal(plan.grassPool.length, 0);
+  assert.equal(plan.roamers.length, 0);
+  assert.equal(g.run("state.active"), false);
+  assert.equal(JSON.stringify(g.run("progress")), before);
+});
+
+test("prepared encounter plans scale to party level, respect evolution thresholds and choose unique safe roaming positions", () => {
+  const g = adventureAt("route-1-wild", 0);
+  for (const [partyLevels, expectedLevel, expectedForm] of [
+    [[22, 24], 23, "Rillisk"], [[23, 25], 24, "Torrasil"], [[47, 49], 48, "Cataragon"], [[99, 100], 80, "Cataragon"]
+  ]) {
+    const result = g.run(`(() => {
+      const place = currentRegionPlace(), occupied = [{x:8,y:2}];
+      const pool = [{creature:creatures.find(mon => mon.id === "river-sovereign")},
+        {creature:creatures.find(mon => mon.id === "wishing-star"), minLevel:81}];
+      const plan = fernlightWorld.planWildEncounters({
+        place, pool, partyLevels:${JSON.stringify(partyLevels)}, occupied
+      }, {grassChance:.2, roamingCount:5}, () => .5);
+      return {
+        level:plan.grassPool[0].level, form:plan.grassPool[0].form.name,
+        ids:plan.grassPool.map(entry => entry.creature.id),
+        positions:plan.roamers.map(({x,y}) => x + "," + y),
+        safe:plan.roamers.every(({x,y}) =>
+          !fernlightWorld.isBlocked("region",x,y,false,place) &&
+          fernlightWorld.outdoorTile("region",place,x,y) === "ground" &&
+          ![...place.landmarks,...place.evolutionSites].some(point => point.x === x && point.y === y) &&
+          Math.abs(x-8) + Math.abs(y-2) > 1)
+      };
+    })()`);
+    assert.equal(result.level, expectedLevel);
+    assert.equal(result.form, expectedForm);
+    assert.deepEqual(Array.from(result.ids), ["river-sovereign"], "minimum encounter levels exclude ineligible species");
+    assert.equal(result.positions.length, 5);
+    assert.equal(new Set(result.positions).size, 5);
+    assert.ok(result.safe);
+  }
+  assert.equal(g.run('fernlightWorld.wildFormAtLevel(creatures.find(mon => mon.id === "suncrest-line"), 80).name'), "Aurorake");
+  assert.equal(g.run('fernlightWorld.wildFormAtLevel(creatures.find(mon => mon.id === "tidewish"), 80).name'), "Frillune");
+  assert.equal(g.run('fernlightWorld.wildFormAtLevel(creatures.find(mon => mon.id === "drifting-garden"), 80).name'), "Reedrafter");
+  const positions = (random) => g.run(`fernlightWorld.planWildEncounters({
+    place:currentRegionPlace(), pool:[{creature:creatures[0]}], partyLevels:[20]
+  }, {grassChance:null, roamingCount:3}, () => ${random}).roamers.map(({x,y}) => x + "," + y).join("|")`);
+  assert.notEqual(positions(.1), positions(.9), "different rolls scatter roaming positions differently");
+});
+
+test("prepared grass encounters roll only on grass at the configured threshold and reject invalid rules", () => {
+  const g = game();
+  assert.equal(g.run(`fernlightWorld.rollGrassEncounter(regionAreas[0], 8, 1, {grassChance:.2}, () => .199)`), true);
+  assert.equal(g.run(`fernlightWorld.rollGrassEncounter(regionAreas[0], 8, 1, {grassChance:.2}, () => .2)`), false);
+  assert.equal(g.run(`fernlightWorld.rollGrassEncounter(regionAreas[0], 5, 3, {grassChance:1}, () => 0)`), false);
+  assert.throws(() => g.run('fernlightWorld.rollGrassEncounter(regionAreas[0], 8, 1, {grassChance:1.1})'), /Grass encounter chance/);
+  assert.throws(() => g.run(`fernlightWorld.planWildEncounters({
+    place:regionAreas[0], pool:[{creature:creatures[0]}], partyLevels:[20]
+  }, {grassChance:null, roamingCount:-1})`), /Encounter rules/);
 });
 
 test("line of sight requires alignment and an unobstructed path", () => {

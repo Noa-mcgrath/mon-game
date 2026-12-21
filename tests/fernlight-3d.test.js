@@ -30,7 +30,7 @@ test("3D ground projection stays aligned with player and landmark positions whil
   }
 });
 
-test("terrain instances all receive a visible tint, including tiles with no variation", () => {
+test("terrain instances remain visible and tall grass has dense highlighted blades over contrasting ground", () => {
   const renders = [];
   class Renderer {
     constructor() {
@@ -51,14 +51,28 @@ test("terrain instances all receive a visible tint, including tiles with no vari
   vm.runInContext(fs.readFileSync(path.join(root, "fernlight-world.js"), "utf8"), sandbox);
   vm.runInContext(fs.readFileSync(path.join(root, "fernlight-3d.js"), "utf8"), sandbox);
   vm.runInContext(`{
-    const area = { id: "route", offset: 20, art: "water", kind: "wild", landmarks: [] };
+    const area = { id: "route", offset: 20, art: "water", kind: "wild", landmarks: [],
+      grassPatches: [{x:8,y:1}, {x:9,y:1}] };
     fernlight3d.draw({ scene: "region", place: area.id, x: 6, y: 5 }, area, [area]);
   }`, sandbox);
-  const terrain = renders[0].children.filter((child) =>
-    child.isInstancedMesh && child.instanceColor);
+  const instances = renders[0].children.filter((child) => child.isInstancedMesh);
+  const terrain = instances.filter((child) => child.instanceColor);
   assert.ok(terrain.length >= 3, "ground, path and water are rendered");
   for (const mesh of terrain) {
     assert.ok(Array.from(mesh.instanceColor.array).every((channel) => channel > .9),
       "no tile is left black by an uninitialized instance color");
   }
+  const grass = world2d.grassColors("water");
+  const blades = instances.filter(mesh => [grass.blades, grass.tips].includes(`#${mesh.material.color.getHexString()}`));
+  assert.equal(blades.reduce((sum, mesh) => sum + mesh.count, 0), 24, "each grass tile has 12 blades");
+  const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), rotation = new THREE.Quaternion(), scale = new THREE.Vector3();
+  for (const mesh of blades) {
+    for (let index = 0; index < mesh.count; index++) {
+      mesh.getMatrixAt(index, matrix);
+      matrix.decompose(position, rotation, scale);
+      assert.ok(scale.y >= .54, "grass blades are at least half a tile high");
+    }
+  }
+  assert.ok(instances.some(mesh => `#${mesh.material.color.getHexString()}` === grass.ground && mesh.count === 2),
+    "each grass tile has its own dark, contrasting ground cover");
 });

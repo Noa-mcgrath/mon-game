@@ -277,10 +277,16 @@ const fernlight3d = (() => {
           building(area.offset + 1.5, 5.5, "shop", "MONSTORE");
           [3, 6, 8].forEach((x) => building(area.offset + x + .5, 5.5, "home", ""));
         }
+        const grass = fernlightWorld.grassColors(area.art);
         for (const patch of area.grassPatches || []) {
           const x = area.offset + patch.x + .5, z = patch.y + .5;
-          for (let i = 0; i < 5; i++) shape("cone", colors.trees, x + (i % 3 - 1) * .19,
-            .2, z + (Math.floor(i / 3) - .5) * .3, .15, .4, .15);
+          box(grass.ground, x, .035, z, .98, .04, .98);
+          for (let i = 0; i < 12; i++) {
+            const height = .55 + (patch.x + patch.y + i) % 3 * .1;
+            const px = x + (i % 4 - 1.5) * .23, pz = z + (Math.floor(i / 4) - 1) * .28;
+            shape("cone", i % 3 === 0 ? grass.tips : grass.blades, px,
+              height / 2 + .05, pz, .12, height, .16, i * .7);
+          }
         }
         for (const landmark of area.landmarks || []) {
           const x = area.offset + landmark.x + .5, z = landmark.y + .5;

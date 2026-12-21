@@ -38,6 +38,20 @@ const fernlightWorld = (() => {
     mire: [[8, 1], [14, 2], [6, 4], [16, 1], [8, 8], [12, 10]],
     caldera: [[8, 1], [14, 2]]
   };
+  const randomEncounterRules = Object.freeze({ grassChance: null, roamingCount: null });
+
+  function grassColors(art) {
+    return art === "frost" ? { ground: "#345f58", blades: "#72b7a3", tips: "#e5fff0" }
+      : art === "caldera" ? { ground: "#574c2b", blades: "#bca64f", tips: "#ffe59b" }
+        : { ground: "#285532", blades: "#65a944", tips: "#c5e87d" };
+  }
+
+  function wildGrassPosition(place, x, y) {
+    return place.art !== "sand" && !isWaterTile(place.art, x, y) &&
+      !isPathTile("region", place, x, y) && !isBlocked("region", x, y, false, place) &&
+      ![...(place.landmarks || []), ...(place.evolutionSites || [])]
+        .some((point) => point.x === x && point.y === y);
+  }
 
   function buildAreas(events, towns) {
     const areas = [];
@@ -63,12 +77,23 @@ const fernlightWorld = (() => {
         : area.id === "route-4-wild"
           ? [{ id: "sunforge-ruins", name: "Sunforge Ruins", x: 14, y: 8, hint: "Vitralisk evolves on a level-up here with Iron Defense equipped." }]
           : [];
-      area.grassPatches = area.kind === "wild"
+      // Enlarging the visible grass must not add guaranteed battles before random rates are supplied.
+      area.grassEncounterSpots = area.kind === "wild"
         ? (grassPatchSpots[area.art] || [])
-          .filter(([x, y]) => area.art !== "sand" && !isWaterTile(area.art, x, y) &&
-            !isPathTile("region", area, x, y) && !isBlocked("region", x, y))
+          .filter(([x, y]) => wildGrassPosition(area, x, y))
           .map(([x, y]) => ({ x, y }))
         : [];
+      const patches = new Map(area.grassEncounterSpots.map((point) => [`${point.x},${point.y}`, point]));
+      if (area.kind === "wild") {
+        const centers = [...area.grassEncounterSpots, { x: 7, y: 8 }, { x: 14, y: 10 }];
+        for (const center of centers) {
+          for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+            const x = center.x + dx, y = center.y + dy;
+            if (wildGrassPosition(area, x, y)) patches.set(`${x},${y}`, { x, y });
+          }
+        }
+      }
+      area.grassPatches = [...patches.values()];
     });
     return areas;
   }
@@ -105,6 +130,67 @@ const fernlightWorld = (() => {
 
   function isWildGrassTile(place, x, y) {
     return place?.grassPatches?.some((patch) => patch.x === x && patch.y === y) || false;
+  }
+
+  function isLegacyGrassEncounterTile(place, x, y) {
+    return place?.grassEncounterSpots?.some((point) => point.x === x && point.y === y) || false;
+  }
+
+  function rollGrassEncounter(place, x, y, rules = randomEncounterRules, random = Math.random) {
+    if (rules.grassChance === null) return false;
+    if (!Number.isFinite(rules.grassChance) || rules.grassChance < 0 || rules.grassChance > 1) {
+      throw new RangeError("Grass encounter chance must be null or a number between 0 and 1.");
+    }
+    return isWildGrassTile(place, x, y) && random() < rules.grassChance;
+  }
+
+  function wildFormAtLevel(creature, level) {
+    let form = creature.stages[0];
+    for (let index = 1; index < creature.stages.length; index++) {
+      const next = creature.stages[index];
+      const rule = creature.evolutionRules?.[index - 1];
+      if ((rule && Object.keys(rule).some((key) => key !== "level")) ||
+          (creature.friendshipFinalLevel && index === creature.stages.length - 1) ||
+          (creature.friendshipEvolution && !creature.friendshipFinalLevel)) break;
+      if (level < (rule?.level ?? next.level)) break;
+      form = next;
+    }
+    return form;
+  }
+
+  function planWildEncounters({ place, pool, partyLevels, occupied = [], levelCap = 80 },
+    rules = randomEncounterRules, random = Math.random) {
+    const plan = { grassChance: rules.grassChance, grassPool: [], roamers: [] };
+    if (rules.grassChance === null && rules.roamingCount === null) return plan;
+    if ((rules.grassChance !== null && (!Number.isFinite(rules.grassChance) || rules.grassChance < 0 || rules.grassChance > 1)) ||
+        (rules.roamingCount !== null && (!Number.isInteger(rules.roamingCount) || rules.roamingCount < 0))) {
+      throw new RangeError("Encounter rules require a grass chance from 0 to 1 and a nonnegative roaming count, or null.");
+    }
+    if (!partyLevels.length || !partyLevels.every((level) => Number.isInteger(level) && level > 0) ||
+        !Number.isInteger(levelCap) || levelCap < 1) {
+      throw new RangeError("Wild encounter scaling requires positive party levels and a positive level cap.");
+    }
+    if (place.kind !== "wild") return plan;
+    const level = Math.min(levelCap, Math.max(1,
+      Math.round(partyLevels.reduce((sum, value) => sum + value, 0) / partyLevels.length)));
+    const encounters = pool.filter((entry) => (entry.minLevel || 1) <= level)
+      .map(({ creature }) => ({ creature, level, form: wildFormAtLevel(creature, level) }));
+    if (!encounters.length) throw new Error(`No eligible wild Asteriamon at level ${level} in ${place.name}.`);
+    if (rules.grassChance !== null) plan.grassPool = encounters;
+    if (rules.roamingCount === null || rules.roamingCount === 0) return plan;
+    const positions = [];
+    for (let y = 1; y < outdoorSize.height - 1; y++) {
+      for (let x = 1; x < outdoorSize.width - 1; x++) {
+        if (wildGrassPosition(place, x, y) &&
+            !occupied.some((point) => Math.abs(point.x - x) + Math.abs(point.y - y) <= 1)) positions.push({ x, y });
+      }
+    }
+    while (positions.length && plan.roamers.length < rules.roamingCount) {
+      const [position] = positions.splice(Math.floor(random() * positions.length), 1);
+      const encounter = encounters[Math.floor(random() * encounters.length)];
+      plan.roamers.push({ ...encounter, ...position });
+    }
+    return plan;
   }
 
   function exitAt(scene, x, y) {
@@ -1124,21 +1210,22 @@ const fernlightWorld = (() => {
     ctx.fill();
   }
 
-  function drawWildGrass(ctx, x, y, palette, art) {
+  function drawWildGrass(ctx, x, y, art) {
     const base = projectTile(x + .5, y + .5);
-    const foliage = palette.leaves;
+    const colors = grassColors(art);
+    const foliage = [colors.ground, colors.blades, colors.tips];
     polygon(ctx, [
       { x: base.x - 30, y: base.y + 2 }, { x: base.x - 18, y: base.y - 8 },
       { x: base.x, y: base.y - 11 }, { x: base.x + 19, y: base.y - 8 },
       { x: base.x + 30, y: base.y - 1 }, { x: base.x + 18, y: base.y + 7 },
       { x: base.x, y: base.y + 9 }, { x: base.x - 20, y: base.y + 6 }
-    ], `${foliage[0]}88`, "#193a2b99");
+    ], colors.ground, "#193a2b99");
     const blades = [-27, -20, -13, -6, 6, 13, 20, 27];
     ctx.lineWidth = 1.1;
     blades.forEach((offset, index) => {
       const px = base.x + offset;
       const groundY = base.y + 5 + index % 2;
-      const height = 15 + (x * 5 + y * 3 + index * 7) % 10;
+      const height = 22 + (x * 5 + y * 3 + index * 7) % 11;
       const color = foliage[index % foliage.length];
       polygon(ctx, [
         { x: px - 5, y: groundY }, { x: px - 5, y: groundY - height * .48 },
@@ -1222,7 +1309,7 @@ const fernlightWorld = (() => {
       drawLabel(ctx, projectTile(7.5, 1.5).x, projectTile(7.5, 1.5).y - 104, "HEARTROOT");
       drawCrystal(ctx, 5, 3, palette, "#9d78c9");
     } else if (place?.kind === "wild") {
-      place.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, palette, art));
+      place.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, art));
     } else if (place?.kind === "story" || place?.kind === "villain") {
       drawCrystal(ctx, 5, 3, palette);
     } else if (!["trainer", "champion", "elite"].includes(place?.kind)) {
@@ -1456,7 +1543,7 @@ const fernlightWorld = (() => {
           renderBuilding(1, 5, "shop", "MONSTORE");
           [3, 6, 8].forEach((x) => renderBuilding(x, 5, "home"));
         }
-        area.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, palette, area.art));
+        area.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, area.art));
         area.evolutionSites?.forEach((site) => {
           drawCrystal(ctx, site.x, site.y, palette);
           const point = projectTile(site.x + .5, site.y + .5);
@@ -1541,5 +1628,6 @@ const fernlightWorld = (() => {
 
   return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,
     regionSvg, scenes, drawOverworld, avatarPosition, peopleAt, buildAreas, migrateArea, dimensions, landmarkAt, exitAt,
-    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile };
+    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile,
+    grassColors, isLegacyGrassEncounterTile, randomEncounterRules, rollGrassEncounter, wildFormAtLevel, planWildEncounters };
 })();
