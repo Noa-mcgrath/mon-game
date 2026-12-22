@@ -327,25 +327,6 @@ function server({ liveEventConfigPath = path.join(root, "live-event.json"), now 
 
   return http.createServer((req, res) => {
     if (req.url.startsWith("/api/")) {
-      if (req.url === "/api/live-event" || req.url === "/api/live-event/claim") {
-        res.setHeader("Vary", "Origin");
-        if (req.headers.origin === "https://noa-mcgrath.github.io") {
-          res.setHeader("Access-Control-Allow-Origin", "https://noa-mcgrath.github.io");
-          if (req.headers["access-control-request-private-network"] === "true") {
-            res.setHeader("Access-Control-Allow-Private-Network", "true");
-          }
-          if (req.method === "OPTIONS") {
-            res.writeHead(204, {
-              "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-              "Access-Control-Allow-Headers": "Content-Type",
-              "Cache-Control": "no-store"
-            }).end();
-            return;
-          }
-        } else if (req.method === "OPTIONS") {
-          return respond(res, 403, { error: "Origin is not allowed." });
-        }
-      }
       if (req.url === "/api/live-event" && req.method === "GET") return liveEventResponse(res);
       if (req.method !== "POST" || req.headers["content-type"] !== "application/json") {
         return respond(res, 400, { error: "Expected a JSON POST request." });

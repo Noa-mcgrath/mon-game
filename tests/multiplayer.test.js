@@ -46,38 +46,6 @@ test("live events use server time, include the last day, and respect host change
   assert.equal((await fetch(`${base}/live-event.json`)).status, 404);
 });
 
-test("GitHub Pages can access only live event endpoints on the local server", async (t) => {
-  const instance = server({ now: () => Date.parse("2026-12-25T12:00:00-05:00") });
-  await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));
-  t.after(() => new Promise((resolve, reject) => instance.close((error) => error ? reject(error) : resolve())));
-  const base = `http://127.0.0.1:${instance.address().port}`;
-  const origin = "https://noa-mcgrath.github.io";
-  for (const endpoint of ["/api/live-event", "/api/live-event/claim"]) {
-    const preflight = await fetch(base + endpoint, { method: "OPTIONS", headers: {
-      Origin: origin, "Access-Control-Request-Method": "POST",
-      "Access-Control-Request-Headers": "content-type", "Access-Control-Request-Private-Network": "true"
-    } });
-    assert.equal(preflight.status, 204);
-    assert.equal(preflight.headers.get("access-control-allow-origin"), origin);
-    assert.equal(preflight.headers.get("access-control-allow-private-network"), "true");
-    const forbidden = await fetch(base + endpoint, { method: "OPTIONS", headers: { Origin: "https://example.com" } });
-    assert.equal(forbidden.status, 403);
-    assert.equal(forbidden.headers.get("access-control-allow-origin"), null);
-  }
-  const details = await fetch(base + "/api/live-event", { headers: { Origin: origin } });
-  assert.equal(details.headers.get("access-control-allow-origin"), origin);
-  assert.equal((await details.json()).status, "active");
-  const claim = await fetch(base + "/api/live-event/claim", {
-    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: "{}"
-  });
-  assert.equal(claim.status, 200);
-  assert.equal(claim.headers.get("access-control-allow-origin"), origin);
-  const unrelated = await fetch(base + "/api/room/create", {
-    method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: "{}"
-  });
-  assert.equal(unrelated.headers.get("access-control-allow-origin"), null);
-});
-
 test("private rooms share presence without sharing saves", async () => {
   const instance = server();
   await new Promise((resolve) => instance.listen(0, "127.0.0.1", resolve));

@@ -1531,29 +1531,54 @@ test("live events require a starter and recheck the server window at claim time"
   assert.equal(offline.get("claim-live-event").disabled, true);
 });
 
-test("GitHub Pages checks and claims live gifts through the local server", async () => {
+test("GitHub Pages checks and claims live gifts from its published configuration", async () => {
   const g = adventureAt("route-1-wild", 0);
   g.run(`location.origin = "https://noa-mcgrath.github.io";
     globalThis.requests = [];
+    globalThis.eventTime = "Fri, 25 Dec 2026 12:00:00 GMT";
     fetch = async (url, options) => {
       requests.push({url, method: options.method});
-      return {ok: true, headers: {get: () => "application/json"}, json: async () => ({
+      return {ok: true, headers: {get: (name) => name === "date" ? eventTime : "application/json"}, json: async () => ({
         id: "winter-mythicals-2026", title: "Winter Mythical Gift",
         startsAt: "2026-12-21T00:00:00-05:00", endsAt: "2027-01-01T00:00:00-05:00",
-        status: "active", rewards: [{id:"luminieve",level:50}, {id:"twinkindle",level:50}]
+        enabled: true
       })};
     }`);
   await g.run("openLiveEvent()");
   await g.run("claimLiveEvent()");
-  assert.deepEqual(JSON.parse(JSON.stringify(g.run("requests"))), [
-    { url: "http://127.0.0.1:8080/api/live-event", method: "GET" },
-    { url: "http://127.0.0.1:8080/api/live-event/claim", method: "POST" }
-  ]);
+  const requests = JSON.parse(JSON.stringify(g.run("requests")));
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.match(request.url, /^\/mon-game\/live-event\.json\?check=\d+$/);
+    assert.equal(request.method, "GET");
+  }
   assert.deepEqual(g.saved().campaign.partyIds, ["rime-drake", "luminieve", "twinkindle"]);
+  const expired = adventureAt("route-1-wild", 0);
+  expired.run(`location.origin = "https://noa-mcgrath.github.io";
+    globalThis.eventTime = "Fri, 25 Dec 2026 12:00:00 GMT";
+    globalThis.eventEnabled = true;
+    fetch = async () => ({
+      ok: true, headers: {get: (name) => name === "date" ? eventTime : "application/json"},
+      json: async () => ({ id: "winter-mythicals-2026", title: "Winter Mythical Gift",
+        startsAt: "2026-12-21T00:00:00-05:00", endsAt: "2027-01-01T00:00:00-05:00", enabled: eventEnabled })
+    })`);
+  await expired.run("openLiveEvent()");
+  const before = JSON.stringify(expired.run("progress"));
+  expired.run('eventTime = "Fri, 01 Jan 2027 05:00:00 GMT"');
+  await expired.run("claimLiveEvent()");
+  assert.match(expired.get("live-event-message").textContent, /ended/);
+  assert.equal(JSON.stringify(expired.run("progress")), before);
+  expired.run('eventTime = "Fri, 25 Dec 2026 12:00:00 GMT"; eventEnabled = false');
+  await expired.run("openLiveEvent()");
+  assert.match(expired.get("live-event-message").textContent, /disabled/);
+  expired.run("eventEnabled = true; eventTime = null");
+  await expired.run("openLiveEvent()");
+  assert.match(expired.get("live-event-message").textContent, /server time is invalid/);
+  assert.equal(expired.get("claim-live-event").disabled, true);
   const offline = adventureAt("route-1-wild", 0);
   offline.run('location.origin = "https://noa-mcgrath.github.io"; fetch = async () => { throw new TypeError("Failed to fetch"); }');
   await offline.run("openLiveEvent()");
-  assert.match(offline.get("live-event-message").textContent, /Run npm start on this computer/);
+  assert.match(offline.get("live-event-message").textContent, /internet connection/);
 });
 
 function walkIntoWildGrass(g) {

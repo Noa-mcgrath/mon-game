@@ -3035,23 +3035,39 @@
     async function requestLiveEvent(claiming = false) {
       if (location.protocol === "file:") throw new Error("Live events require the game server. Run npm start and open its web address.");
       const onGitHubPages = location.origin === "https://noa-mcgrath.github.io";
-      const base = onGitHubPages ? "http://127.0.0.1:8080" : "";
       let response;
       try {
-        response = await fetch(`${base}${claiming ? "/api/live-event/claim" : "/api/live-event"}`, {
-          method: claiming ? "POST" : "GET",
-          ...(claiming ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}),
+        response = await fetch(onGitHubPages ? `/mon-game/live-event.json?check=${Date.now()}`
+          : claiming ? "/api/live-event/claim" : "/api/live-event", {
+          method: !onGitHubPages && claiming ? "POST" : "GET",
+          ...(!onGitHubPages && claiming ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}),
           cache: "no-store", signal: AbortSignal.timeout(10000)
         });
       } catch (error) {
         if (!onGitHubPages) throw error;
-        throw new Error("Cannot connect to the local event server. Run npm start on this computer, then allow local network access if your browser asks.", { cause: error });
+        throw new Error("Cannot check the event on GitHub Pages. Check your internet connection and try again.", { cause: error });
       }
       if (!(response.headers.get("content-type") || "").includes("application/json")) {
-        throw new Error("This server does not support live events. Restart the updated game server with npm start on port 8080.");
+        throw new Error(onGitHubPages ? "The published event configuration is unavailable. Try again after GitHub Pages finishes updating."
+          : "This server does not support live events. Restart the updated game server with npm start.");
       }
-      const event = await response.json();
-      if (!response.ok) throw new Error(event.error || "The live event server rejected this request.");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The live event server rejected this request.");
+      let event = data;
+      if (onGitHubPages) {
+        const time = Date.parse(response.headers.get("date"));
+        const start = Date.parse(data?.startsAt);
+        const end = Date.parse(data?.endsAt);
+        if (typeof data?.enabled !== "boolean" || !Number.isFinite(time) ||
+            !Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+          throw new Error("The published event configuration or server time is invalid.");
+        }
+        event = {
+          ...data,
+          status: !data.enabled ? "disabled" : time < start ? "upcoming" : time >= end ? "ended" : "active",
+          rewards: mythicalGiftIds.map((id) => ({ id, level: 50 }))
+        };
+      }
       if (!event || typeof event.id !== "string" || !/^[a-z0-9-]{1,60}$/.test(event.id) ||
           typeof event.title !== "string" || !Number.isFinite(Date.parse(event.startsAt)) ||
           !Number.isFinite(Date.parse(event.endsAt)) ||
@@ -3148,7 +3164,7 @@
         const authorized = await requestLiveEvent(true);
         if (!$("live-event-dialog").open) return;
         liveEvent = authorized;
-        if (authorized.id !== eventId || authorized.status !== "active") throw new Error("The event changed. Close Live Events and check again.");
+        if (authorized.id !== eventId) throw new Error("The event changed. Close Live Events and check again.");
         const blocked = liveEventBlockReason();
         if (blocked) throw new Error(blocked);
         if (liveEventPartyIds().length > MAX_PARTY) throw new Error("Your party changed. Free enough slots and try again.");
