@@ -87,7 +87,10 @@ test("private rooms share presence without sharing saves", async () => {
     assert.equal(animations.status, 200);
     assert.match(animations.headers.get("content-type"), /javascript/);
     assert.equal((await fetch(`${base}/fernlight-3d.js`)).status, 200);
+    assert.equal((await fetch(`${base}/mon-3d.js`)).status, 200);
+    assert.equal((await fetch(`${base}/trainer-3d.js`)).status, 200);
     assert.equal((await fetch(`${base}/prototype-3d.js`)).status, 200);
+    assert.equal((await fetch(`${base}/battle-3d.js`)).status, 200);
     const three = await fetch(`${base}/vendor/three/three.min.js`);
     assert.equal(three.status, 200);
     assert.match(three.headers.get("content-type"), /javascript/);
@@ -107,7 +110,7 @@ test("two clients share presence and require both victories to advance", async (
     const elements = new Map();
     function element(id) {
       if (!elements.has(id)) elements.set(id, {
-        value: "", hidden: false, open: false, textContent: "", style: {}, listeners: {},
+        value: "", hidden: false, open: false, textContent: "", style: {}, dataset: {}, listeners: {},
         addEventListener(type, handler) { this.listeners[type] = handler; },
         showModal() { this.open = true; },
         close() { this.open = false; },
@@ -142,7 +145,7 @@ test("two clients share presence and require both victories to advance", async (
       setInterval: (callback) => { tick = callback; }
     };
     vm.runInNewContext(source, context);
-    return { element, world, progress, tick: () => tick() };
+    return { element, world, progress, context, tick: () => tick() };
   }
   try {
     const host = client(), guest = client();
@@ -154,13 +157,25 @@ test("two clients share presence and require both victories to advance", async (
     await guest.tick();
     assert.ok(host.element("world-map").friend);
     assert.ok(guest.element("world-map").friend);
-    assert.match(host.element("world-map").friend.innerHTML, /stop-color="#583b30"/);
-    assert.match(guest.element("world-map").friend.innerHTML, /stop-color="#c9ced1"/);
+    assert.match(host.element("world-map").friend.innerHTML, /fill="#583b30"/);
+    assert.match(guest.element("world-map").friend.innerHTML, /fill="#c9ced1"/);
     guest.world.x = 5;
     await guest.tick();
     await host.tick();
     assert.equal(host.element("world-map").friend.style.left, "60%");
     assert.equal(host.element("world-map").friend.style.zIndex, "3");
+    host.element("world-map").dataset.renderer = "3d";
+    host.context.fernlight3d = { setVisitor(visitor) { this.visitor = visitor; } };
+    await host.tick();
+    assert.equal(host.element("world-map").friend, null, "3D visitors do not keep a duplicate sprite");
+    assert.equal(host.context.fernlight3d.visitor.avatar.style, "girl");
+    assert.equal(host.context.fernlight3d.visitor.x, 5);
+    guest.world.scene = "lab";
+    await guest.tick();
+    await host.tick();
+    assert.equal(host.context.fernlight3d.visitor, null, "visitors disappear on entering a different scene");
+    guest.world.scene = "town";
+    host.element("world-map").dataset.renderer = "2d";
 
     await host.element("online-sync").listeners.click();
     assert.equal(host.element("online-consent").open, true);

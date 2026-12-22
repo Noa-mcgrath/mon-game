@@ -2,13 +2,15 @@
   const dialog = document.getElementById("prototype-dialog");
   const view = document.getElementById("prototype-view");
   const message = document.getElementById("prototype-message");
+  const status = document.getElementById("prototype-status");
   const openButton = document.getElementById("home-prototype");
   const closeButton = document.getElementById("prototype-close");
   const keys = new Set();
   const pointers = new Map();
   const directions = {
     arrowup: "up", w: "up", arrowdown: "down", s: "down",
-    arrowleft: "left", a: "left", arrowright: "right", d: "right"
+    arrowleft: "left", a: "left", arrowright: "right", d: "right",
+    shift: "sprint"
   };
   let demo = null;
   let frame = null;
@@ -18,21 +20,27 @@
     if (typeof THREE === "undefined") throw new Error("Three.js is not available.");
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     const resources = new Set();
+    let monModel = null;
     try {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      trainer3d.configureRenderer(renderer);
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xb9dfe9);
-      scene.fog = new THREE.Fog(0xb9dfe9, 30, 55);
-      scene.add(new THREE.HemisphereLight(0xe4f6ff, 0x527448, 1.65));
-      const sun = new THREE.DirectionalLight(0xffefd0, 2);
+      scene.background = new THREE.Color(0xa6b8b9);
+      scene.fog = new THREE.Fog(0xa6b8b9, 30, 55);
+      scene.add(new THREE.HemisphereLight(0xe4efed, 0x3d4b42, 1.2));
+      const sun = new THREE.DirectionalLight(0xffecd4, 1.65);
+      resources.add(sun.shadow);
       sun.position.set(-5, 12, 8);
-      scene.add(sun);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: .5, far: 40 });
+      sun.shadow.bias = -.0003;
+      sun.shadow.normalBias = .025;
+      scene.add(sun, sun.target);
       const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
       const sphere = new THREE.SphereGeometry(1, 32, 24);
       const cone = new THREE.ConeGeometry(1, 1, 24);
       const cylinder = new THREE.CylinderGeometry(1, 1, 1, 24);
-      const circle = new THREE.CircleGeometry(1, 48);
+      const circle = new THREE.CircleGeometry(1, 128);
       [sphere, cone, cylinder, circle].forEach((geometry) => resources.add(geometry));
       const materials = new Map();
       function material(color) {
@@ -47,26 +55,32 @@
         const mesh = new THREE.Mesh(geometry, material(color));
         mesh.position.set(x, y, z);
         mesh.scale.set(sx, sy, sz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         parent.add(mesh);
         return mesh;
       }
       function flat(parent, color, x, y, z, sx, sz) {
         const mesh = part(parent, circle, color, x, y, z, sx, sz, 1);
         mesh.rotation.x = -Math.PI / 2;
+        mesh.castShadow = false;
         return mesh;
       }
-      function limb(parent, x, y, z, color, sx, sy, sz) {
-        const pivot = new THREE.Group();
-        pivot.position.set(x, y, z);
-        parent.add(pivot);
-        part(pivot, sphere, color, 0, -sy * .55, 0, sx, sy, sz);
-        return pivot;
+      flat(scene, 0x597362, 0, -.04, 0, 35, 35);
+      const path = new THREE.Shape();
+      for (let y = -18; y <= 18; y += .25) {
+        const x = Math.sin(-y * .2) * .5 - 2.7;
+        if (y === -18) path.moveTo(x, y);
+        else path.lineTo(x, y);
       }
-
-      flat(scene, 0x80b978, 0, -.04, 0, 35, 35);
-      for (let z = -14; z <= 14; z += .5) {
-        flat(scene, 0xdacb9e, Math.sin(z * .2) * .5, -.025, z, 2.7, 1.5);
-      }
+      for (let y = 18; y >= -18; y -= .25)
+        path.lineTo(Math.sin(-y * .2) * .5 + 2.7, y);
+      path.closePath();
+      const pathGeometry = new THREE.ShapeGeometry(path);
+      pathGeometry.rotateX(-Math.PI / 2);
+      resources.add(pathGeometry);
+      const trail = part(scene, pathGeometry, 0x9d927d, 0, -.025, 0, 1, 1, 1);
+      trail.castShadow = false;
       for (let i = 0; i < 36; i++) {
         const angle = i * Math.PI * 2 / 36;
         if (angle > .45 && angle < 1.75) continue;
@@ -74,9 +88,8 @@
         const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
         const height = 3.2 + (i % 4) * .3;
         part(scene, cylinder, 0x80563c, x, height * .32, z, .24, height * .64, .24);
-        part(scene, sphere, i % 2 ? 0x4c9858 : 0x43894f, x, height, z, 1.65, 1.55, 1.65);
-        part(scene, sphere, 0x6ab26a, x - .7, height - .35, z + .3, 1.05, 1.1, 1.1);
-        part(scene, sphere, 0x75ba6d, x + .55, height + .35, z - .3, .9, .8, .9);
+        part(scene, cone, i % 2 ? 0x45634b : 0x3c5943, x, height * .82, z, 1.5, 2.1, 1.5);
+        part(scene, cone, 0x536e50, x, height * 1.18, z, .92, 1.55, .92);
       }
       for (let i = 0; i < 100; i++) {
         const x = ((i * 73) % 190) / 10 - 9.5;
@@ -86,89 +99,87 @@
         part(scene, sphere, i % 2 ? 0xffe8a4 : 0xffc7d7, x, .22, z, .1, .08, .1);
       }
 
-      const player = new THREE.Group();
+      const obstacles = [
+        { x: -3.5, z: 0, radius: 1.45 },
+        { x: 4.5, z: -3.5, radius: 1.45 },
+        { x: -5.5, z: 4.2, radius: 1.35 }
+      ];
+      for (const obstacle of obstacles) {
+        part(scene, cylinder, 0x80563c, obstacle.x, .55, obstacle.z, .32, 1.1, .32);
+        part(scene, cone, 0x45634b, obstacle.x, 1.3, obstacle.z, 1.45, 1.9, 1.45);
+        part(scene, cone, 0x5c7655, obstacle.x, 1.72, obstacle.z, .85, 1.4, .85);
+      }
+
+      const shardPositions = [
+        { x: -7, z: -6 },
+        { x: 7, z: 5 },
+        { x: 6, z: -7 }
+      ];
+      const shards = shardPositions.map((position, index) => {
+        const shard = new THREE.Group();
+        shard.name = `prototype-shard-${index + 1}`;
+        shard.position.set(position.x, .55, position.z);
+        shard.userData.phase = index * 2.1;
+        scene.add(shard);
+        const crystal = part(shard, cone, 0xcdf4e9, 0, .45, 0, .18, .9, .18);
+        crystal.rotation.z = index % 2 ? .18 : -.18;
+        part(shard, sphere, 0xf8ffe9, 0, .05, 0, .24, .1, .24);
+        return shard;
+      });
+      let collected = 0;
+      if (status) status.textContent = "0 / 3 light shards";
+
+      const trainer = trainer3d.create(typeof progress === "undefined"
+        ? {} : progress?.campaign?.world?.avatar || {});
+      resources.add(trainer);
+      const player = trainer.group;
       player.name = "prototype-trainer";
       scene.add(player);
-      flat(player, 0x527b50, 0, .005, 0, .55, .35);
-      const leftLeg = limb(player, -.2, .8, 0, 0x405e75, .16, .35, .18);
-      const rightLeg = limb(player, .2, .8, 0, 0x405e75, .16, .35, .18);
-      part(leftLeg, sphere, 0x58463e, 0, -.62, .08, .18, .12, .25);
-      part(rightLeg, sphere, 0x58463e, 0, -.62, .08, .18, .12, .25);
-      part(player, sphere, 0x79aebe, 0, 1.05, 0, .43, .52, .26);
-      part(player, sphere, 0xe9d2a3, 0, 1.15, .235, .09, .3, .03);
-      const leftArm = limb(player, -.43, 1.35, 0, 0x79aebe, .13, .32, .14);
-      const rightArm = limb(player, .43, 1.35, 0, 0x79aebe, .13, .32, .14);
-      part(leftArm, sphere, 0xe1b18d, 0, -.57, 0, .12, .12, .12);
-      part(rightArm, sphere, 0xe1b18d, 0, -.57, 0, .12, .12, .12);
-      part(player, sphere, 0xe1b18d, 0, 1.85, 0, .48, .53, .4);
-      part(player, sphere, 0x593d32, 0, 2.14, -.06, .5, .29, .41);
-      for (const x of [-.29, -.1, .1, .29]) {
-        const fringe = part(player, sphere, 0x593d32, x, 2.12 - Math.abs(x) * .16, .3, .14, .2, .13);
-        fringe.rotation.z = x * -.6;
-      }
-      for (const x of [-.19, .19]) {
-        part(player, sphere, 0xfffaf0, x, 1.86, .365, .12, .16, .035);
-        part(player, sphere, 0x377b8a, x, 1.86, .397, .068, .11, .025);
-        part(player, sphere, 0x1b3544, x, 1.86, .417, .032, .065, .012);
-        part(player, sphere, 0xffffff, x - .023, 1.91, .43, .022, .027, .01);
-      }
-      part(player, sphere, 0x9b665b, 0, 1.66, .39, .075, .018, .012);
 
-      const frostlet = new THREE.Group();
+      const frostlet = monModel = mon3d.create({ name: "Frostlet" });
       frostlet.name = "prototype-frostlet";
       frostlet.position.set(1.2, 0, .4);
+      frostlet.scale.setScalar(1.08);
       scene.add(frostlet);
-      flat(frostlet, 0x527b50, 0, .007, 0, .65, .42);
-      const frostBody = new THREE.Group();
-      frostlet.add(frostBody);
-      part(frostBody, sphere, 0xa2cde9, 0, .55, -.2, .52, .48, .76);
-      part(frostBody, sphere, 0xf0f6f5, 0, .52, .36, .34, .34, .14);
-      const tail = part(frostBody, cone, 0xa2cde9, 0, .57, -.94, .31, .9, .31);
-      tail.rotation.x = -1.05;
-      const feet = [];
-      for (const x of [-.36, .36]) for (const z of [-.62, .3]) {
-        const foot = limb(frostBody, x, .43, z, 0xa2cde9, .18, .23, .19);
-        for (const dx of [-.1, 0, .1]) {
-          part(foot, sphere, 0xf3f8f6, dx, -.38, .13, .052, .07, .08);
-        }
-        feet.push(foot);
-      }
-      part(frostBody, sphere, 0xa2cde9, 0, 1.09, .47, .55, .47, .45);
-      part(frostBody, sphere, 0xc3e2f2, 0, .93, .86, .34, .22, .18);
-      for (const x of [-.25, .25]) {
-        part(frostBody, sphere, 0xffffff, x, 1.15, .838, .14, .18, .04);
-        part(frostBody, sphere, 0x3577af, x, 1.15, .876, .09, .13, .03);
-        part(frostBody, sphere, 0x132d58, x, 1.16, .903, .047, .08, .015);
-        part(frostBody, sphere, 0xffffff, x - .03, 1.22, .919, .03, .035, .01);
-        const ear = part(frostBody, cone, 0x8dbada, x * 1.9, 1.4, .36, .15, .36, .17);
-        ear.rotation.z = x > 0 ? -.7 : .7;
-      }
-      part(frostBody, sphere, 0x43698b, 0, .87, 1.015, .12, .035, .018);
-      for (let i = 0; i < 4; i++) {
-        part(frostBody, cone, 0x7dc7e8, 0, 1.02 - i * .06, -.24 - i * .25, .17 - i * .02, .38 - i * .04, .18);
-      }
-      const crest = part(frostBody, cone, 0x93d9f4, 0, 1.72, .46, .14, .48, .12);
-      crest.rotation.z = -.12;
-      for (const side of [-1, 1]) {
-        const crystal = part(frostBody, cone, 0x93d9f4, side * .17, 1.62, .46, .1, .35, .1);
-        crystal.rotation.z = side * -.8;
-      }
 
       const target = new THREE.Vector3();
+      const desiredCamera = new THREE.Vector3();
       let phase = 0;
+      let facing = "down";
+      function blocked(x, z) {
+        if (Math.abs(x) > 9 || Math.abs(z) > 9) return true;
+        return obstacles.some((obstacle) =>
+          Math.hypot(x - obstacle.x, z - obstacle.z) < obstacle.radius + .5);
+      }
       function move(dx, dz, elapsed) {
         const length = Math.hypot(dx, dz);
         if (length) {
-          player.position.x = THREE.MathUtils.clamp(player.position.x + dx / length * 3 * elapsed, -9, 9);
-          player.position.z = THREE.MathUtils.clamp(player.position.z + dz / length * 3 * elapsed, -9, 9);
-          player.rotation.y = Math.atan2(dx, dz);
-          phase += elapsed * 10;
+          const speed = elapsed * (keys.has("shift") ? 4.5 : 3);
+          const nextX = THREE.MathUtils.clamp(player.position.x + dx / length * speed, -9, 9);
+          const nextZ = THREE.MathUtils.clamp(player.position.z + dz / length * speed, -9, 9);
+          if (!blocked(nextX, player.position.z)) player.position.x = nextX;
+          if (!blocked(player.position.x, nextZ)) player.position.z = nextZ;
+          facing = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? "right" : "left" : dz > 0 ? "down" : "up";
         }
-        const swing = length ? Math.sin(phase) : 0;
-        leftLeg.rotation.x = swing * .45;
-        rightLeg.rotation.x = -swing * .45;
-        leftArm.rotation.x = -swing * .35;
-        rightArm.rotation.x = swing * .35;
+        phase += elapsed * (length ? 10 : 1.4);
+        trainer.pose(phase, length > 0, facing);
+        if (length) player.rotation.y = Math.atan2(dx, dz);
+        frostlet.position.y = Math.sin(phase * .8) * .018;
+        frostlet.rotation.z = length ? Math.sin(phase * .5) * .018 : 0;
+        shards.forEach((shard) => {
+          if (!shard.visible) return;
+          const bob = Math.sin(phase * 1.8 + shard.userData.phase);
+          shard.position.y = .55 + bob * .12;
+          shard.rotation.y += elapsed * 1.8;
+          if (Math.hypot(player.position.x - shard.position.x,
+              player.position.z - shard.position.z) < .82) {
+            shard.visible = false;
+            collected++;
+            if (status) status.textContent = collected === 3
+              ? "3 / 3 complete!"
+              : `${collected} / 3 light shards`;
+          }
+        });
         const distance = Math.hypot(player.position.x - frostlet.position.x, player.position.z - frostlet.position.z);
         if (distance > 1.6) {
           const amount = Math.min(1, elapsed * 2.5);
@@ -176,9 +187,10 @@
           frostlet.position.x += (player.position.x - frostlet.position.x) * amount;
           frostlet.position.z += (player.position.z - frostlet.position.z) * amount;
         }
-        feet.forEach((foot, index) => { foot.rotation.x = distance > 1.6 ? Math.sin(phase + index * Math.PI) * .3 : 0; });
-        target.set(player.position.x, 1, player.position.z);
-        camera.position.set(player.position.x + 6, 8, player.position.z + 12);
+        target.set(player.position.x, 1.3, player.position.z);
+        desiredCamera.set(player.position.x + 4.5, 6, player.position.z + 10);
+        if (elapsed === 0) camera.position.copy(desiredCamera);
+        else camera.position.lerp(desiredCamera, Math.min(1, elapsed * 5));
         camera.lookAt(target);
       }
       function resize() {
@@ -195,12 +207,14 @@
         move, resize,
         render() { renderer.render(scene, camera); },
         dispose() {
+          if (monModel) mon3d.release(monModel);
           resources.forEach((resource) => resource.dispose());
           renderer.dispose();
           renderer.domElement.remove();
         }
       };
     } catch (error) {
+      if (monModel) mon3d.release(monModel);
       resources.forEach((resource) => resource.dispose());
       renderer.dispose();
       renderer.domElement.remove();
@@ -238,9 +252,12 @@
       frame = window.requestAnimationFrame(animate);
     } catch (error) {
       console.error("Could not start the 3D prototype:", error);
+      const detail = typeof error?.message === "string" ? ` ${error.message}` : "";
       message.textContent = typeof THREE === "undefined"
         ? "The 3D library could not load. Refresh the page and check your connection."
-        : "The 3D prototype could not start. Use a WebGL-enabled browser.";
+        : /webgl/i.test(String(error?.message))
+          ? "The 3D prototype could not start. Use a WebGL-enabled browser."
+          : `The 3D prototype could not start.${detail || " Check the browser console for details."}`;
       message.hidden = false;
     }
     closeButton.focus();

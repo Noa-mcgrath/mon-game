@@ -1,7 +1,7 @@
 const fernlightWorld = (() => {
   const skins = { light: "#f5d2b7", warm: "#dfad88", tan: "#c58d65", brown: "#956044", deep: "#603b31" };
   const hairs = { brown: "#583b30", black: "#24242b", blond: "#d8b15f", auburn: "#9b5135", silver: "#c9ced1" };
-  const defaultAvatar = { style: "boy", age: 12, skin: "warm", hair: "brown" };
+  const defaultAvatar = { style: "boy", age: 13, skin: "warm", hair: "brown" };
   const moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const houseBlocked = new Set(["0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0", "7,0", "8,0", "9,0",
     "0,1", "1,1", "2,1", "7,1", "8,1", "9,1", "0,2", "1,2", "2,2", "8,2", "9,2",
@@ -198,9 +198,17 @@ const fernlightWorld = (() => {
     return x === outdoorSize.width - 1 ? "east" : x === 0 && scene === "region" ? "west" : null;
   }
 
-  function cameraFor(world, areas) {
+  function nearOutdoorExit(x, y) {
+    return (x <= 1 || x >= outdoorSize.width - 2) && y >= 2 && y <= 4;
+  }
+
+  function cameraFor(world, areas, projection = "isometric") {
     if (isInterior(world.scene)) return { x: 0, y: 0, offset: 0 };
     const offset = areas.find((area) => area.id === world.place)?.offset || 0;
+    if (projection === "overhead") {
+      return { x: 500 - (offset + world.x + .5) * 64, y: 330 - (world.y + .5) * 51.2,
+        offset, projection };
+    }
     const point = projectTile(offset + world.x + .5, world.y + .5);
     return { x: 500 - point.x, y: 330 - point.y, offset };
   }
@@ -256,6 +264,38 @@ const fernlightWorld = (() => {
       x: valid ? x : interior ? 4 : 2, y: valid ? y : interior ? 3 : 2 };
   }
 
+  function overworldAvatarSvg(avatar, role = "player", direction = "down") {
+    const selected = normalizeAvatar(avatar) || defaultAvatar;
+    const character = role === "professor" ? { ...selected, hair: "silver" }
+      : role === "trainer" ? { ...selected, style: "girl", hair: "auburn" } : selected;
+    const { style, skin, hair } = character;
+    const coat = role === "professor" ? "#e4ece1" : role === "trainer" ? "#c47860"
+      : style === "girl" ? "#ce7f94" : "#609cb1";
+    const side = direction === "left" || direction === "right";
+    const back = direction === "up";
+    return `<svg viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" shape-rendering="crispEdges">
+      <g${direction === "left" ? ' transform="translate(32 0) scale(-1 1)"' : ""}>
+      <path fill="#263832" d="M7 36h18v2H7z" opacity=".35"/>
+      <path fill="#26333b" d="M10 28h12v8h-5v-4h-2v4h-5z"/>
+      <path fill="#5b4840" d="M9 35h6v2H9zm8 0h6v2h-6z"/>
+      ${style === "girl" ? `<path fill="${hairs[hair]}" d="M7 9h18v15h-4v-5H11v5H7z"/>` : ""}
+      <path fill="#313b3b" d="M10 20h12v2h3v8h-4v-6h-1v6h-8v-6h-1v6H7v-8h3z"/>
+      <path fill="${coat}" d="M10 22h12v2h2v5h-3v-6h-1v6h-8v-6h-1v6H8v-5h2z"/>
+      <path fill="${skins[skin]}" d="M8 29h3v2H8zm13 0h3v2h-3zM10 10h12v10H10z"/>
+      ${back ? `<path fill="${hairs[hair]}" d="M8 8h2V6h12v2h2v10h-2v2H10v-2H8z"/>`
+        : side ? `<path fill="${hairs[hair]}" d="M8 8h2V6h11v2h2v5h-5v-2h-3v3h-3v5H9v-2H8z"/>
+          <path fill="#27353b" d="M19 16h2v2h-2z"/>`
+          : `<path fill="${hairs[hair]}" d="M8 8h2V6h12v2h2v7h-3v-3h-3v-1h-3v2h-5v2H8z"/>
+            <path fill="#27353b" d="M11 16h2v2h-2zm8 0h2v2h-2z"/>`}
+      <path fill="#fff5da" opacity=".22" d="M11 7h8v1h-8z"/>
+      ${back ? "" : `<path fill="#fff6e2" d="${side ? "M20 16h1v1h-1z" : "M12 16h1v1h-1zm8 0h1v1h-1z"}"/>`}
+      ${back ? `<path fill="#a98658" d="M12 23h8v7h-8z"/><path fill="#dec78f" d="M14 24h4v2h-4z"/>`
+        : `<path fill="#fff3dc" d="M14 23h4v2h-4z"/>
+          ${role === "professor" ? `<path fill="#759b8d" d="M15 25h2v5h-2z"/>` : `<path fill="#e0b766" d="M14 27h4v3h-4z"/>`}`}
+      </g>
+    </svg>`;
+  }
+
   function avatarSvg(avatar, role = "player") {
     const selected = normalizeAvatar(avatar) || defaultAvatar;
     const character = role === "professor" ? { ...selected, hair: "silver" }
@@ -265,41 +305,59 @@ const fernlightWorld = (() => {
       : role === "trainer" ? ["#eda77b", "#9d5346"]
         : style === "girl" ? ["#e9a1ae", "#a95270"] : ["#83b7cb", "#3a6e8c"];
     const id = `avatar-${role}-${style}-${skin}-${hair}`;
+    const older = character.age >= 18;
+    const hairHighlight = hair === "silver" ? "#eef1f1" : hair === "black" ? "#50515d"
+      : hair === "blond" ? "#fff1a8" : hair === "auburn" ? "#c97a58" : "#986e58";
+    const shirtAccent = role === "professor" ? "#cbdabe" : role === "trainer" ? "#ffe0ad" : "#edf4d8";
+    const roleLabel = role === "professor" ? "PROF." : role === "trainer" ? "TRAINER" : "";
     return `<svg viewBox="0 0 120 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="${id}-skin" x1="0" y1="0" x2="1" y2="1">
-          <stop stop-color="${skins[skin]}"/><stop offset="1" stop-color="${skins[skin]}" stop-opacity=".85"/>
+          <stop stop-color="${skins[skin]}"/><stop offset=".62" stop-color="${skins[skin]}"/>
+          <stop offset="1" stop-color="${skin === "light" ? "#d9ad93" : skin === "warm" ? "#b97d5d" : skin === "tan" ? "#9e684b" : skin === "brown" ? "#70442f" : "#42271f"}"/>
         </linearGradient>
         <linearGradient id="${id}-hair" x1="0" y1="0" x2=".8" y2="1">
-          <stop stop-color="${hairs[hair]}"/><stop offset="1" stop-color="${hairs[hair]}"/>
+          <stop stop-color="${hairHighlight}"/><stop offset=".18" stop-color="${hairs[hair]}"/>
+          <stop offset="1" stop-color="${hairs[hair]}"/>
         </linearGradient>
         <linearGradient id="${id}-coat" x1="0" y1="0" x2=".8" y2="1">
           <stop stop-color="${shirt[0]}"/><stop offset="1" stop-color="${shirt[1]}"/>
+        </linearGradient>
+        <linearGradient id="${id}-trouser" x1="0" y1="0" x2=".5" y2="1">
+          <stop stop-color="#4f6975"/><stop offset="1" stop-color="#263d48"/>
         </linearGradient>
         <radialGradient id="${id}-iris" cx="38%" cy="31%" r="72%">
           <stop stop-color="#d8f6df"/><stop offset=".36" stop-color="#70c8bc"/>
           <stop offset=".72" stop-color="#398794"/><stop offset="1" stop-color="#24475f"/>
         </radialGradient>
+        <filter id="${id}-shadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feGaussianBlur stdDeviation="3"/>
+        </filter>
       </defs>
+      <ellipse cx="60" cy="177" rx="43" ry="7" fill="#101713" opacity=".45" filter="url(#${id}-shadow)"/>
       <g stroke="#31302e" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-        ${style === "girl" ? `<path d="M29 43 Q22 63 28 91 Q37 98 44 87 L78 87 Q86 98 93 89 Q98 62 90 40Z" fill="${hairs[hair]}"/>` : ""}
-        <path d="M43 125 L40 166 Q45 172 57 168 L61 139 L65 168 Q76 172 81 166 L78 125Z" fill="#344e5b"/>
+        ${style === "girl" ? `<path d="M29 43 Q22 63 28 91 Q37 98 44 87 L78 87 Q86 98 93 89 Q98 62 90 40Z" fill="url(#${id}-hair)"/>` : ""}
+        <path d="M43 125 L40 166 Q45 172 57 168 L61 139 L65 168 Q76 172 81 166 L78 125Z" fill="url(#${id}-trouser)"/>
         <path d="M41 154 Q48 158 57 155 L57 168 Q47 172 40 166Z M65 155 Q73 158 80 154 L81 166 Q74 171 65 168Z" fill="#263e4d" stroke="none"/>
         <path d="M40 166 Q38 171 32 174 Q30 180 38 181 L53 181 Q59 180 57 168Z M65 168 Q64 180 70 181 L85 181 Q93 180 89 175 Q83 172 81 166Z" fill="#343a3b"/>
         <path d="M40 170 Q44 173 54 171 M69 171 Q77 173 83 170" fill="none" stroke="#71817b" stroke-width="1.5"/>
         <path d="M43 79 Q34 80 29 89 L22 118 Q22 123 28 125 Q34 126 36 120 L43 103 L42 130 Q60 136 79 130 L77 103 L84 120 Q87 126 93 124 Q98 122 96 117 L90 90 Q87 81 77 79 L69 76 L51 76Z" fill="url(#${id}-coat)"/>
-        <path d="M29 90 Q26 102 25 112 M89 90 Q93 105 93 112 M42 122 Q60 126 78 122" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M29 90 Q26 102 25 112 M89 90 Q93 105 93 112 M42 122 Q60 126 78 122" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
+        <path d="M49 82 Q60 88 71 82 L77 127 Q60 133 43 127Z" fill="${shirtAccent}" opacity="${role === "player" ? ".16" : ".24"}" stroke="none"/>
         <path d="M23 119 Q20 123 23 128 Q27 133 32 129 L35 123 M85 123 L88 129 Q93 133 97 128 Q100 124 96 119" fill="url(#${id}-skin)"/>
         <path d="M52 68 L52 78 Q60 86 68 78 L68 68Z" fill="url(#${id}-skin)"/>
         <path d="M49 78 L60 88 L71 78 M60 88 L60 126" fill="none" stroke="#e9ddc9" stroke-opacity=".7" stroke-width="2"/>
         ${role === "professor" ? `<path d="M49 78 L39 83 L36 130 Q43 135 53 135 L55 90Z M71 78 L81 83 L84 130 Q77 135 67 135 L65 90Z" fill="#e1e9dd"/>
           <path d="M48 80 L44 87 L51 90 L47 95 L55 108 M72 80 L76 87 L69 90 L73 95 L65 108" fill="none" stroke="#99aea2" stroke-width="1.5"/>
-          <path d="M70 115 H79 V121 H70Z" fill="#b9cbbd" stroke="none"/>`
+          <path d="M70 115 H79 V121 H70Z" fill="#b9cbbd" stroke="none"/>
+          <circle cx="60" cy="101" r="10" fill="#b8cbd1" opacity=".28" stroke="#d7e7e3" stroke-width="1.4"/>
+          <path d="M43 50 Q47 43 54 49 M66 49 Q73 43 77 50" fill="none" stroke="#65716b" stroke-width="1.4"/>`
           : `<path d="M45 87 Q40 100 40 119 M75 87 Q80 100 80 119" fill="none" stroke="#d8c49b" stroke-width="3"/>
           <path d="M55 111 H65 V121 H55Z" fill="#e9c878" stroke="#6e5940" stroke-width="1.5"/><circle cx="60" cy="116" r="2" fill="#f9edc9" stroke="none"/>`}
         <path d="M30 43 Q25 25 36 16 Q44 8 60 8 Q81 8 90 23 Q95 34 90 49 L86 65 Q80 78 60 79 Q40 78 34 65Z" fill="url(#${id}-hair)"/>
         <path d="M34 45 Q28 42 28 49 Q28 57 35 58 M86 45 Q92 42 92 49 Q92 57 85 58" fill="url(#${id}-skin)"/>
         <path d="M35 37 Q35 22 59 20 Q82 21 85 37 L84 56 Q82 72 69 77 Q60 81 51 77 Q38 72 36 56Z" fill="url(#${id}-skin)"/>
+        <path d="M38 38 Q43 29 50 27 Q40 36 39 47Z M82 38 Q77 29 70 27 Q80 36 81 47Z" fill="#fff" opacity=".13" stroke="none"/>
         <path d="M38 52 Q40 66 48 71 Q57 77 65 76 Q53 79 45 72 Q36 65 36 53Z" fill="#754c3d" opacity=".15" stroke="none"/>
         <path d="M39 40 Q44 37 50 40 M70 40 Q76 37 81 40" fill="none" stroke="#4a3831" stroke-width="2.6"/>
         <path d="M37 50 Q39 42 46 42 Q53 42 55 49 Q53 58 47 61 Q40 61 37 54Z
@@ -319,6 +377,9 @@ const fernlightWorld = (() => {
         <ellipse cx="41" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
         <ellipse cx="79" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
         <path d="M59 51 Q57 57 60 58 M54 65 Q60 69 66 65" fill="none" stroke="#855e55" stroke-width="1.5"/>
+        ${older ? `<path d="M40 57 Q43 60 48 58 M72 58 Q77 60 80 57 M49 69 Q60 74 71 69" fill="none" stroke="#6f5a4f" stroke-width="1.1" opacity=".65"/>` : ""}
+        ${roleLabel ? `<rect x="49" y="128" width="22" height="8" rx="3" fill="#f4e7b5" stroke="#71835f" stroke-width="1"/>
+          <text x="60" y="134" fill="#4f6147" stroke="none" font-family="system-ui,sans-serif" font-size="5.5" font-weight="800" text-anchor="middle">${roleLabel}</text>` : ""}
         ${style === "girl"
           ? `<path d="M32 44 Q26 29 38 16 Q48 6 60 11 Q70 5 81 16 Q93 27 89 43 L83 53 Q81 41 72 33 Q66 40 59 37 Q52 34 47 42 L42 50 L36 45Z" fill="url(#${id}-hair)"/>`
           : `<path d="M32 44 Q26 29 36 17 L32 9 L45 14 L51 6 L62 10 L67 4 L76 16 Q91 19 92 34 L87 46 Q83 35 77 31 L70 38 L62 34 L54 40 L47 36 L39 46 L35 54Z" fill="url(#${id}-hair)"/>`}
@@ -327,6 +388,9 @@ const fernlightWorld = (() => {
         <path d="M39 32 Q43 24 48 23 M78 23 Q82 26 84 31"
           fill="none" stroke="#fff6df" stroke-opacity=".42" stroke-width="1.3"/>
         ${style === "girl" ? `<path d="M34 42 Q29 57 33 72 M86 41 Q92 56 88 71" fill="none" stroke="${hairs[hair]}" stroke-width="8"/>` : ""}
+        ${role === "trainer" ? `<path d="M43 14 Q50 4 65 5 Q79 6 84 16 Q75 12 62 13 Q53 13 43 14Z" fill="#f1c15f" stroke="#6e4c32"/>
+          <path d="M81 14 Q92 17 96 24 Q86 23 77 19Z" fill="#dba64d" stroke="#6e4c32"/>
+          <circle cx="61" cy="10" r="3" fill="#fff3be" stroke="#6e4c32" stroke-width="1"/>` : ""}
       </g>
     </svg>`;
   }
@@ -579,7 +643,9 @@ const fernlightWorld = (() => {
   }
 
   function avatarPosition(x, y, camera = { x: 0, y: 0, offset: 0 }) {
-    const point = projectTile(x + 0.5 + camera.offset, y + 0.5);
+    const point = camera.projection === "overhead"
+      ? { x: (x + .5 + camera.offset) * 64, y: (y + .5) * 51.2 }
+      : projectTile(x + 0.5 + camera.offset, y + 0.5);
     return { left: (point.x + camera.x) / 10 - 5, top: (point.y + camera.y) / 6 - 100 / 12 };
   }
 
@@ -1502,7 +1568,7 @@ const fernlightWorld = (() => {
               x > 0 && x < outdoorSize.width - 1 && y > 0 && y < outdoorSize.height - 1) {
             drawRock(ctx, x, y, palette, .7);
           }
-          if (isBlocked(scene, x, y, area.kind === "town") && !building &&
+          if (isBlocked(scene, x, y, area.kind === "town") && !building && !nearOutdoorExit(x, y) &&
               (area.kind === "town" || !isWaterTile(area.art, x, y)) &&
               ((x + y) % 2 === 0 || (["forest", "bellvine"].includes(area.art) && y === 0))) {
             if (["forest", "bellvine", "water", "frost"].includes(area.art)) {
@@ -1604,8 +1670,8 @@ const fernlightWorld = (() => {
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) drawLabel(ctx, 515, 267, "GLOAM ACCORD");
   }
 
-  return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,
+  return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, overworldAvatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,
     regionSvg, scenes, drawOverworld, avatarPosition, peopleAt, buildAreas, migrateArea, dimensions, landmarkAt, exitAt,
-    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile,
+    cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile, nearOutdoorExit,
     grassColors, isLegacyGrassEncounterTile, randomEncounterRules, rollGrassEncounter, wildFormAtLevel, planWildEncounters };
 })();

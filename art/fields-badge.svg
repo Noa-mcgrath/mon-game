@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Fields Badge medal: three flowers</title>
+  <defs>
+    <radialGradient id="fields-face" cx=".34" cy=".22" r=".78">
+      <stop stop-color="#ffffed"/><stop offset=".42" stop-color="#e5edbb"/><stop offset=".78" stop-color="#bccd86"/><stop offset="1" stop-color="#8ba469"/>
+    </radialGradient>
+    <linearGradient id="fields-rim" x1=".1" y1=".05" x2=".9" y2=".95">
+      <stop stop-color="#fff9bc"/><stop offset=".12" stop-color="#bd8e3d"/><stop offset=".32" stop-color="#ffe18a"/><stop offset=".52" stop-color="#8a622d"/><stop offset=".72" stop-color="#e7bf63"/><stop offset="1" stop-color="#9d7334"/>
+    </linearGradient>
+    <linearGradient id="fields-ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#79bb82"/><stop offset=".42" stop-color="#397d50"/><stop offset="1" stop-color="#1c4932"/>
+    </linearGradient>
+    <filter id="fields-shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#172119" flood-opacity=".58"/>
+    </filter>
+    <clipPath id="fields-clip"><circle cx="80" cy="91" r="38"/></clipPath>
+    <linearGradient id="petal-pink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3f4"/><stop offset=".52" stop-color="#f6c3cb"/><stop offset="1" stop-color="#d58d9f"/></linearGradient>
+    <linearGradient id="petal-lilac" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8f2ff"/><stop offset=".52" stop-color="#d2c3eb"/><stop offset="1" stop-color="#9d8abd"/></linearGradient>
+    <linearGradient id="petal-cream" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d9bb"/></linearGradient>
+    <radialGradient id="flower-center" cx=".35" cy=".25"><stop stop-color="#fff6bb"/><stop offset=".5" stop-color="#f3bd4d"/><stop offset="1" stop-color="#b7792d"/></radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5e3a8"/><stop offset=".5" stop-color="#86ae73"/><stop offset="1" stop-color="#4f8054"/></linearGradient>
+    <linearGradient id="vase" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe4a0"/><stop offset=".5" stop-color="#d9a14d"/><stop offset="1" stop-color="#a56d2e"/></linearGradient>
+    <g id="flower" stroke="#8c693c" stroke-width="2" stroke-linejoin="round">
+      <ellipse cx="0" cy="-13" rx="8" ry="13"/>
+      <ellipse cx="0" cy="-13" rx="8" ry="13" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-13" rx="8" ry="13" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-13" rx="8" ry="13" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-13" rx="8" ry="13" transform="rotate(288)"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="1.5" stroke-linecap="round">
+        <path id="petal-shine" d="M-3-15q0-5 3-7"/>
+        <use href="#petal-shine" transform="rotate(72)"/><use href="#petal-shine" transform="rotate(144)"/>
+        <use href="#petal-shine" transform="rotate(216)"/><use href="#petal-shine" transform="rotate(288)"/>
+      </g>
+      <circle r="7" fill="url(#flower-center)"/>
+      <circle cx="-2" cy="-2" r="1.8" fill="#fff8d5" stroke="none"/>
+    </g>
+  </defs>
+  <g filter="url(#fields-shadow)">
+  <path d="M55 18h50l-8 31H63Z" fill="url(#fields-ribbon)" stroke="#24563a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="m55 18 18 31 7-31 7 31 18-31" fill="none" stroke="#d7ef91" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="80" cy="91" r="50" fill="url(#fields-rim)" stroke="#604729" stroke-width="7"/>
+  <circle cx="80" cy="91" r="47" fill="none" stroke="#fff3bb" stroke-opacity=".6" stroke-width="1.2"/>
+  <circle cx="80" cy="91" r="43" fill="none" stroke="#68471e" stroke-opacity=".45" stroke-width="1" stroke-dasharray="1 3" stroke-linecap="round"/>
+  <circle cx="80" cy="91" r="39" fill="#fff2c6" stroke="#f1ca74" stroke-width="5"/>
+  <circle cx="80" cy="91" r="32" fill="url(#fields-face)" stroke="#7f9757" stroke-width="3"/>
+  <g clip-path="url(#fields-clip)">
+    <path d="M46 72c18-19 43-27 68-14-21 3-38 13-50 29Z" fill="#fff" opacity=".19"/>
+  </g>
+  <path d="M54 74c8-18 25-29 45-27" fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="5" stroke-linecap="round"/>
+  <path d="M80 119V58M80 120C72 101 60 88 47 78M80 120c8-19 20-32 33-42"
+        fill="none" stroke="#588259" stroke-width="6" stroke-linecap="round"/>
+  <path d="M76 111C60 110 53 103 51 92c13-1 22 5 25 19Zm8 0c16-1 23-8 25-19-13-1-22 5-25 19Z"
+        fill="url(#leaf)" stroke="#588259" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M57 96q10 3 17 12m29-12q-10 3-17 12" fill="none" stroke="#e1f3bd" stroke-opacity=".65" stroke-width="1.5" stroke-linecap="round"/>
+  <use href="#flower" transform="translate(47 68) scale(.8)" fill="url(#petal-pink)"/>
+  <use href="#flower" transform="translate(113 68) scale(.8)" fill="url(#petal-lilac)"/>
+  <use href="#flower" transform="translate(80 45)" fill="url(#petal-cream)"/>
+  <path d="M68 120q12 6 24 0l-2 12q-10 5-20 0Z" fill="url(#vase)" stroke="#98713a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M71 123q9 4 18 0" fill="none" stroke="#fff1ba" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+</svg>

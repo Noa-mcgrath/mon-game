@@ -354,7 +354,7 @@ function server({ liveEventConfigPath = path.join(root, "live-event.json"), now 
     try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
     catch { res.writeHead(400).end(); return; }
     if (pathname === "/") pathname = "/index.html";
-    const allowed = /^\/(?:index\.html|new-mons\.js|move-animations\.js|battle-effects\.js|fernlight-world\.js|fernlight-3d\.js|prototype-3d\.js|multiplayer\.js|vendor\/three\/three\.min\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
+    const allowed = /^\/(?:index\.html|new-mons\.js|move-animations\.js|battle-effects\.js|battle-3d\.js|fernlight-world\.js|mon-3d\.js|trainer-3d\.js|fernlight-3d\.js|prototype-3d\.js|multiplayer\.js|vendor\/three\/three\.min\.js|art\/[a-zA-Z0-9_./-]+\.(?:png|svg))$/;
     const filename = path.resolve(root, `.${pathname}`);
     if (!allowed.test(pathname) || !filename.startsWith(root + path.sep) || pathname.split("/").includes("..")) {
       res.writeHead(404).end();

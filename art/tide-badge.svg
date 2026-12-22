@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Tidal Badge medal: curling waves</title>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff9cd"/><stop offset=".23" stop-color="#b78543"/><stop offset=".48" stop-color="#f8df96"/><stop offset=".75" stop-color="#76502e"/><stop offset="1" stop-color="#e0b76c"/></linearGradient>
+    <radialGradient id="sea" cx=".35" cy=".2" r=".85"><stop stop-color="#d8fcff"/><stop offset=".45" stop-color="#64c8dc"/><stop offset="1" stop-color="#146688"/></radialGradient>
+    <linearGradient id="wave" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#f7ffff"/><stop offset=".28" stop-color="#b7f4f3"/><stop offset=".65" stop-color="#45bdd3"/><stop offset="1" stop-color="#0d7194"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#173342" flood-opacity=".5"/></filter>
+    <filter id="wave-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#104659" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M56 17h48l-8 37H64Z" fill="#227e9c" stroke="#164e65" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m57 19 16 28 7-28 7 28 16-28" fill="none" stroke="#bceff0" stroke-width="4"/>
+    <circle cx="80" cy="94" r="48" fill="url(#metal)" stroke="#654725" stroke-width="5"/>
+    <circle cx="80" cy="94" r="39" fill="url(#sea)" stroke="#f8dfa2" stroke-width="3"/>
+    <circle cx="80" cy="94" r="44" fill="none" stroke="#fff1bc" stroke-opacity=".7" stroke-width="1"/>
+    <g transform="translate(80 78) scale(1.18) translate(-80 -94)" filter="url(#wave-shadow)">
+    <path d="M38 109c2-29 17-49 39-51 16-2 26 6 24 17-1 9-10 13-17 8-4-3-4-9 0-12-11 0-19 10-19 20 9-7 20-8 29-3 10 5 15 16 29 13-3 19-17 29-39 29-19 0-35-7-46-21Z" fill="url(#wave)" stroke="#176d88" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M43 105c5-25 19-40 35-40 9 0 14 3 16 8M52 110c14-12 26-15 38-9 11 5 18 10 27 7" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+    <path d="M56 116c11-6 22-6 34-1m-21 7c9-2 18-1 27 3" fill="none" stroke="#b8f5f7" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <circle cx="108" cy="66" r="4" fill="#eaffff"/><circle cx="118" cy="77" r="2.5" fill="#b9f4f6"/><circle cx="103" cy="57" r="2" fill="#fff"/>
+    <path d="M112 43c4 4 5 7 3 10-2 2-6 1-7-1-2-3 1-6 4-9Z" fill="#d9ffff" stroke="#71c7d7" stroke-width="1.5"/>
+  </g>
+</svg>

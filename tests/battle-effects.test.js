@@ -38,6 +38,7 @@ function battle(player, enemy, options = {}) {
   const elements = new Map();
   const buttons = Array.from({ length: 4 }, element);
   const logs = [];
+  const enemyTeam = options.enemyTeam || [enemy];
   const saved = new Map([
     [player.id, { level: 50, ability: player.form.abilities[0], ...(options.hp === undefined ? {} : { hp: options.hp }) }],
     [enemy.id, { level: 50, ability: enemy.form.abilities[0] }]
@@ -50,7 +51,7 @@ function battle(player, enemy, options = {}) {
   const random = Object.create(Math);
   random.random = () => options.random ?? .5;
   const context = {
-    state, Math: random, gameMode: options.gameMode || "quick",
+    state, creatures: enemyTeam, Math: random, gameMode: options.gameMode || "quick",
     progress: { tonics: 0, orbs: options.orbs ?? 0, campaign: { unlockedCreatureIds: options.owned || [] } },
     document: { querySelectorAll: () => buttons, createElement: element },
     window: { setTimeout: (callback) => { callback(); return 1; } },
@@ -65,7 +66,7 @@ function battle(player, enemy, options = {}) {
     typeEffectiveness: () => 1,
     calculateDamage: (attacker, a, defender, d, selectedMove) => {
       context.lastMoveType = selectedMove.type;
-      return { damage: attacker === enemy ? (options.enemyDamage ?? 0) : 40, effectiveness: 2 };
+      return { damage: enemyTeam.includes(attacker) ? (options.enemyDamage ?? 0) : 40, effectiveness: 2 };
     },
     startMatch() { state.active = true; state.waiting = false; },
     finishMatch() { state.active = false; state.waiting = false; },
@@ -88,6 +89,42 @@ function battle(player, enemy, options = {}) {
     }
   };
 }
+
+test("gym leader teams enter in order and award victory only after the last Mon", async () => {
+  const player = creature("player", "Keen Eye", [move("Strike", "Normal", "Physical")]);
+  const first = creature("first", "Keen Eye", [move("Tackle", "Normal", "Physical")]);
+  const second = creature("second", "Snow Warning", [move("Tackle", "Normal", "Physical")]);
+  const g = battle(player, first, {
+    gameMode: "adventure", enemyDamage: 10, enemyTeam: [first, second],
+    currentEvent: { type: "gym", opponentName: "Gym Leader", enemyTeam: ["first", "second"] }
+  });
+  await g.turn();
+  await g.turn();
+  await g.turn();
+  assert.equal(g.state.active, true);
+  assert.equal(g.state.enemy.id, "second");
+  assert.equal(g.state.enemyHp, 100);
+  assert.equal(g.state.playerHp, 80, "the replacement does not attack on the defeated Mon's turn");
+  assert.ok(g.logs.includes("Snow began."), "the replacement's entry ability activates");
+  for (let turn = 0; turn < 3; turn++) await g.turn();
+  assert.equal(g.state.active, false);
+  assert.ok(g.logs.includes("Gym Leader sent out second!"));
+});
+
+test("entry hazards can defeat successive gym team members", async () => {
+  const player = creature("player", "Keen Eye", [move("Stealth Rock", "Rock"), move("Strike", "Normal", "Physical")]);
+  const team = ["first", "second", "third"].map((name) => creature(name, "Keen Eye", [move("Splash")]));
+  const g = battle(player, team[0], {
+    gameMode: "adventure", enemyTeam: team,
+    currentEvent: { type: "gym", opponentName: "Gym Leader", enemyTeam: team.map((mon) => mon.id) }
+  });
+  await g.turn(0);
+  g.context.typeEffectiveness = () => 8;
+  for (let turn = 0; turn < 3; turn++) await g.turn(1);
+  assert.equal(g.state.active, false);
+  assert.ok(g.logs.includes("Stealth Rock dealt 100 damage to second."));
+  assert.ok(g.logs.includes("Stealth Rock dealt 100 damage to third."));
+});
 
 test("regional weather starts Adventure battles and can be overridden by an entry ability", async () => {
   const water = creature("player", "Keen Eye", [move("Water Gun", "Water", "Special")]);

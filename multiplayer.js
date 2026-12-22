@@ -97,19 +97,27 @@
     const own = ownState();
     const visitor = fernlightWorld.localPosition(friend);
     const local = fernlightWorld.localPosition(own);
-    if (!visitor || !visitor.visible || !local?.visible ||
-        visitor.scene !== local.scene || visitor.place !== local.place) return;
+    const visible = visitor?.visible && local?.visible &&
+      visitor.scene === local.scene && visitor.place === local.place;
+    if (map.dataset.renderer === "3d") {
+      fernlight3d.setVisitor(visible ? visitor : null, worldView(), regionAreas);
+      return;
+    }
+    if (!visible) return;
     const avatar = document.createElement("div");
     avatar.className = "world-avatar friend-avatar";
     avatar.dataset.worldX = visitor.x;
     avatar.dataset.worldY = visitor.y;
-    const position = fernlightWorld.avatarPosition(visitor.x, visitor.y, fernlightWorld.cameraFor(worldView(), regionAreas));
+    const projection = typeof renderedWorldCamera === "undefined" ? undefined : renderedWorldCamera?.projection;
+    const position = fernlightWorld.avatarPosition(visitor.x, visitor.y,
+      fernlightWorld.cameraFor(worldView(), regionAreas, projection));
     avatar.style.left = `${position.left}%`;
     avatar.style.top = `${position.top}%`;
-    avatar.style.zIndex = visitor.x + visitor.y > local.x + local.y ? "3" : "1";
+    avatar.style.zIndex = (projection === "overhead"
+      ? visitor.y > local.y : visitor.x + visitor.y > local.x + local.y) ? "3" : "1";
     avatar.setAttribute("role", "img");
     avatar.setAttribute("aria-label", "Your friend");
-    avatar.innerHTML = fernlightWorld.avatarSvg(own.avatar);
+    avatar.innerHTML = fernlightWorld.overworldAvatarSvg(own.avatar);
     map.append(avatar);
   }
 

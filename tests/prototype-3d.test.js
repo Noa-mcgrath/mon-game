@@ -7,7 +7,8 @@ const THREE = require("three");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "prototype-3d.js"), "utf8");
 
-function prototype({ webgl = true, library = true } = {}) {
+function prototype({ webgl = true, library = true, modelLibrary = true, trainer = true, avatar,
+  campaign = { world: avatar ? { avatar } : null } } = {}) {
   class Element {
     constructor() { this.listeners = {}; this.children = []; this.hidden = false; }
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
@@ -22,7 +23,7 @@ function prototype({ webgl = true, library = true } = {}) {
     setPointerCapture() {}
   }
   const elements = Object.fromEntries(["prototype-dialog", "prototype-view", "prototype-message",
-    "home-prototype", "prototype-close"].map((id) => [id, new Element()]));
+    "prototype-status", "home-prototype", "prototype-close"].map((id) => [id, new Element()]));
   elements["prototype-view"].clientWidth = 1000;
   elements["prototype-view"].clientHeight = 600;
   const buttons = ["up", "left", "down", "right"].map((direction) => {
@@ -41,6 +42,7 @@ function prototype({ webgl = true, library = true } = {}) {
     constructor() {
       if (!webgl) throw new Error("WebGL unavailable");
       this.domElement = new Element();
+      this.shadowMap = {};
       renderers.push(this);
     }
     setPixelRatio() {}
@@ -48,11 +50,23 @@ function prototype({ webgl = true, library = true } = {}) {
     render(scene) { renders.push(scene); }
     dispose() { this.disposed = true; }
   }
-  vm.runInNewContext(source, {
+  const context = vm.createContext({
     THREE: library ? { ...THREE, WebGLRenderer: Renderer } : undefined,
     document: { getElementById: (id) => elements[id] },
-    window: win, console: { error: (...args) => errors.push(args) }
+    window: win, console: { error: (...args) => errors.push(args) },
+    mon3d: modelLibrary ? {
+      create(form) {
+        const model = new THREE.Group();
+        model.userData.form = form.name;
+        model.userData.modelReady = true;
+        return model;
+      },
+      release(model) { model?.clear(); }
+    } : undefined,
+    progress: { campaign }
   });
+  if (trainer) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "trainer-3d.js"), "utf8"), context);
+  vm.runInContext(source, context);
   function tick(time) {
     const [id, callback] = callbacks.entries().next().value;
     callbacks.delete(id);
@@ -71,6 +85,11 @@ test("3D prototype moves a trainer with Frostlet, supports controls, and cleans 
   const trainer = scene.getObjectByName("prototype-trainer");
   const frostlet = scene.getObjectByName("prototype-frostlet");
   assert.ok(trainer && frostlet);
+  assert.equal(frostlet.userData.form, "Frostlet");
+  assert.equal(p.elements["prototype-status"].textContent, "0 / 3 light shards");
+  assert.equal(scene.getObjectByName("prototype-shard-1").position.x, -7);
+  assert.equal(scene.getObjectByName("prototype-shard-2").position.x, 7);
+  assert.equal(scene.getObjectByName("prototype-shard-3").position.x, 6);
   p.tick(0);
   dialog.dispatch("keydown", { key: "d" });
   for (let i = 1; i <= 30; i++) p.tick(i * 50);
@@ -95,6 +114,11 @@ test("3D prototype moves a trainer with Frostlet, supports controls, and cleans 
   assert.equal(p.elements["home-prototype"].focused, true);
   p.elements["home-prototype"].dispatch("click");
   assert.equal(p.renders.at(-1).getObjectByName("prototype-trainer").position.x, 0);
+  const reopenedTrainer = p.renders.at(-1).getObjectByName("prototype-trainer");
+  dialog.dispatch("keydown", { key: "a" });
+  for (let i = 31; i <= 60; i++) p.tick(i * 50);
+  dialog.dispatch("keyup", { key: "a" });
+  assert.ok(reopenedTrainer.position.x > -3.5, "trees block the player from leaving the clearing");
   p.elements["prototype-close"].dispatch("click");
 });
 
@@ -110,10 +134,45 @@ test("3D prototype reports unavailable WebGL and remains closable", () => {
 });
 
 test("3D prototype explains when its library cannot load", () => {
-  const p = prototype({ library: false });
+  const p = prototype({ library: false, modelLibrary: false });
   p.elements["home-prototype"].dispatch("click");
   assert.equal(p.elements["prototype-message"].hidden, false);
   assert.match(p.elements["prototype-message"].textContent, /library could not load/i);
+  p.elements["prototype-close"].dispatch("click");
+});
+
+test("3D prototype reports missing dependencies without blaming WebGL", () => {
+  const p = prototype({ trainer: false });
+  p.elements["home-prototype"].dispatch("click");
+  assert.match(p.elements["prototype-message"].textContent, /trainer3d is not defined/i);
+  assert.doesNotMatch(p.elements["prototype-message"].textContent, /WebGL/);
+  p.elements["prototype-close"].dispatch("click");
+});
+
+test("3D prototype starts before a campaign has been initialized", () => {
+  const p = prototype({ campaign: null });
+  p.elements["home-prototype"].dispatch("click");
+  assert.equal(p.elements["prototype-message"].hidden, true);
+  assert.ok(p.renders.at(-1).getObjectByName("prototype-trainer"));
+  p.elements["prototype-close"].dispatch("click");
+});
+
+test("the prototype uses the selected trainer model and shadowed high-resolution rendering", () => {
+  const p = prototype({ avatar: { style: "girl", skin: "deep", hair: "blond" } });
+  p.elements["home-prototype"].dispatch("click");
+  const trainer = p.renders.at(-1).getObjectByName("prototype-trainer");
+  assert.ok(trainer.getObjectByName("ponytail"));
+  assert.ok(trainer.getObjectByName("shoulder-bag"));
+  assert.equal(p.renderers[0].shadowMap.enabled, true);
+  assert.equal(p.renderers[0].toneMapping, THREE.ACESFilmicToneMapping);
+  const leg = trainer.getObjectByName("left-leg");
+  p.tick(0);
+  p.elements["prototype-dialog"].dispatch("keydown", { key: "d" });
+  p.tick(50);
+  assert.notEqual(leg.rotation.x, 0);
+  p.elements["prototype-dialog"].dispatch("keyup", { key: "d" });
+  p.tick(100);
+  assert.equal(leg.rotation.x, 0, "the trainer returns to a standing pose");
   p.elements["prototype-close"].dispatch("click");
 });
 

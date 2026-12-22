@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Bell Badge medal: golden bell</title>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8b6"/><stop offset=".23" stop-color="#aa7725"/><stop offset=".48" stop-color="#fbe27a"/><stop offset=".74" stop-color="#80551f"/><stop offset="1" stop-color="#d9a83b"/></linearGradient>
+    <radialGradient id="face" cx=".3" cy=".2" r=".85"><stop stop-color="#fff9d1"/><stop offset="1" stop-color="#c59942"/></radialGradient>
+    <linearGradient id="bell" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#b47b23"/><stop offset=".22" stop-color="#ffe89a"/><stop offset=".45" stop-color="#f5ca53"/><stop offset=".7" stop-color="#b78028"/><stop offset="1" stop-color="#f8dc76"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#49331a" flood-opacity=".5"/></filter>
+    <filter id="bell-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#734718" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M56 17h48l-8 35H64Z" fill="#c59c35" stroke="#785a25" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m57 19 16 28 7-28 7 28 16-28" fill="none" stroke="#fff0a2" stroke-width="4"/>
+    <circle cx="80" cy="94" r="48" fill="url(#metal)" stroke="#654820" stroke-width="5"/>
+    <circle cx="80" cy="94" r="39" fill="url(#face)" stroke="#f9df88" stroke-width="3"/>
+    <circle cx="80" cy="94" r="44" fill="none" stroke="#fff4b6" stroke-opacity=".7" stroke-width="1"/>
+    <g transform="translate(80 85) scale(1.16) translate(-80 -94)" filter="url(#bell-shadow)">
+    <circle cx="80" cy="54" r="6" fill="url(#metal)" stroke="#8a5e25" stroke-width="2.5"/>
+    <circle cx="80" cy="121" r="8" fill="url(#bell)" stroke="#8a5e25" stroke-width="3"/>
+    <path d="M44 108c9-7 12-19 12-31 0-14 9-23 24-23s24 9 24 23c0 12 3 24 12 31l-2 7H46Z" fill="url(#bell)" stroke="#8a5e25" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 106q32 8 64 0l2 9q-34 7-68 0Z" fill="url(#metal)" stroke="#8a5e25" stroke-width="2"/>
+    <path d="M63 84c0-15 4-22 13-25m-19 52q23 5 46 0" fill="none" stroke="#fff9d3" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path d="m48 65-3-5m-2 13-6-2m75-6 3-5m2 13 6-2" stroke="#fff7c0" stroke-width="2" stroke-linecap="round"/>
+    <path d="M32 73q-7 8-6 18m102-18q7 8 6 18" fill="none" stroke="#ffe38a" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

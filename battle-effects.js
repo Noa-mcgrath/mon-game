@@ -765,9 +765,28 @@ function installBattleEffects() {
   function resolveFaints() {
     if (!state.active || !battle) return false;
     syncHealth();
-    if (battle.enemy.hp <= 0) {
-      finishMatch(true);
-      return false;
+    while (battle.enemy.hp <= 0) {
+      if (battle.enemyIndex + 1 >= battle.enemyTeam.length) {
+        finishMatch(true);
+        return false;
+      }
+      const previous = battle.enemy;
+      addLog(`${label(previous)} fainted.`);
+      if (player().trap?.source === previous) player().trap = null;
+      player().infatuated = false;
+      battle.enemy = battle.enemyTeam[++battle.enemyIndex];
+      state.enemy = battle.enemy.creature;
+      state.enemyLevel = battle.enemy.level;
+      state.enemyMoves = battle.enemy.moves;
+      setCreature("enemy", state.enemy, battle.enemy.hp, state.enemyLevel, battle.enemy.maxHp);
+      if (state.currentEvent?.opponentName) {
+        $("enemy-name").textContent = state.currentEvent.opponentName;
+        $("enemy-level").textContent = `Level ${state.enemyLevel} · ${label(battle.enemy)}`;
+      }
+      $("battle-message").textContent = `${state.currentEvent.opponentName} sent out ${label(battle.enemy)}!`;
+      addLog($("battle-message").textContent);
+      enter("enemy", battle.enemy);
+      syncHealth();
     }
     while (player().hp <= 0) {
       const next = legalSwitches()[0];
@@ -959,9 +978,16 @@ function installBattleEffects() {
     const wasActive = state.active;
     originalStart();
     if (wasActive || !state.active) return;
+    const enemyTeam = state.currentEvent?.enemyTeam
+      ? state.currentEvent.enemyTeam.map((id) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        if (!creature) throw new Error(`Unknown gym team creature: ${id}`);
+        return makeCombatant(creature, state.enemyLevel, true);
+      })
+      : [makeCombatant(state.enemy, state.enemyLevel, true)];
     battle = {
       party: state.team.map((creature) => makeCombatant(creature, currentLevel(creature))),
-      enemy: makeCombatant(state.enemy, state.enemyLevel, true),
+      enemyTeam, enemyIndex: 0, enemy: enemyTeam[0],
       sides: {
         player: { rocks: false, toxicSpikes: 0, tailwind: 0, fog: 0, mist: 0, veil: 0, wish: null },
         enemy: { rocks: false, toxicSpikes: 0, tailwind: 0, fog: 0, mist: 0, veil: 0, wish: null }

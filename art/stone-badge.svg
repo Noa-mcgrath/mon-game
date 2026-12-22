@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Stone Badge medal: rugged boulder</title>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1c8"/><stop offset=".25" stop-color="#8f6c47"/><stop offset=".48" stop-color="#e5c28a"/><stop offset=".75" stop-color="#624733"/><stop offset="1" stop-color="#c59c69"/></linearGradient>
+    <radialGradient id="face" cx=".3" cy=".2" r=".9"><stop stop-color="#eee0bf"/><stop offset="1" stop-color="#8f795c"/></radialGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8b27e"/><stop offset=".4" stop-color="#a5774c"/><stop offset="1" stop-color="#65452e"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#33251a" flood-opacity=".5"/></filter>
+    <filter id="rock-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#4f301b" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M56 17h48l-8 35H64Z" fill="#896c52" stroke="#584634" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m57 19 16 28 7-28 7 28 16-28" fill="none" stroke="#d9c7a6" stroke-width="4"/>
+    <circle cx="80" cy="94" r="48" fill="url(#metal)" stroke="#584331" stroke-width="5"/>
+    <circle cx="80" cy="94" r="39" fill="url(#face)" stroke="#d8bd8b" stroke-width="3"/>
+    <circle cx="80" cy="94" r="44" fill="none" stroke="#fff1d2" stroke-opacity=".6" stroke-width="1"/>
+    <g transform="translate(80 84) scale(1.16) translate(-80 -94)" filter="url(#rock-shadow)">
+    <path d="m36 102-8-7 3-13 9-6 10 5 2 12-6 10Zm79-18 7-11 11 2 4 11-7 9-12-1Z" fill="url(#rock)" stroke="#60432d" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="m41 102 7-25 18-18 25-3 22 13 9 23-5 23-18 14-32-2-22-12Z" fill="url(#rock)" stroke="#60432d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m48 77 18-18 25-3 7 12-24 8-14 15-16 7Z" fill="#e1bd89" opacity=".7"/>
+    <path d="m98 68 15 1 9 23-5 23-19 3 4-21-9-13Z" fill="#66452e" opacity=".55"/>
+    <path d="m44 103 16-12 14 12 24 15-30 9-22-12Z" fill="#8d623e" opacity=".65"/>
+    <path d="m74 76 8 7-5 8 8 8m16-2-9-4-4-8M59 91l2 9 9 4m26 13-8-6" fill="none" stroke="#6d4c32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m54 78 13-13 12-2m24 13 6 5m-51 27 8 5" fill="none" stroke="#f1d2a0" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

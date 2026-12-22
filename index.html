@@ -145,6 +145,10 @@
         radial-gradient(ellipse at 50% 87%, #75844d24 0 20%, transparent 57%),
         linear-gradient(180deg, #222b2733, transparent 70%);
     }
+    .battle-3d-view { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+    .battle-3d-view canvas { display: block; width: 100%; height: 100%; }
+    .battle-stage.battle-3d-active .creature-art { visibility: hidden; }
+    .battle-stage.battle-3d-active::before, .battle-stage.battle-3d-active::after { display: none; }
     .battle-stage::before, .battle-stage::after { position: absolute; right: 7%; bottom: 42px; left: 7%; height: 1px; content: ""; background: linear-gradient(90deg, transparent, #64715980, transparent); }
     .battle-stage::after { right: 16%; bottom: 25px; left: 16%; opacity: .5; }
     .combatant { position: relative; z-index: 1; display: flex; align-items: center; gap: 18px; width: min(390px, 78%); }
@@ -319,6 +323,15 @@
     .campaign-progress strong { color: var(--lime); }
     .campaign-intro { display: grid; gap: 4px; padding: 14px 20px 0; color: var(--muted); font-size: 12px; }
     .campaign-intro p { margin: 0; }
+    .gym-badge-display { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: #f3e5b3; font-weight: 700; }
+    .gym-badge-display[hidden] { display: none; }
+    .gym-badge-item { display: flex; align-items: center; gap: 10px; }
+    .gym-badge-display img { width: 72px; height: 72px; flex: 0 0 auto; filter: drop-shadow(0 4px 3px #1118); }
+    .fields-badge-display { display: flex; align-items: center; gap: 10px; color: #f3e5b3; font-weight: 700; }
+    .fields-badge-display[hidden] { display: none; }
+    .fields-badge-display img { width: 72px; height: 72px; flex: 0 0 auto; filter: drop-shadow(0 4px 3px #1118); }
+    .badge-award { padding: 10px 20px; border-top: 1px solid var(--line); background: #25372a; font-size: 14px; }
+    .badge-award img { width: 100px; height: 100px; filter: drop-shadow(0 5px 4px #111b); }
     .campaign-map { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 15px 18px; }
     .campaign-stop { min-width: 0; min-height: 100px; padding: 9px; border: 1px solid #6a7968; border-radius: 11px; background: #27382f center / cover; color: #f0f3ef; text-align: left; text-shadow: 0 1px 3px #000; }
     button.campaign-stop { cursor: pointer; }
@@ -356,15 +369,12 @@
     .arena-open .battle-stage {
       min-height: 510px; padding: 30px clamp(18px, 5vw, 64px) 65px;
       background:
-        radial-gradient(ellipse at 72% 5%, #fff4bb45, transparent 35%),
-        radial-gradient(ellipse at 18% 24%, #a4dfec24, transparent 34%),
-        repeating-linear-gradient(105deg, transparent 0 11%, #e0ffec12 11.2% 12%, transparent 12.2% 23%),
-        linear-gradient(180deg, #304a60 0%, #678c82 43%, #426458 44%, #1b302c 100%);
+        linear-gradient(180deg, #718481 0%, #9da69a 40%, #737f6a 41%, #49594d 100%);
     }
     .arena-open .battle-stage::before, .arena-open .battle-stage::after {
-      right: auto; bottom: auto; left: auto; width: 42%; height: 22%; border: 2px solid #c9efbc70;
-      border-radius: 50%; background: radial-gradient(ellipse, #bce2a344, #6d94764a 55%, #1c373300 72%);
-      box-shadow: 0 12px 0 #172e2b55;
+      right: auto; bottom: auto; left: auto; width: 42%; height: 22%; border: 1px solid #b1b8a277;
+      border-radius: 50%; background: #88958024;
+      box-shadow: inset 0 2px 6px #dce5d51c, 0 3px 7px #17231e24;
     }
     .arena-open .battle-stage::before { top: 29%; right: 3%; }
     .arena-open .battle-stage::after { bottom: 11%; left: 3%; width: 49%; height: 25%; opacity: 1; }
@@ -377,13 +387,15 @@
       background: none; box-shadow: none; overflow: visible;
     }
     .arena-open .combatant-info {
-      min-width: 0; padding: 12px 14px; border: 1px solid #a9c5ae80; border-radius: 12px;
-      background: linear-gradient(145deg, #304b3feb, #172620f2); box-shadow: inset 0 1px #e7ffd326, 0 4px 0 #10211b, 0 8px 20px #0005;
+      min-width: 0; padding: 12px 14px; border: 3px solid #49635a; border-radius: 9px;
+      background: #f3f2d9; color: #273f38; box-shadow: inset 0 0 0 2px #fffbea, 0 4px 0 #49635a;
     }
+    .arena-open .combatant-info .level, .arena-open .combatant-info .health-text { color: #49635a; }
+    .arena-open .combatant-info .element { border-color: #9faf91; color: #49635a; }
     .arena-open .health-track { width: clamp(70px, 10vw, 145px); }
     .arena-open .battle-message {
-      right: 16px; bottom: 12px; left: 16px; padding: 10px 15px; border: 1px solid #75978a;
-      border-radius: 10px; background: #101e1ceF; color: #f0f3ef; font-size: 13px;
+      right: 16px; bottom: 12px; left: 16px; padding: 10px 15px; border: 3px solid #49635a;
+      border-radius: 9px; background: #f3f2d9; color: #273f38; font-size: 13px;
     }
     .arena-open:not(.adventure-arena) #use-tonic, .arena-open:not(.adventure-arena) #use-orb,
     .arena-open #reset-button, .arena-open #return-to-map { display: none; }
@@ -484,15 +496,17 @@
     .world-heading h2::before { content: "✦"; color: #f0d47d; font-size: 12px; }
     .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
     .world-map { position: absolute; top: 50%; left: 50%; width: min(100%, 166.6667vh); width: min(100%, 166.6667dvh); aspect-ratio: 5 / 3; overflow: hidden; background: #263b3b; transform: translate(-50%, -50%); outline-offset: -3px; touch-action: manipulation; }
-    .world-map > canvas { display: block; width: 100%; height: 100%; }
+    .world-map > canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+    .world-map[data-renderer="3d"] > canvas { image-rendering: auto; filter: none; }
+    .world-map[data-renderer="3d"] > .world-avatar:not(.friend-avatar) { visibility: hidden; }
     .world-map > canvas:not(.world-foreground) { filter: saturate(1.08) contrast(1.03) brightness(1.02); }
     [data-direction] { touch-action: none; }
     .world-map > .world-foreground { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
     .world-map > canvas.world-pan { position: absolute; width: 116%; height: 120%; left: -8%; top: -10%; }
-    .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; }
-    .world-avatar svg { width: 64%; height: 94%; transform: perspective(350px) rotateX(7deg); transform-origin: center bottom; filter: drop-shadow(0 2px 2px #07110d99); }
+    .world-avatar { position: absolute; z-index: 2; width: 10%; height: 16.6667%; display: grid; place-items: center; pointer-events: none; }
+    .world-avatar svg { width: 64%; height: 94%; transform-origin: center bottom; }
     .world-avatar.world-walking svg { animation: world-walk .3s ease-in-out infinite alternate; }
-    @keyframes world-walk { to { transform: perspective(350px) rotateX(7deg) translateY(-4px) rotate(2deg); } }
+    @keyframes world-walk { to { transform: translateY(-3px) rotate(2deg); } }
     .world-partner { position: absolute; width: 10%; height: 16.6667%; display: grid; place-items: center; filter: drop-shadow(0 5px 4px #07110dcc); pointer-events: none; font-size: clamp(16px, 4vw, 36px); }
     .world-mount { z-index: 1; }
     .world-mount::before { content: ""; position: absolute; bottom: 3%; width: 80%; height: 23%; border: 2px solid #d5f8ee; border-radius: 50%; background: #64c3c6aa; box-shadow: 0 0 0 4px #a5e5dc77; }
@@ -501,6 +515,10 @@
     .world-hud-bottom { position: absolute; z-index: 5; right: 0; bottom: 0; left: 0; max-height: 55%; overflow-y: auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #101b18ee 40%); }
     .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
     .world-controls button { min-width: 46px; }
+    .world-sprint { min-width: 70px !important; }
+    .world-sprint[aria-pressed="true"] { border-color: #dff7a7; background: #91c83d33; color: #efffc7; box-shadow: 0 0 14px #91c83d55; }
+    .world-stamina { width: min(180px, 42vw); height: 7px; margin: 7px auto 0; overflow: hidden; border: 1px solid #dcebbd55; border-radius: 99px; background: #101912aa; }
+    .world-stamina span { display: block; width: 100%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #91c83d, #dff7a7); transition: width .08s linear; }
     .world-message { margin: 8px 0 0; color: #e4eedc; font-size: 13px; text-shadow: 0 1px 3px #000; }
     .monstore[hidden] { display: none; }
     .monstore { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #202b23; }
@@ -512,7 +530,7 @@
     .storage-list button { text-align: left; }
     .character-setup { max-width: 680px; margin: auto; }
     .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
-    .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: #344c36; }
+    .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: radial-gradient(circle at 50% 38%, #78945a 0 18%, #445e43 19% 52%, #28382e 53%); box-shadow: inset 0 0 0 1px #a9c28b55, inset 0 -18px 30px #17251db3; }
     .character-preview svg { width: 100%; max-height: 190px; }
     .professor-preview { display: grid; place-items: center; width: 90px; height: 130px; margin-top: 6px; border-radius: 12px; background: #344c36; }
     .professor-preview svg { width: 100%; height: 100%; }
@@ -530,6 +548,7 @@
     .prototype-header p { font-size: 12px; }
     .prototype-controls { right: 0; bottom: 0; left: 0; justify-content: center; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #10221fdd); }
     .prototype-controls button { min-width: 46px; touch-action: none; }
+    .prototype-status { position: absolute; z-index: 1; right: 12px; bottom: 78px; padding: 8px 11px; border: 1px solid #d5efae55; border-radius: 999px; background: #10221fdd; color: #f1f5c9; font-size: 12px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 6px 18px #10221f55; }
     .prototype-message { position: absolute; z-index: 2; top: 50%; left: 50%; width: min(90%, 500px); transform: translate(-50%, -50%); text-align: center; text-shadow: 0 1px 3px #000; }
     .screen-fade { position: fixed; z-index: 50; inset: 0; background: #000; animation: wake-fade 1.4s ease both; pointer-events: all; }
     @keyframes wake-fade { 0%, 45% { opacity: 1; } 100% { opacity: 0; } }
@@ -694,7 +713,7 @@
         <div class="onboarding-screen onboarding-start" id="onboarding-start">
           <div class="eyebrow">A new journey awaits</div>
           <h1 id="onboarding-title">Welcome to Asterwild.</h1>
-          <p>Meet the people and Mon of this region, build a team of your own, and discover what is disturbing the wilds.</p>
+          <p>Your thirteenth birthday begins a journey alongside Asterwild’s Asteriamons. Choose a lifelong partner, explore the region, and uncover a mystery in the wilds.</p>
           <div class="onboarding-actions">
             <button class="onboarding-primary" id="begin-adventure" type="button">BEGIN ADVENTURE</button>
           </div>
@@ -721,9 +740,9 @@
         </div>
         <div class="onboarding-screen starter-selection" id="onboarding-starters" tabindex="-1" hidden>
           <div class="eyebrow">Your first companion</div>
-          <h2>Choose your starter Mon</h2>
-          <p>Professor Narsturk welcomes you to the lab. Choose one as your first companion; the others will remain available in Quick Battle.</p>
-          <div class="starter-options" id="starter-options" role="group" aria-label="Choose one starter Mon"></div>
+          <h2>Choose your starter Asteriamon</h2>
+          <p>On your thirteenth birthday, choose one of these three Asteriamons to become your lifelong partner.</p>
+          <div class="starter-options" id="starter-options" role="group" aria-label="Choose one starter Asteriamon"></div>
           <button class="starter-confirm" id="confirm-starter" type="button" disabled>CHOOSE YOUR STARTER</button>
         </div>
         <div class="onboarding-screen character-setup" id="character-setup" hidden>
@@ -737,7 +756,7 @@
                 <select id="character-style"><option value="boy">Boy</option><option value="girl">Girl</option></select>
               </label>
               <label>Age
-                <input id="character-age" type="number" min="1" max="120" value="12" required>
+                <input id="character-age" type="number" min="1" max="120" value="13" required>
               </label>
               <label>Skin tone
                 <select id="character-skin"><option value="light">Light</option><option value="warm">Warm</option><option value="tan">Tan</option><option value="brown">Brown</option><option value="deep">Deep</option></select>
@@ -774,14 +793,16 @@
         </div>
         <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Walk into doors to enter. Use arrow keys or WASD to move, Enter or Space to interact."></div>
         <div class="world-hud-bottom">
-          <p class="world-help">Walk into doors to enter. Hold arrow keys or WASD to move, combine directions to walk diagonally, and use Enter or Space to interact. You can also hold the controls below.</p>
+          <p class="world-help">Walk into doors to enter. Hold arrow keys or WASD to move, combine directions to walk diagonally, hold Shift or SPRINT to run, and use Enter or Space to interact.</p>
           <div class="world-controls" aria-label="Map controls">
             <button class="onboarding-secondary" data-direction="up" type="button" aria-label="Move up">↑</button>
             <button class="onboarding-secondary" data-direction="left" type="button" aria-label="Move left">←</button>
             <button class="onboarding-secondary" data-direction="down" type="button" aria-label="Move down">↓</button>
             <button class="onboarding-secondary" data-direction="right" type="button" aria-label="Move right">→</button>
+            <button class="onboarding-primary world-sprint" id="world-sprint" type="button" aria-pressed="false" aria-label="Hold to sprint">SPRINT</button>
             <button class="onboarding-primary" id="world-interact" type="button">INTERACT</button>
           </div>
+          <div class="world-stamina" id="world-stamina" role="progressbar" aria-label="Sprint stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span></span></div>
           <p class="world-message" id="world-message" role="status"></p>
           <div class="monstore" id="monstore" aria-label="Monstore" hidden>
             <h3>Monstore</h3>
@@ -849,6 +870,11 @@
         <div class="campaign-intro">
           <p>Visit unlocked towns for their nurseries and gyms. Routes boost their listed move types by 20% for both sides. Adventure HP persists; status conditions and move PP reset after battle.</p>
           <p id="campaign-story">A strange disturbance is spreading through the region’s wilds.</p>
+          <div class="fields-badge-display" id="fields-badge" hidden>
+            <img src="art/fields-badge.svg" alt="Three-flower Fields Badge medal">
+            <span>Fields Badge</span>
+          </div>
+          <div class="gym-badge-display" id="gym-badge-display" hidden></div>
         </div>
         <div class="campaign-map" id="campaign-map" aria-label="Adventure route map"></div>
         <div class="campaign-next" aria-live="polite">
@@ -876,6 +902,7 @@
             <p class="battle-terrain" id="battle-terrain"></p>
             <p class="battle-conditions" id="battle-conditions" aria-live="polite"></p>
             <div class="battle-stage" id="battle-stage" aria-live="polite">
+              <div class="battle-3d-view" id="battle-3d-view" aria-hidden="true"></div>
               <div class="combatant enemy" id="enemy-card">
                 <div class="creature-art" id="enemy-art" style="--tint:#78a9c8">🦉</div>
                 <div class="combatant-info">
@@ -901,6 +928,14 @@
                 </div>
               </div>
               <div class="battle-message" id="battle-message">Choose your party to get started.</div>
+            </div>
+            <div class="gym-badge-display badge-award" id="gym-badge-award" hidden>
+              <img id="gym-badge-award-icon" src="art/fields-badge.svg" alt="">
+              <span id="gym-badge-award-name">Gym Badge earned!</span>
+            </div>
+            <div class="fields-badge-display badge-award" id="fields-badge-award" hidden>
+              <img src="art/fields-badge.svg" alt="Three-flower Fields Badge medal">
+              <span>Fields Badge earned!</span>
             </div>
             <div class="battle-controls" id="battle-controls">
               <button class="move-button" data-move="0" disabled><span><strong>Move one</strong><small>Waiting for battle</small></span><span class="move-power">—</span></button>
@@ -1001,11 +1036,12 @@
     <div class="prototype-header">
       <div>
         <h2 id="prototype-title">Frostlet's 3D clearing</h2>
-        <p id="prototype-help">Move with WASD, arrow keys, or the controls below. This demo does not change your save.</p>
+        <p id="prototype-help">Move with WASD, arrow keys, or the controls below. Hold Shift to sprint; trees block the path. This demo does not change your save.</p>
       </div>
       <button class="onboarding-secondary" id="prototype-close" type="button">EXIT DEMO</button>
     </div>
     <p class="prototype-message" id="prototype-message" role="status" hidden></p>
+    <div class="prototype-status" id="prototype-status" aria-live="polite">0 / 3 light shards</div>
     <div class="prototype-controls" aria-label="3D demo movement controls">
       <button class="onboarding-secondary" data-prototype-direction="up" type="button" aria-label="Move up">↑</button>
       <button class="onboarding-secondary" data-prototype-direction="left" type="button" aria-label="Move left">←</button>
@@ -1096,7 +1132,10 @@
   <script src="battle-effects.js"></script>
   <script src="fernlight-world.js"></script>
   <script src="vendor/three/three.min.js"></script>
+  <script src="mon-3d.js"></script>
+  <script src="trainer-3d.js"></script>
   <script src="fernlight-3d.js"></script>
+  <script src="battle-3d.js"></script>
   <script>
     const creatures = [
       {
@@ -1229,49 +1268,53 @@
         route: "Route 1 · Fernlight Way", town: "Brackenport Town", wildLevel: 3, wildReward: "dunewing",
         terrain: { name: "Woodland", types: ["Grass", "Flying"], art: "forest" },
         trainer: "Rookie Noel", trainerId: "venom-court", trainerLevel: 4,
-        gym: "Brackenport Gym", leader: "Maren", gymId: "autumn-flame", gymLevel: 6, badge: "Verdant Badge"
+        gym: "Brackenport Gym", leader: "Maren", gymTeam: ["winter-grove", "autumn-flame"], gymLevel: 6, badge: "Fields Badge", badgeId: "fields"
       },
       {
         route: "Route 2 · Glasswater Causeway", town: "Tideglass Town", wildLevel: 7,
         terrain: { name: "Waterway", types: ["Water"], art: "water" },
         trainer: "Fisher Soren", trainerId: "living-caldera", trainerLevel: 8,
-        gym: "Tideglass Gym", leader: "Neris", gymId: "river-champion", gymLevel: 10, badge: "Tide Badge"
+        gym: "Tideglass Gym", leader: "Neris", gymTeam: ["current-weaver", "river-sovereign", "river-champion"], gymLevel: 10, badge: "Tidal Badge", badgeId: "tide"
       },
       {
         route: "Route 3 · Frostline Pass", town: "Frostwatch Town", wildLevel: 12,
         terrain: { name: "Snowy pass", types: ["Ice"], art: "frost", weather: "snow" },
         trainer: "Scout Eira", trainerId: "storm-phantom", trainerLevel: 14,
-        gym: "Frostwatch Gym", leader: "Oryn", gymId: "rime-drake", gymLevel: 16, badge: "Frost Badge"
+        gym: "Frostwatch Gym", leader: "Oryn", gymTeam: ["frost-swan", "glacier-sentinel", "frostfire-quills", "rime-drake"], gymLevel: 16, badge: "Frost Badge", badgeId: "frost"
       },
       {
         route: "Route 4 · Moonfall Cliffs", town: "Stoneveil Town", wildLevel: 19, wildReward: "midnight-watch",
         terrain: { name: "Rocky cliffs", types: ["Rock", "Ghost"], art: "cliffs", weather: "sand" },
         trainer: "Miner Cal", trainerId: "dunewing", trainerLevel: 20,
-        gym: "Stoneveil Gym", leader: "Petra", gymId: "midnight-watch", gymLevel: 22, badge: "Stone Badge"
+        gym: "Stoneveil Gym", leader: "Petra", gymTeam: ["walking-badlands", "deep-miner", "walking-badlands", "midnight-watch"], gymLevel: 22, badge: "Stone Badge", badgeId: "stone"
       },
       {
         route: "Route 5 · Bellvine Trail", town: "Bellspire Town", wildLevel: 25,
         terrain: { name: "Flowering trail", types: ["Grass", "Fairy"], art: "bellvine" },
         trainer: "Courier Pella", trainerId: "chiming-court", trainerLevel: 26,
-        gym: "Bellspire Gym", leader: "Elio", gymId: "chiming-court", gymLevel: 28, badge: "Bell Badge"
+        gym: "Bellspire Gym", leader: "Elio", gymTeam: ["tidewish", "tatterimp-line", "chimlet-line", "sipbud-line", "chiming-court"], gymLevel: 28, badge: "Bell Badge", badgeId: "bell"
       },
       {
         route: "Route 6 · Thunderbloom Road", town: "Stormcross Town", wildLevel: 31,
         terrain: { name: "Stormy hills", types: ["Electric", "Flying"], art: "storm", weather: "rain" },
         trainer: "Ranger Venn", trainerId: "river-champion", trainerLevel: 32,
-        gym: "Stormcross Gym", leader: "Vela", gymId: "storm-phantom", gymLevel: 34, badge: "Storm Badge"
+        gym: "Stormcross Gym", leader: "Vela", gymTeam: ["flashrunner-line", "storm-phantom", "flashrunner-line", "storm-phantom", "flashrunner-line", "storm-phantom"], gymLevel: 34, badge: "Storm Badge", badgeId: "storm"
       },
       {
         route: "Route 7 · Mireglass Trail", town: "Mirecrest Town", wildLevel: 38,
         terrain: { name: "Misty marsh", types: ["Poison", "Ghost"], art: "mire" },
-        trainer: "Herbalist Sable", trainerId: "midnight-watch", trainerLevel: 39,
-        gym: "Mirecrest Gym", leader: "Sable", gymId: "venom-court", gymLevel: 41, badge: "Mire Badge"
+        trainer: "Herbalist Rowan", trainerId: "midnight-watch", trainerLevel: 39,
+        gym: "Mirecrest Gym", leader: "Dax", gymTeam: ["living-furnace", "buried-kiln", "frostfire-quills", "autumn-flame", "sulfur-spring", "living-caldera"],
+        gymLevel: 41, badge: "Caldera Badge", badgeId: "caldera",
+        gymTerrain: { name: "Caldera Gym", types: ["Fire"], art: "mire", weather: "sun" }
       },
       {
         route: "Route 8 · Caldera Rise", town: "Emberwake Town", wildLevel: 48, wildReward: "living-caldera",
         terrain: { name: "Volcanic springs", types: ["Fire", "Water"], art: "caldera", weather: "sun" },
         trainer: "Summit Guide Taro", trainerId: "river-champion", trainerLevel: 49,
-        gym: "Emberwake Gym", leader: "Dax", gymId: "living-caldera", gymLevel: 52, badge: "Caldera Badge"
+        gym: "Emberwake Gym", leader: "Sable", gymTeam: ["sulfur-spring", "sipbud-line", "mindfang-serpent", "glowglass-line", "sulfur-spring", "venom-court"],
+        gymLevel: 52, badge: "Toxin Badge", badgeId: "toxin",
+        gymTerrain: { name: "Toxin Gym", types: ["Poison"], art: "caldera" }
       }
     ];
     const newWildHabitats = [
@@ -1291,8 +1334,12 @@
         id: `route-${chapterNumber}-wild`, type: "wild", title: chapter.route, location: chapter.route,
         level: chapter.wildLevel, rewardCreatureId: chapter.wildReward, terrain: chapter.terrain, newWildPool: newWildHabitats[index],
         description: chapterNumber === 1
-          ? "Your first route is full of curious wild creatures. Catch them with Mon Orbs or win the encounter to continue."
-          : "Explore the route, battle a wild Mon, and keep an eye out for signs of the region-wide disturbance."
+          ? "Your first route is full of curious wild Asteriamons. Some seem unusually restless. Catch them with Mon Orbs or win the encounter to continue."
+          : "Explore the route, battle a wild Mon, and keep an eye out for signs of the region-wide disturbance.",
+        ...(chapterNumber === 1 ? {
+          introText: "The path falls unnaturally quiet. A nearby wild Asteriamon trembles as the color drains from the grass around it.",
+          outcomeText: "After the encounter, the Asteriamon calms, but the drained grass stays pale. Maren approaches and introduces herself as Brackenport's Gym Leader. She has seen the same disturbance and asks you to meet her at Brackenport Gym. “My three Gym trainers will test your might before you challenge me for the Fields Badge.”"
+        } : {})
       });
       campaignEvents.push({
         id: `route-${chapterNumber}-trainer`, type: "trainer", title: chapter.trainer, location: chapter.route,
@@ -1301,21 +1348,41 @@
       });
       campaignEvents.push({
         id: `gym-${chapterNumber}`, type: "gym", title: chapter.gym, location: chapter.town,
-        enemyId: chapter.gymId, level: chapter.gymLevel, opponentName: `Gym Leader ${chapter.leader}`, terrain: chapter.terrain,
-        badge: chapter.badge, description: `Challenge ${chapter.leader} for the ${chapter.badge}.`
+        enemyId: chapter.gymTeam[0], enemyTeam: chapter.gymTeam, level: chapter.gymLevel, opponentName: `Gym Leader ${chapter.leader}`, terrain: chapter.gymTerrain || chapter.terrain,
+        badge: chapter.badge, badgeId: chapter.badgeId,
+        description: chapterNumber === 1
+          ? "Defeat Maren's three Gym trainers, then challenge her for the Fields Badge."
+          : `Challenge ${chapter.leader} for the ${chapter.badge}.`,
+        ...(chapterNumber === 1 ? {
+          introText: "Gym Leader Maren mentions the pale grass you saw on Route 1. “The wild Asteriamon seemed uneasy, too. I don't know what's causing it, but I want to see how you and your partner face a challenge together.”",
+          outcomeText: "Maren awards you the Fields Badge. “Your partner trusted you, and you trusted them. That's what this badge should represent.” She adds that the pale patch on Route 1 has not recovered and promises to alert Professor Narsturk. Your first badge is also your first lead: something is disturbing the habitats."
+        } : {})
       });
       if ([2, 5, 8].includes(chapterNumber)) {
         const clue = [2, 5, 8].indexOf(chapterNumber) + 1;
+        const storyBeat = [
+          {
+            description: "A masked crew is siphoning energy from wild habitats. Their symbol is a dark ring around a falling star—the same emblem Viola wore when she challenged you outside the lab.",
+            introText: "You catch a Gloam Accord agent siphoning energy from a damaged habitat. The falling-star emblem on their cloak matches the one Viola wore outside the lab.",
+            outcomeText: "The agent drops a map marked with other drained habitats. Viola's connection to the Accord is no coincidence, but you still do not know what she intends."
+          },
+          {
+            description: "The stolen energy is being routed to the Heartroot, the source of the region’s wild energy. Viola claims binding it will let her protect every Asteriamon.",
+            introText: "An Accord operative guards research notes about the Heartroot. They insist Viola’s plan is the only way to keep Asteriamons safe.",
+            outcomeText: "The notes reveal the binding would control every wild Asteriamon and could damage the Heartroot itself. Protection without choice may become another kind of harm."
+          },
+          {
+            description: "The Accord is moving on the League. Viola plans to use the Champion’s ceremony as cover to seize the Heartroot.",
+            introText: "The Gloam Accord Vanguard is destroying evidence and moving supplies toward the Heartroot. You stop them before they can leave.",
+            outcomeText: "The Vanguard’s route confirms Viola is leading the move toward the Heartroot. The trainer who challenged you outside the lab is at the center of the crisis."
+          }
+        ][clue - 1];
         campaignEvents.push({
           id: `gloam-clue-${clue}`, type: "story", title: `Gloam Accord lead ${clue}`, location: chapter.town,
           enemyId: clue === 3 ? "living-caldera" : "storm-phantom", level: chapter.gymLevel + 2,
           terrain: chapter.terrain,
           opponentName: clue === 3 ? "Gloam Accord Vanguard" : `Gloam Accord Agent ${clue === 1 ? "Cinder" : "Ives"}`,
-          description: [
-            "A masked crew is siphoning energy from wild habitats. Their symbol is a dark ring around a falling star.",
-            "You uncover their plan: the Gloam Accord wants to bind the Heartroot, the source of the region’s wild energy.",
-            "The Accord is moving on the League. Viola, its leader, plans to use the Champion’s gathering as cover to seize the Heartroot."
-          ][clue - 1]
+          ...storyBeat
         });
       }
     });
@@ -1333,13 +1400,16 @@
       {
         id: "champion", type: "champion", title: "The Champion", location: "Asterwild League",
         enemyId: "storm-phantom", level: 74, opponentName: "Champion Sol",
-        description: "The final League battle. Win the title, then answer the call from the Heartroot."
+        description: "The final League battle. Win the title, then answer the call from the Heartroot.",
+        outcomeText: "Champion Sol recognizes you as Asterwild’s new Champion. Before the ceremony can begin, a pulse from the Heartroot shakes the League grounds. Professor Narsturk urges you to hurry to the sanctuary."
       },
       {
         id: "gloam-finale", type: "villain", title: "The Heartroot", location: "Heartroot Sanctuary",
         enemyId: "living-caldera", level: 80, opponentName: "Viola",
         terrain: { name: "Heartroot Sanctuary", types: ["Grass", "Fairy"], art: "bellvine" },
-        description: "Viola, leader of the Gloam Accord, intends to control every wild Mon by binding the Heartroot. Stop her and restore the region."
+        description: "Viola believes binding the Heartroot will let her protect every wild Asteriamon. The ritual is already hurting the habitats. Stop her and free the Heartroot.",
+        introText: "At the sanctuary, you recognize Viola from the lab. She stands beside the Heartroot binding device. “I lead the Gloam Accord. I thought binding the Heartroot was the only way to protect every Asteriamon from harm.”",
+        outcomeText: "Defeated, Viola sees your partner stand beside you by choice, not command. She shuts down the binding device. The Heartroot’s pulse steadies, and energy begins returning to the habitats. Viola turns over the Accord’s records and accepts responsibility as she helps repair the damage. You return to Fernlight as Asterwild’s Champion. The five-year ceremonial tournament awaits in the future."
       }
     );
     const towns = [
@@ -1398,7 +1468,12 @@
     const STARTING_COINS = 300;
     const STARTING_ORBS = 3;
     const TRAINER_REMATCH_MS = 24 * 60 * 60 * 1000;
-    const state = { team: [], playerIndex: 0, enemy: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
+    const firstGymTrainers = [
+      { id: "fields-trainer-1", opponentName: "Gym Trainer Alder", enemyId: "wind-courier", level: 4, x: 3, y: 3 },
+      { id: "fields-trainer-2", opponentName: "Gym Trainer Briar", enemyId: "winter-grove", level: 5, x: 5, y: 3 },
+      { id: "fields-trainer-3", opponentName: "Gym Trainer Clover", enemyId: "sunlace-line", level: 5, x: 7, y: 3 }
+    ];
+    const state = { team: [], playerIndex: 0, enemy: null, enemyMoves: [], pendingEventOverride: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
     const $ = (id) => document.getElementById(id);
     const teamList = $("team-list");
     const rosterList = $("roster-list");
@@ -1416,25 +1491,29 @@
     let partnerPosition = null;
     let walkingPosition = null;
     let renderedWorldCamera = null;
+    let worldFacing = "down";
     const heldWorldKeys = new Map();
     const heldWorldPointers = new Map();
+    let worldSprintHeld = false;
+    let worldSprintStamina = 100;
     let worldWalkFrame = null;
     let lastWorldWalkTime = null;
     const introDialogue = [
-      { label: "Asterwild Field Research Center", text: "Welcome to Asterwild! I’m Professor Narsturk, and this is my companion Chipling. Together we study the remarkable Mon who inhabit our region." },
-      { label: "Meet Chipling", text: "Chipling is a curious little Mon who loves exploring ancient stonework. Like Chipling, every Mon in Asterwild has its own story, strengths, and personality." },
-      { label: "The world of Asterwild", text: "Asterwild is a region of lively towns, quiet forests, high mountain passes, and rivers that shine beneath the moon. Mon are our neighbors. We learn from them, care for them, and travel with them." },
-      { label: "Growing together", text: "A strong bond matters just as much as a strong move. As your Mon gain experience, they’ll grow, learn new techniques, and sometimes evolve into remarkable new forms." },
-      { label: "The road ahead", text: "Trainers across the region will test your teamwork, and eight Gym Leaders guard badges that mark your progress. Earn them all and you may challenge the Elite Four, then the Champion. But this journey isn’t only about battles: pay attention to the people and wilds around you." },
-      { label: "A mystery in the wilds", scene: "mystery", text: "Lately, habitats have been losing their natural energy. Someone calling themselves the Gloam Accord is leaving strange signs behind. The clues may point toward the Heartroot, a place woven into Asterwild’s oldest legends. Your choices and the friends you make could help protect the whole region." },
-      { label: "Your journey begins", text: "Tomorrow your journey begins in Fernlight Town. Come visit Chipling and me at the lab after you leave home, and together we’ll find your first companion." }
+      { label: "Asterwild Field Research Center", text: "Welcome to Asterwild! I’m Professor Narsturk, and this is my companion Chipling. Together we study the remarkable Asteriamons who share our region." },
+      { label: "A shared home", text: "Humans and Asteriamons have lived alongside one another for generations. Asteriamons know humans can protect them, but also understand the harm people are capable of. That is why caring for Asteriamons and their habitats matters so much." },
+      { label: "A rite of passage", text: "In Asterwild, trainers begin their journey at thirteen. On your thirteenth birthday, you’ll choose one of three Asteriamons to become your lifelong partner." },
+      { label: "Meet Chipling", text: "Chipling is a curious Asteriamon who loves exploring ancient stonework. Like every Asteriamon, Chipling has a story, strengths, and a personality all its own." },
+      { label: "Growing together", text: "A strong bond matters just as much as a strong move. As your Asteriamon gains experience, they’ll grow, learn new techniques, and sometimes evolve into remarkable new forms." },
+      { label: "The road ahead", text: "Trainers across the region will test your teamwork, and eight Gym Leaders guard badges that mark your progress. Earn them all to challenge the Elite Four, then the Champion. Every five years, a ceremonial tournament brings the region’s strongest trainers together." },
+      { label: "A mystery in the wilds", scene: "mystery", text: "Lately, some habitats have been losing their natural energy. Old stories speak of the Heartroot, a place woven into Asterwild’s oldest legends. Strange signs suggest the wilds are changing again, but no one knows why." },
+      { label: "Your journey begins", text: "This morning is your thirteenth birthday. When you wake at home in Fernlight Town, come visit Chipling and me at the lab. Your first partner—and a whole new world—will be waiting." }
     ];
 
     function emptyCampaign() {
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
         starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
-        professor: "woman", trainerVictories: {}, claimedLiveEvents: [], complete: false
+        professor: "woman", trainerVictories: {}, firstGymTrainerWins: [], claimedLiveEvents: [], starterRivalWon: false, complete: false
       };
     }
 
@@ -1447,6 +1526,8 @@
       const starterCreatureId = starterCreatureIds.includes(saved.starterCreatureId)
         ? saved.starterCreatureId
         : legacyAdventure ? starterCreatureIds[0] : null;
+      const starterRivalWon = Boolean(starterCreatureId) &&
+        (saved.starterRivalWon === true || saved.starterRivalWon === undefined);
       const unlocked = Array.isArray(saved.unlockedCreatureIds)
         ? saved.unlockedCreatureIds.filter((id) => creatures.some((creature) => creature.id === id))
         : [];
@@ -1499,7 +1580,7 @@
         started,
         introComplete: started && (saved.introComplete === true || legacyAdventure),
         professor: saved.professor === "man" ? "man" : "woman",
-        starterCreatureId,
+        starterCreatureId, starterRivalWon,
         unlockedCreatureIds: unlockedIds, partyIds, townId,
         world, sharedJourney: saved.sharedJourney ?? null,
         claimedLiveEvents: Array.isArray(saved.claimedLiveEvents)
@@ -1508,6 +1589,9 @@
         trainerVictories: Object.fromEntries(campaignEvents.filter((event) => isTrainerEvent(event) &&
           Number.isSafeInteger(saved.trainerVictories?.[event.id]) && saved.trainerVictories[event.id] >= 0)
           .map((event) => [event.id, saved.trainerVictories[event.id]])),
+        firstGymTrainerWins: Array.isArray(saved.firstGymTrainerWins)
+          ? [...new Set(saved.firstGymTrainerWins.filter((id) => firstGymTrainers.some((trainer) => trainer.id === id)))]
+          : [],
         complete: saved.complete === true
       };
     }
@@ -1689,6 +1773,45 @@
 
     function typeEffectiveness(moveType, defenderTypes) {
       return defenderTypes.reduce((multiplier, type) => multiplier * (typeChart[moveType]?.[type] ?? 1), 1);
+    }
+
+    function openingRivalEvent(starterId) {
+      const starter = creatures.find((creature) => creature.id === starterId);
+      if (!starter) throw new Error(`Unknown starter for Viola's challenge: ${starterId}`);
+      const starterTypes = starter.stages[0].types;
+      const level = 1;
+      const counters = creatures.flatMap((creature) => {
+        if (creature.id === starterId) return [];
+        const baseStats = ["hp", "atk", "def", "spa", "spd", "spe"]
+          .reduce((total, stat) => total + creature.stages[0][stat], 0);
+        if (baseStats > 430 || /legendary|mythical|lore habitat|postgame/i.test(creature.unlock)) return [];
+        const stage = creature.stages.reduce((current, entry, index) => level >= entry.level ? index : current, 0);
+        const rows = creature.stageMovePools
+          ? creature.stageMovePools.slice(0, stage + 1).flat()
+          : creature.moves;
+        const move = rows
+          .filter(([learnLevel]) => learnLevel <= level)
+          .slice(-4)
+          .filter(([, , , power, category]) => power > 0 && category !== "Status")
+          .map((row) => ({ row, effectiveness: typeEffectiveness(row[2], starterTypes) }))
+          .filter((entry) => entry.effectiveness > 1)
+          .sort((a, b) => b.effectiveness - a.effectiveness || a.row[0] - b.row[0])[0];
+        return move ? [{ creature, baseStats, ...move }] : [];
+      }).sort((a, b) => b.effectiveness - a.effectiveness || a.baseStats - b.baseStats ||
+        a.row[0] - b.row[0] || a.creature.id.localeCompare(b.creature.id));
+      const counter = counters[0];
+      if (!counter) throw new Error(`No level-${level} Asteriamon has an effective move against ${starter.stages[0].name}.`);
+      return {
+        id: "opening-rival",
+        type: "rival",
+        title: "Viola's challenge",
+        location: "Fernlight Town",
+        enemyId: counter.creature.id,
+        level,
+        opponentName: "Viola",
+        counterType: counter.row[2],
+        introText: `Just outside the lab, you bump into Viola. She sends out ${counter.creature.stages[0].name}. “Let’s see how you and your partner work together.” You have no time to refuse.`
+      };
     }
 
     function openTypeChart() {
@@ -1992,6 +2115,21 @@
       return ["trainer", "gym", "elite", "champion"].includes(event.type);
     }
 
+    function inFirstGym() {
+      const world = progress.campaign.world;
+      return world?.scene === "gym" && world.returnPosition?.place === "gym-town-1";
+    }
+
+    function firstGymRemaining() {
+      return firstGymTrainers.length - progress.campaign.firstGymTrainerWins.length;
+    }
+
+    function firstGymBlockReason() {
+      return progress.campaign.nextEventIndex === towns[1].gymIndex && firstGymRemaining()
+        ? `Defeat all three Gym trainers before challenging Maren. ${firstGymRemaining()} remaining.`
+        : "";
+    }
+
     function trainerRematchReady(event, index) {
       return progress.campaign.complete && isTrainerEvent(event) && index < progress.campaign.nextEventIndex &&
         Date.now() - (progress.campaign.trainerVictories[event.id] ?? 0) >= TRAINER_REMATCH_MS;
@@ -2064,7 +2202,7 @@
       $("page-navigation").hidden = homeOpen || showMap || state.active;
       $("online-room").hidden = !friendsOpen;
       $("journey-dashboard").hidden = !campaign.starterCreatureId;
-      $("home-locations").disabled = !campaign.starterCreatureId || saveReadError;
+      $("home-locations").disabled = !campaign.starterCreatureId || !campaign.starterRivalWon || saveReadError;
       $("home-continue").disabled = !campaign.started || saveReadError;
       $("home-start").disabled = saveReadError;
       $("home-start").classList.toggle("featured", !campaign.started);
@@ -2217,7 +2355,23 @@
       const interior = fernlightWorld.isInterior(world.scene);
       const house = world.scene === "house";
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      const camera = fernlightWorld.cameraFor(view, regionAreas);
+      const use3d = !interior && typeof fernlight3d !== "undefined" && fernlight3d.available();
+      const onWater = fernlightWorld.isTravelWater(world.scene, place, world.x, world.y);
+      const mount = onWater ? waterTravelMon() : null;
+      const partner = onWater ? null : state.team[0];
+      if (partner) {
+        if (!partnerPosition || partnerPosition.scene !== world.scene || partnerPosition.place !== world.place ||
+            partnerPosition.playerX !== world.x || partnerPosition.playerY !== world.y) {
+          const town = world.scene === "town" || (world.scene === "region" && place?.kind === "town");
+          const position = ["down", "left", "right", "up"]
+            .map((direction) => fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place))
+            .find(Boolean) || { x: world.x, y: world.y };
+          partnerPosition = { ...position, scene: world.scene, place: world.place, playerX: world.x, playerY: world.y };
+        }
+      } else {
+        partnerPosition = null;
+      }
+      const camera = fernlightWorld.cameraFor(view, regionAreas, use3d ? "overhead" : "isometric");
       renderedWorldCamera = camera;
       const exitDirections = world.x === 4 ? "Press Down to walk to the marked EXIT."
         : `Press ${world.x < 4 ? "Right" : "Left"} to line up with the marked EXIT, then press Down.`;
@@ -2232,7 +2386,9 @@
         ? world.scene === "lab" ? `Talk to Professor Narsturk. ${exitDirections}`
           : world.scene === "nursery" ? `Talk to the attendant or use Asteriastorage. ${exitDirections}`
             : world.scene === "shop" ? `Talk to the attendant. ${exitDirections}`
-            : world.scene === "gym" ? `Approach the Gym Leader. ${exitDirections}`
+            : world.scene === "gym" ? `${inFirstGym() && firstGymBlockReason()
+              ? "Stand on each Gym trainer's tile and press interact. Defeat all three before challenging Maren."
+              : "Approach the Gym Leader."} ${exitDirections}`
           : house ? `Use the Asteriastorage terminal at home. ${exitDirections}` : exitDirections
         : place ? place.eventIndices.includes(progress.campaign.nextEventIndex)
           ? `${campaignEvents[progress.campaign.nextEventIndex].title} · Find its landmark; other paths are open to explore.`
@@ -2242,6 +2398,10 @@
           : "Visit Professor Narsturk at the lab to choose your first Mon.";
       if (place?.kind === "wild") $("world-objective").textContent += " Look for dense tall-grass patches beside the paths.";
       const map = $("world-map");
+      map.dataset.renderer = use3d ? "3d" : "2d";
+      const people = fernlightWorld.peopleAt(world, regionAreas);
+      if (inFirstGym()) people.push(...firstGymTrainers.map((trainer) =>
+        ({ x: trainer.x, y: trainer.y, name: trainer.opponentName })));
       let canvas = document.createElement("canvas");
       const foreground = document.createElement("canvas");
       foreground.className = "world-foreground";
@@ -2254,11 +2414,19 @@
       canvas.setAttribute("aria-label", interior
         ? `${$("world-title").textContent}. ${exitDirections}`
         : `${place?.name || "Fernlight"} 2.5D overworld scene`);
-      if (!interior && typeof fernlight3d !== "undefined" && fernlight3d.available()) {
-        canvas = fernlight3d.draw(view, place, regionAreas);
+      if (use3d) {
+        canvas = fernlight3d.draw(view, place, regionAreas, { x: 80, y: 60 },
+          { avatar: world.avatar, facing: worldFacing,
+            walking: Boolean(heldWorldKeys.size || heldWorldPointers.size), onWater,
+            partner: partner ? formAtLevel(partner) : null, partnerPosition,
+            people: people.map((person) => ({ ...person,
+              avatar: person.name === "Professor Narsturk"
+                ? { ...fernlightWorld.defaultAvatar, style: progress.campaign.professor === "woman" ? "girl" : "boy" }
+                : world.avatar,
+              role: person.name === "Professor Narsturk" ? "professor" : "trainer" })) });
         canvas.className = "world-pan";
         canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} elevated 3D overworld scene`);
+        canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} elevated 3D overworld scene with your trainer${people.length ? ` and ${people.map((person) => person.name).join(", ")}` : ""}`);
       } else {
         fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
           interior ? undefined : { x: 80, y: 60 });
@@ -2274,18 +2442,7 @@
       } else {
         map.replaceChildren(canvas, foreground);
       }
-      const onWater = fernlightWorld.isTravelWater(world.scene, place, world.x, world.y);
-      const mount = onWater ? waterTravelMon() : null;
-      const partner = onWater ? null : state.team[0];
-      if (partner) {
-        if (!partnerPosition || partnerPosition.scene !== world.scene || partnerPosition.place !== world.place ||
-            partnerPosition.playerX !== world.x || partnerPosition.playerY !== world.y) {
-          const town = world.scene === "town" || (world.scene === "region" && place?.kind === "town");
-          const position = ["down", "left", "right", "up"]
-            .map((direction) => fernlightWorld.nextPosition(world.scene, world.x, world.y, direction, town, place))
-            .find(Boolean) || { x: world.x, y: world.y };
-          partnerPosition = { ...position, scene: world.scene, place: world.place, playerX: world.x, playerY: world.y };
-        }
+      if (partner && !use3d) {
         const follower = document.createElement("div");
         follower.className = "world-partner";
         follower.dataset.worldX = partnerPosition.x;
@@ -2293,7 +2450,8 @@
         const followerPosition = fernlightWorld.avatarPosition(partnerPosition.x, partnerPosition.y, camera);
         follower.style.left = `${followerPosition.left}%`;
         follower.style.top = `${followerPosition.top}%`;
-        follower.style.zIndex = partnerPosition.x + partnerPosition.y > world.x + world.y ? "3" : "1";
+        follower.style.zIndex = (camera.projection === "overhead"
+          ? partnerPosition.y > view.y : partnerPosition.x + partnerPosition.y > view.x + view.y) ? "3" : "1";
         follower.append(creatureArtwork(formAtLevel(partner)));
         map.append(follower);
       } else {
@@ -2315,9 +2473,9 @@
       const position = fernlightWorld.avatarPosition(view.x, view.y, camera);
       avatar.style.left = `${position.left}%`;
       avatar.style.top = `${position.top}%`;
-      avatar.innerHTML = fernlightWorld.avatarSvg(world.avatar);
+      if (!use3d) avatar.innerHTML = fernlightWorld.overworldAvatarSvg(world.avatar, "player", worldFacing);
       map.append(avatar);
-      for (const person of fernlightWorld.peopleAt(world, regionAreas)) {
+      for (const person of people) {
         const npc = document.createElement("div");
         npc.className = "world-avatar world-npc";
         npc.dataset.worldX = person.x;
@@ -2325,11 +2483,14 @@
         const npcPosition = fernlightWorld.avatarPosition(person.x, person.y, camera);
         npc.style.left = `${npcPosition.left}%`;
         npc.style.top = `${npcPosition.top}%`;
-        npc.style.zIndex = person.x + person.y > view.x + view.y ? "3" : "1";
+        npc.style.zIndex = (camera.projection === "overhead"
+          ? person.y > view.y : person.x + person.y > view.x + view.y) ? "3" : "1";
         npc.setAttribute("role", "img");
         npc.setAttribute("aria-label", person.name);
-        npc.innerHTML = person.name === "Professor Narsturk" ? professorSprite()
-          : fernlightWorld.avatarSvg(world.avatar, "trainer");
+        if (!use3d) npc.innerHTML = person.name === "Professor Narsturk"
+          ? fernlightWorld.overworldAvatarSvg({ ...fernlightWorld.defaultAvatar,
+            style: progress.campaign.professor === "woman" ? "girl" : "boy" }, "professor")
+          : fernlightWorld.overworldAvatarSvg(world.avatar, "trainer");
         map.append(npc);
       }
       window.multiplayer?.draw();
@@ -2337,9 +2498,14 @@
 
     function updateWalkingView() {
       const world = worldView();
-      const camera = fernlightWorld.cameraFor(world, regionAreas);
+      const camera = fernlightWorld.cameraFor(world, regionAreas, renderedWorldCamera?.projection);
       const map = $("world-map");
-      if (!fernlightWorld.isInterior(world.scene)) {
+      if (map.dataset.renderer === "3d") {
+        fernlight3d.updateActors(world, regionAreas, { facing: worldFacing,
+          walking: Boolean(heldWorldKeys.size || heldWorldPointers.size),
+          onWater: fernlightWorld.isTravelWater(world.scene,
+            world.scene === "region" ? currentRegionPlace() : null, world.x, world.y) });
+      } else if (!fernlightWorld.isInterior(world.scene)) {
         const left = -8 + (camera.x - renderedWorldCamera.x) / 10;
         const top = -10 + (camera.y - renderedWorldCamera.y) / 6;
         for (const canvas of map.querySelectorAll("canvas.world-pan")) {
@@ -2526,6 +2692,13 @@
       }
       const world = progress.campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
+      const gymTrainer = inFirstGym() && firstGymTrainers.find((trainer) => trainer.x === world.x && trainer.y === world.y);
+      if (gymTrainer) {
+        $("world-message").textContent = progress.campaign.firstGymTrainerWins.includes(gymTrainer.id)
+          ? `${gymTrainer.opponentName} has already been defeated.`
+          : `${gymTrainer.opponentName} is ready. Press interact to battle.`;
+        return;
+      }
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
       if (action === "evolution-site") {
         const site = place.evolutionSites.find((entry) => entry.x === world.x && entry.y === world.y);
@@ -2560,7 +2733,9 @@
         nursery: "Walk into Fernlight Nursery to restore your party.",
         monstore: "Walk into the Monstore to buy Mon Orbs.",
         neighbor: "Walk into your neighbor's door to enter.",
-        route: "Route 1 lies east. Walk through the exit to set out."
+        route: progress.campaign.starterRivalWon
+          ? "Route 1 lies east. Walk through the exit to set out."
+          : "Viola is waiting outside the lab. Face her before you can set out on Route 1."
       };
       $("world-message").textContent = hints[action] || (world.scene === "house"
         ? "A new day is waiting outside."
@@ -2582,7 +2757,7 @@
       const gymLeader = world.scene === "gym"
         ? regionAreas.find((area) => area.id === world.returnPosition?.place)?.landmarks.find((entry) => entry.kind === "gym")
         : null;
-      const trainers = gymLeader ? [{ ...gymLeader, x: 5, y: 2 }] : place?.landmarks || [];
+      const trainers = gymLeader ? (inFirstGym() && firstGymBlockReason() ? [] : [{ ...gymLeader, x: 5, y: 2 }]) : place?.landmarks || [];
       const trainer = trainers.find((entry) => (entry.kind !== "gym" || gymLeader) &&
         isTrainerEvent(campaignEvents[entry.eventIndex]) &&
         (entry.eventIndex === progress.campaign.nextEventIndex ||
@@ -2596,8 +2771,17 @@
       return true;
     }
 
+    function setWorldFacing(direction) {
+      if (worldFacing === direction) return;
+      worldFacing = direction;
+      const avatar = $("world-map").querySelector(".world-avatar");
+      if ($("world-map").dataset.renderer === "3d") updateWalkingView();
+      else if (avatar) avatar.innerHTML = fernlightWorld.overworldAvatarSvg(progress.campaign.world.avatar, "player", direction);
+    }
+
     function moveInWorld(direction) {
       if ($("world-screen").hidden || state.active) return;
+      setWorldFacing(direction);
       const world = progress.campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
       const town = world.scene === "town" || place?.kind === "town";
@@ -2662,6 +2846,7 @@
 
     function advanceWorldMovement(dx, dy, seconds) {
       if ($("world-screen").hidden || state.active || !seconds || (!dx && !dy)) return false;
+      setWorldFacing(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
       const world = progress.campaign.world;
       const view = worldView();
       if (view === world) {
@@ -2669,7 +2854,9 @@
           x: world.x, y: world.y };
       }
       const magnitude = Math.hypot(dx, dy);
-      const distance = 3 * Math.min(seconds, .05) / magnitude;
+      const sprinting = worldSprintHeld && worldSprintStamina > 0;
+      if (!worldSprintStamina) worldSprintHeld = false;
+      const distance = (sprinting ? 4.8 : 3) * Math.min(seconds, .05) / magnitude;
       const scene = world.scene, place = world.place;
       const area = scene === "region" ? currentRegionPlace() : null;
       const town = scene === "town" || area?.kind === "town";
@@ -2713,10 +2900,13 @@
     function stopWorldWalking() {
       heldWorldKeys.clear();
       heldWorldPointers.clear();
+      worldSprintHeld = false;
+      $("world-sprint")?.setAttribute("aria-pressed", "false");
       if (worldWalkFrame !== null) cancelAnimationFrame(worldWalkFrame);
       worldWalkFrame = null;
       lastWorldWalkTime = null;
       $("world-map").querySelector(".world-avatar")?.classList.remove("world-walking");
+      if ($("world-map").dataset.renderer === "3d") updateWalkingView();
     }
 
     function worldWalkTick(time) {
@@ -2730,6 +2920,13 @@
       const dy = Number(directions.has("down")) - Number(directions.has("up"));
       const elapsed = lastWorldWalkTime === null ? 1 / 60 : (time - lastWorldWalkTime) / 1000;
       lastWorldWalkTime = time;
+      if (worldSprintHeld && (dx || dy)) worldSprintStamina = Math.max(0, worldSprintStamina - elapsed * 28);
+      else worldSprintStamina = Math.min(100, worldSprintStamina + elapsed * 18);
+      if (!worldSprintStamina) worldSprintHeld = false;
+      const stamina = $("world-stamina");
+      stamina?.setAttribute("aria-valuenow", String(Math.round(worldSprintStamina)));
+      stamina?.firstElementChild?.style.setProperty("width", `${worldSprintStamina}%`);
+      $("world-sprint")?.setAttribute("aria-pressed", String(worldSprintHeld));
       if (!advanceWorldMovement(dx, dy, elapsed)) {
         if (dx || dy) stopWorldWalking();
       }
@@ -2780,6 +2977,23 @@
       const campaign = progress.campaign;
       const world = campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
+      const gymTrainer = inFirstGym() && firstGymTrainers.find((trainer) => trainer.x === world.x && trainer.y === world.y);
+      if (gymTrainer) {
+        if (campaign.nextEventIndex !== towns[1].gymIndex) {
+          $("world-message").textContent = campaign.nextEventIndex < towns[1].gymIndex
+            ? "This challenge is not yet available." : "Your Gym challenge is complete.";
+        } else if (campaign.firstGymTrainerWins.includes(gymTrainer.id)) {
+          $("world-message").textContent = `${gymTrainer.opponentName} has already been defeated.`;
+        } else if (!state.team.some((creature) => adventureHp(creature) > 0)) {
+          $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
+        } else {
+          state.selectedEventIndex = towns[1].gymIndex;
+          state.pendingEventOverride = { ...gymTrainer, type: "trainer", location: chapters[0].gym,
+            terrain: chapters[0].terrain, firstGymTrainer: true };
+          startMatch();
+        }
+        return;
+      }
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
       if (action === "evolution-site") {
         const wild = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
@@ -2825,6 +3039,20 @@
         world.returnPosition = null;
         world.x = origin.x; world.y = origin.y;
         $("world-message").textContent = "You step back outside.";
+        if (campaign.starterCreatureId && !campaign.starterRivalWon) {
+          const openingRivalBattle = openingRivalEvent(campaign.starterCreatureId);
+          const openingMessage = "Viola stops you just outside the lab.";
+          $("world-message").textContent = openingMessage;
+          saveProgress();
+          renderWorld();
+          state.pendingEventOverride = openingRivalBattle;
+          startMatch();
+          if (state.active) $("battle-heading").focus();
+          else if ($("world-message").textContent === openingMessage) {
+            $("world-message").textContent = "Viola's challenge could not begin. Return to the lab and try leaving again.";
+          }
+          return;
+        }
       } else if (action === "enter-house") {
         world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
         world.scene = "house"; world.x = 4; world.y = 4;
@@ -2835,7 +3063,9 @@
         $("world-message").textContent = "You enter Professor Narsturk's lab.";
       } else if (action === "professor") {
         if (campaign.starterCreatureId) {
-          $("world-message").textContent = "Professor Narsturk: Chipling and I are cheering you on!";
+          $("world-message").textContent = campaign.starterRivalWon
+            ? "Professor Narsturk: Chipling and I are cheering you on!"
+            : "Professor Narsturk: Viola is waiting outside. Your partner is ready when you are.";
         } else {
           world.phase = "starter";
           saveProgress();
@@ -2852,6 +3082,10 @@
       } else if (action === "route") {
         if (!campaign.starterCreatureId) {
           $("world-message").textContent = "Visit Professor Narsturk at the lab and choose a starter before leaving town.";
+          return;
+        }
+        if (!campaign.starterRivalWon) {
+          $("world-message").textContent = "Viola blocks the way to Route 1. Return to the lab and step outside to face her.";
           return;
         }
         world.journeyStarted = true;
@@ -2887,6 +3121,11 @@
           $("world-message").textContent = "The Gym Leader could not be found. Leave the gym and try again.";
           return;
         }
+        const blocked = leader.id === "gym-1" && firstGymBlockReason();
+        if (blocked) {
+          $("world-message").textContent = blocked;
+          return;
+        }
         startWorldEncounter(leader.eventIndex);
         return;
       } else if (place && action === "event") {
@@ -2913,14 +3152,33 @@
       $("campaign-panel").hidden = gameMode !== "adventure" || !locationsOpen;
       if (gameMode !== "adventure") return;
       $("badge-count").textContent = `${campaign.badges} / 8`;
+      $("fields-badge").hidden = campaign.badges < 1;
+      const badgeDisplay = $("gym-badge-display");
+      badgeDisplay.hidden = campaign.badges < 2;
+      badgeDisplay.replaceChildren();
+      for (let index = 1; index < campaign.badges; index++) {
+        const chapter = chapters[index];
+        if (!chapter) break;
+        const badge = document.createElement("div");
+        badge.className = "gym-badge-item";
+        const icon = document.createElement("img");
+        icon.src = `art/${chapter.badgeId}-badge.svg`;
+        icon.alt = "";
+        const name = document.createElement("span");
+        name.textContent = chapter.badge;
+        badge.append(icon, name);
+        badgeDisplay.append(badge);
+      }
       $("clue-count").textContent = `${campaign.clues} / 3`;
-      $("campaign-story").textContent = campaign.clues === 0
-        ? "A strange disturbance is spreading through the region’s wilds."
-        : campaign.clues === 1
-          ? "A masked group called the Gloam Accord is siphoning energy from wild habitats."
-          : campaign.clues === 2
-            ? "The Accord wants to bind the Heartroot and control the region’s wild energy."
-            : "The Accord is moving on the League. Its leader, Viola, is waiting at the Heartroot.";
+      $("campaign-story").textContent = campaign.complete
+        ? "The binding device is silent. The Heartroot is free, and Asterwild’s habitats are beginning to heal."
+        : campaign.clues === 0
+          ? "A strange disturbance is spreading through the region’s wilds."
+          : campaign.clues === 1
+            ? "A masked group called the Gloam Accord is siphoning energy from wild habitats."
+            : campaign.clues === 2
+              ? "The Accord wants to bind the Heartroot and control the region’s wild energy."
+              : "The Accord is moving on the League. Its leader, Viola, is waiting at the Heartroot.";
       map.replaceChildren();
       const icons = { wild: "✦", trainer: "⚔", gym: "◆", story: "!", elite: "♛", champion: "★", villain: "☄" };
       function addTown(town) {
@@ -3023,9 +3281,9 @@
         $("campaign-next-description").textContent = `${current.description} ${replayDescription}${terrainDescription(current.terrain)}`;
       } else {
         $("campaign-next-icon").textContent = "✦";
-        $("campaign-next-title").textContent = campaign.complete ? "Asterwild is safe" : "Your journey is complete";
+        $("campaign-next-title").textContent = campaign.complete ? "Asterwild begins to heal" : "Your journey is complete";
         $("campaign-next-description").textContent = campaign.complete
-          ? "The Gloam Accord is defeated. The region’s wilds can thrive again."
+          ? "Viola’s device is shut down, and the Heartroot is free. Viola turns over the Accord’s records, faces the consequences and helps restore the habitats. As Asterwild’s Champion, you return home to help the region rebuild. Someday, the five-year ceremonial tournament will bring new challengers."
           : "The Champion and the Gloam Accord have both been defeated.";
       }
     }
@@ -3505,6 +3763,7 @@
           if (reward) rewards.push(reward);
         });
       }
+      if (event.outcomeText) rewards.push(event.outcomeText);
       return rewards.join(" ");
     }
 
@@ -3544,6 +3803,16 @@
       }
       if (pending !== null && state.selectedEventIndex === pending) state.selectedEventIndex = progress.campaign.nextEventIndex;
       if (pending !== null) {
+        const pendingEvent = campaignEvents[pending];
+        const sharedAwardPending = progress.campaign.sharedJourney?.phase === "active" &&
+          progress.campaign.sharedJourney.wonEvent === pending;
+        $("gym-badge-award").hidden = gameMode !== "adventure" || pendingEvent?.type !== "gym" || pendingEvent.id === "gym-1" || sharedAwardPending;
+        $("fields-badge-award").hidden = gameMode !== "adventure" || pendingEvent?.id !== "gym-1" || sharedAwardPending;
+        if (gameMode === "adventure" && pendingEvent?.type === "gym" && !sharedAwardPending) {
+          $("gym-badge-award-icon").src = `art/${pendingEvent.badgeId}-badge.svg`;
+          $("gym-badge-award-icon").alt = `${pendingEvent.badge} medal`;
+          $("gym-badge-award-name").textContent = `${pendingEvent.badge} earned!`;
+        }
         $("world-message").textContent = endJourney
           ? "Your victory was saved to your solo adventure."
           : "You and your friend both won! Your shared story can continue.";
@@ -3794,7 +4063,10 @@
       const sharedBlock = pendingConsentBlockReason() ||
         (gameMode === "adventure" && state.selectedEventIndex === progress.campaign.nextEventIndex
           ? sharedStoryBlockReason() : "");
-      $("start-button").disabled = !teamReady || !healthy || state.active || Boolean(sharedBlock) || (gameMode === "adventure" && !nextEvent);
+      const gymBlock = nextEvent?.id === "gym-1" && state.selectedEventIndex === progress.campaign.nextEventIndex
+        ? firstGymBlockReason() || (!inFirstGym() ? "Challenge Maren inside Brackenport Gym." : "") : "";
+      $("start-button").disabled = !teamReady || !healthy || state.active || Boolean(sharedBlock || gymBlock) || (gameMode === "adventure" && !nextEvent);
+      $("start-button").title = gymBlock;
       $("start-button").textContent = gameMode === "quick"
         ? "ENTER THE ARENA"
         : progress.campaign.townId ? "IN TOWN"
@@ -3842,6 +4114,13 @@
       renderCampaignMap();
       const terrainEvent = state.active ? state.currentEvent : gameMode === "adventure" ? selectedCampaignEvent() : null;
       $("battle-terrain").textContent = `${state.active ? "Battle area" : "Next battle"} · ${terrainDescription(terrainEvent?.terrain)}`;
+      if (typeof battle3d !== "undefined" && battle3d.available()) {
+        const playerCreature = state.team[state.playerIndex];
+        const playerForm = playerCreature ? formAtLevel(playerCreature, currentLevel(playerCreature)) : null;
+        const enemyForm = state.enemy ? formAtLevel(state.enemy, state.enemyLevel) : null;
+        battle3d.draw($("battle-3d-view"), terrainEvent?.terrain,
+          { player: playerForm, enemy: enemyForm });
+      }
       renderProfile();
       renderOnboarding();
       $("return-to-map").hidden = $("resume-adventure").hidden;
@@ -3894,6 +4173,8 @@
     }
 
     function startMatch() {
+      const eventOverride = state.pendingEventOverride;
+      state.pendingEventOverride = null;
       if (state.team.length < 1 || state.team.length > MAX_PARTY || state.active) return;
       const consentBlocked = pendingConsentBlockReason();
       if (consentBlocked) {
@@ -3901,9 +4182,18 @@
         $("battle-message").textContent = consentBlocked;
         return;
       }
-      const selectedEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
+      const selectedEvent = gameMode === "adventure" ? eventOverride || selectedCampaignEvent() : null;
       if (gameMode === "adventure" && !selectedEvent) return;
-      if (selectedEvent && state.selectedEventIndex === progress.campaign.nextEventIndex) {
+      const gymBlocked = selectedEvent?.id === "gym-1" &&
+        state.selectedEventIndex === progress.campaign.nextEventIndex &&
+        (firstGymBlockReason() || (!inFirstGym() ? "Challenge Maren inside Brackenport Gym." : ""));
+      if (gymBlocked) {
+        $("world-message").textContent = gymBlocked;
+        $("battle-message").textContent = gymBlocked;
+        return;
+      }
+      if (selectedEvent && selectedEvent.id !== "opening-rival" &&
+          state.selectedEventIndex === progress.campaign.nextEventIndex) {
         const blocked = sharedStoryBlockReason();
         if (blocked) {
           $("world-message").textContent = blocked;
@@ -3913,6 +4203,8 @@
       }
       const firstHealthy = gameMode === "adventure" ? state.team.findIndex((creature) => adventureHp(creature) > 0) : 0;
       if (firstHealthy < 0) return;
+      $("gym-badge-award").hidden = true;
+      $("fields-badge-award").hidden = true;
       moveAnimations.clear($("battle-stage"));
       const event = selectedEvent ? { ...selectedEvent, replay: state.selectedEventIndex < progress.campaign.nextEventIndex } : null;
       if (gameMode === "quick") quickArenaOpen = true;
@@ -3929,7 +4221,11 @@
         ? wild ? wild.level : event.level
         : QUICK_BATTLE_LEVEL;
       state.playerHpMax = creatureStats(state.team[firstHealthy]).maxHp;
-      state.enemyHpMax = creatureStats(state.enemy, state.enemyLevel).maxHp;
+      const enemyStats = event?.id === "opening-rival"
+        ? creatureStats(state.enemy, state.enemyLevel, false, false)
+        : creatureStats(state.enemy, state.enemyLevel);
+      state.enemyMoves = enemyStats.moves;
+      state.enemyHpMax = enemyStats.maxHp;
       state.playerHp = gameMode === "adventure" ? adventureHp(state.team[firstHealthy]) : state.playerHpMax;
       state.enemyHp = state.enemyHpMax;
       state.active = true;
@@ -3941,10 +4237,12 @@
         $("enemy-name").textContent = event.opponentName;
         $("enemy-level").textContent = `Level ${state.enemyLevel} · ${formAtLevel(state.enemy, state.enemyLevel).name}`;
       }
-      $("battle-message").textContent = event?.type === "wild"
+      const storyIntro = event && !event.replay ? event.introText : "";
+      $("battle-message").textContent = storyIntro || (event?.type === "wild"
         ? `A wild ${formAtLevel(state.enemy, state.enemyLevel).name} appeared!`
-        : `${event?.opponentName || formAtLevel(state.enemy, state.enemyLevel).name} steps into the arena!`;
+        : `${event?.opponentName || formAtLevel(state.enemy, state.enemyLevel).name} steps into the arena!`);
       battleLog.replaceChildren();
+      if (storyIntro) addLog(storyIntro);
       addLog(`Battle started: ${formAtLevel(state.team[firstHealthy]).name} vs. ${event?.opponentName || formAtLevel(state.enemy, state.enemyLevel).name}.`);
       if (event?.terrain) addLog(terrainDescription(event.terrain));
       renderMoves();
@@ -4013,15 +4311,32 @@
             { method: "Caught", place: state.currentEvent?.location || "Unknown", at: Date.now() }) : "";
           const coins = 50 + state.enemyLevel * 10;
           progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + coins);
-          if (state.currentEvent && isTrainerEvent(state.currentEvent)) {
+          if (state.currentEvent && isTrainerEvent(state.currentEvent) && !state.currentEvent.firstGymTrainer) {
             progress.campaign.trainerVictories[state.currentEvent.id] = Date.now();
           }
-          const sharedVictory = state.currentEvent && !state.currentEvent.replay &&
+          const openingRival = state.currentEvent?.id === "opening-rival";
+          const gymTrainer = state.currentEvent?.firstGymTrainer;
+          if (openingRival) progress.campaign.starterRivalWon = true;
+          if (gymTrainer) progress.campaign.firstGymTrainerWins.push(state.currentEvent.id);
+          const sharedVictory = !openingRival && !gymTrainer && state.currentEvent && !state.currentEvent.replay &&
             progress.campaign.sharedJourney?.phase === "active";
           if (sharedVictory) progress.campaign.sharedJourney.wonEvent = progress.campaign.nextEventIndex;
+          if (state.currentEvent?.type === "gym" && !state.currentEvent.replay && !sharedVictory) {
+            $("gym-badge-award").hidden = state.currentEvent.id === "gym-1";
+            $("gym-badge-award-icon").src = `art/${state.currentEvent.badgeId}-badge.svg`;
+            $("gym-badge-award-icon").alt = `${state.currentEvent.badge} medal`;
+            $("gym-badge-award-name").textContent = `${state.currentEvent.badge} earned!`;
+            $("fields-badge-award").hidden = state.currentEvent.id !== "gym-1";
+          }
+          const eventOutcome = openingRival
+            ? "You and your partner won your first challenge. Viola nods, then heads toward the route. Professor Narsturk tells you that Route 1 lies east."
+            : gymTrainer
+              ? firstGymRemaining() ? `${firstGymRemaining()} Gym trainer${firstGymRemaining() === 1 ? "" : "s"} remain before Maren.`
+                : "You defeated all three Gym trainers. Maren is ready to battle for the Fields Badge."
+            : sharedVictory ? "" : state.currentEvent ? completeCampaignEvent(state.currentEvent) : "";
           let campaignSummary = [recruited, sharedVictory
             ? "Waiting for your friend to win this challenge too."
-            : state.currentEvent ? completeCampaignEvent(state.currentEvent) : ""].filter(Boolean).join(" ");
+            : eventOutcome].filter(Boolean).join(" ");
           if (!state.currentEvent?.replay) {
             state.selectedEventIndex = progress.campaign.nextEventIndex;
           }
@@ -4029,9 +4344,14 @@
           const place = world?.scene === "region" ? currentRegionPlace()
             : world?.scene === "gym" ? regionAreas.find((area) => area.id === world.returnPosition?.place) : null;
           if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
+          const endingReached = state.currentEvent?.id === "gloam-finale" && !state.currentEvent.replay;
           $("world-message").textContent = sharedVictory
             ? "Victory! Wait for your friend to win this challenge too."
-            : "Victory! Continue exploring, or visit a nursery to restore your party.";
+            : openingRival
+              ? "Viola leaves for the road. You and your partner are ready to begin your journey; Route 1 lies east."
+            : endingReached
+              ? "The binding device is silent. The Heartroot is free, and Asterwild’s habitats are beginning to heal."
+              : "Victory! Continue exploring, or visit a nursery to restore your party.";
           const victorySaved = saveProgress();
           if (!victorySaved) {
             $("world-message").textContent = "Your victory could not be saved. Keep this tab open and restore browser storage.";
@@ -4040,13 +4360,33 @@
           $("battle-message").textContent = `${state.caught ? "Caught!" : "Victory!"} Your team earned ${reward} XP and ${coins} coins.${levelUps.length ? ` ${levelUps.join(", ")} leveled up!` : ""}${evolutions.length ? ` ${evolutions.join("; ")}!` : ""}${campaignSummary ? ` ${campaignSummary}` : ""}`;
           showEvolutions(evolutionEvents);
         } else {
-          $("battle-message").textContent = "Your team was defeated. Visit a town nursery to restore your party.";
-          const world = progress.campaign.world;
-          const place = world?.scene === "region" ? currentRegionPlace()
-            : world?.scene === "gym" ? regionAreas.find((area) => area.id === world.returnPosition?.place) : null;
-          if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
-          $("world-message").textContent = "Your team was defeated. Walk back to a nursery to restore your party.";
-          saveProgress();
+          if (state.currentEvent?.id === "opening-rival") {
+            const world = progress.campaign.world;
+            state.team.forEach((creature) => {
+              const saved = creatureProgress(creature);
+              saved.hp = creatureStats(creature, saved.level).maxHp;
+            });
+            world.scene = "lab";
+            world.place = null;
+            world.x = 4;
+            world.y = 4;
+            world.returnPosition = { scene: "town", place: null, x: 5, y: 2 };
+            world.journeyStarted = false;
+            progress.campaign.townId = "fernlight";
+            $("battle-message").textContent = "Viola wins this round. Professor Narsturk brings you back inside and restores your partner. Step outside whenever you are ready to try again.";
+            $("world-message").textContent = "You are back in Professor Narsturk's lab. Your partner has been restored; step outside to challenge Viola again.";
+            if (!saveProgress()) {
+              $("world-message").textContent = "Your recovery could not be saved. Keep this tab open and restore browser storage before continuing.";
+            }
+          } else {
+            $("battle-message").textContent = "Your team was defeated. Visit a town nursery to restore your party.";
+            const world = progress.campaign.world;
+            const place = world?.scene === "region" ? currentRegionPlace()
+              : world?.scene === "gym" ? regionAreas.find((area) => area.id === world.returnPosition?.place) : null;
+            if (place) progress.campaign.townId = place.kind === "town" ? place.id : null;
+            $("world-message").textContent = "Your team was defeated. Walk back to a nursery to restore your party.";
+            saveProgress();
+          }
         }
       } else {
         $("battle-message").textContent = playerWon ? "Quick battle won! No XP or campaign progress changed." : "Quick battle lost. No XP or campaign progress changed.";
@@ -4080,8 +4420,7 @@
 
       window.setTimeout(() => {
         if (!state.active) return;
-        const enemyMoves = creatureStats(state.enemy, state.enemyLevel).moves;
-        const enemyMove = enemyMoves[Math.floor(Math.random() * enemyMoves.length)];
+        const enemyMove = state.enemyMoves[Math.floor(Math.random() * state.enemyMoves.length)];
         animateAttack("enemy");
         const { damage: enemyDamage, effectiveness: enemyEffectiveness } = calculateDamage(state.enemy, state.enemyLevel, player, creatureProgress(player).level, enemyMove, state.currentEvent?.terrain);
         state.playerHp = Math.max(0, state.playerHp - enemyDamage);
@@ -4118,6 +4457,8 @@
     }
 
     function resetBattle() {
+      $("gym-badge-award").hidden = true;
+      $("fields-badge-award").hidden = true;
       moveAnimations.clear($("battle-stage"));
       state.active = false;
       state.waiting = false;
@@ -4141,6 +4482,8 @@
 
     function setGameMode(mode, { showLocations = false } = {}) {
       if (state.active || !["adventure", "quick"].includes(mode)) return;
+      $("gym-badge-award").hidden = true;
+      $("fields-badge-award").hidden = true;
       homeOpen = false;
       friendsOpen = false;
       gameMode = mode;
@@ -4473,6 +4816,7 @@
       if (!starterCreatureIds.includes(selectedStarterId)) return;
       const creature = creatures.find((entry) => entry.id === selectedStarterId);
       progress.campaign.starterCreatureId = creature.id;
+      progress.campaign.starterRivalWon = false;
       if (!progress.campaign.unlockedCreatureIds.includes(creature.id)) {
         progress.campaign.unlockedCreatureIds.push(creature.id);
       }
@@ -4484,7 +4828,9 @@
       progress.campaign.world.phase = "explore";
       state.selectedEventIndex = progress.campaign.nextEventIndex;
       selectedStarterId = null;
-      $("world-message").textContent = "Professor Narsturk: Take good care of your new partner! Route 1 lies east.";
+      const rival = openingRivalEvent(creature.id);
+      const counter = creatures.find((entry) => entry.id === rival.enemyId);
+      $("world-message").textContent = `Viola enters the lab, the falling-star emblem on her cloak catching your eye. She selects ${counter.stages[0].name}; its ${rival.counterType} attacks have an advantage against ${formAtLevel(creature, 1).name}. “Thank you, Professor,” she says, then leaves without explanation. You wonder what that was about.`;
       saveProgress();
       renderSelection();
       $("world-map").focus();
@@ -4567,6 +4913,20 @@
       $("world-map").focus();
     }
     $("resume-adventure").addEventListener("click", resumeAdventure);
+    $("world-sprint").addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || $("world-screen").hidden || state.active || worldSprintStamina <= 0) return;
+      event.preventDefault();
+      $("world-sprint").setPointerCapture(event.pointerId);
+      worldSprintHeld = true;
+      $("world-sprint").setAttribute("aria-pressed", "true");
+    });
+    const releaseSprint = () => {
+      worldSprintHeld = false;
+      $("world-sprint").setAttribute("aria-pressed", "false");
+    };
+    $("world-sprint").addEventListener("pointerup", releaseSprint);
+    $("world-sprint").addEventListener("pointercancel", releaseSprint);
+    $("world-sprint").addEventListener("lostpointercapture", releaseSprint);
     document.querySelectorAll("[data-direction]").forEach((button) => {
       button.addEventListener("pointerdown", (event) => {
         if (event.button !== 0 || $("world-screen").hidden || state.active) return;
@@ -4626,6 +4986,11 @@
       if ($("world-screen").hidden || $("world-dropdown").open || $("world-dropdown").contains(event.target) ||
           !$("world-screen").contains(event.target) || event.altKey || event.ctrlKey || event.metaKey ||
           /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
+      if (event.key === "Shift" && worldSprintStamina > 0) {
+        worldSprintHeld = true;
+        $("world-sprint").setAttribute("aria-pressed", "true");
+        return;
+      }
       const direction = { arrowup: "up", w: "up", arrowdown: "down", s: "down",
         arrowleft: "left", a: "left", arrowright: "right", d: "right" }[event.key.toLowerCase()];
       if (direction) {
@@ -4646,7 +5011,10 @@
         interactInWorld();
       }
     });
-    document.addEventListener("keyup", (event) => { heldWorldKeys.delete(event.key.toLowerCase()); });
+    document.addEventListener("keyup", (event) => {
+      heldWorldKeys.delete(event.key.toLowerCase());
+      if (event.key === "Shift") releaseSprint();
+    });
     document.addEventListener("focusout", (event) => {
       if ($("world-screen").contains(event.target) && !$("world-screen").contains(event.relatedTarget)) stopWorldWalking();
     });

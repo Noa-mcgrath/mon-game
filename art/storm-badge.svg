@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Storm Badge medal: electric current</title>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#87929a"/><stop offset=".47" stop-color="#edf3f3"/><stop offset=".73" stop-color="#68727b"/><stop offset="1" stop-color="#d1dade"/></linearGradient>
+    <radialGradient id="face" cx=".35" cy=".2" r=".9"><stop stop-color="#fffde0"/><stop offset=".42" stop-color="#ffe766"/><stop offset="1" stop-color="#c58f23"/></radialGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#fff8ae"/><stop offset=".7" stop-color="#ffdc3f"/><stop offset="1" stop-color="#d59d1e"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#30312a" flood-opacity=".5"/></filter>
+    <filter id="bolt-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#73601f" flood-opacity=".55"/></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M56 17h48l-8 35H64Z" fill="#d2a725" stroke="#786017" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m57 19 16 28 7-28 7 28 16-28" fill="none" stroke="#fff6ac" stroke-width="4"/>
+    <circle cx="80" cy="94" r="48" fill="url(#silver)" stroke="#505a60" stroke-width="5"/>
+    <circle cx="80" cy="94" r="39" fill="url(#face)" stroke="#8e999c" stroke-width="3"/>
+    <circle cx="80" cy="94" r="44" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/>
+    <path d="M51 83h11l5-8M109 105h-9l-5 8M49 103h8l4 5m50-27h-7l-4-5" fill="none" stroke="#7b858b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="50" cy="83" r="3" fill="#e8f4f5" stroke="#76858c"/><circle cx="110" cy="105" r="3" fill="#e8f4f5" stroke="#76858c"/>
+    <path d="m31 74-11 17h9l-3 12 16-21h-9l5-8Zm98 22-10 15h8l-3 12 15-19h-8l5-8Z" fill="url(#bolt)" stroke="#92792d" stroke-width="2" stroke-linejoin="round"/>
+    <g transform="translate(80 80) scale(1.2) translate(-80 -94)" filter="url(#bolt-shadow)">
+    <path d="m91 53-38 49h24l-8 34 39-54H85Z" fill="url(#bolt)" stroke="#7b6d2c" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M86 63 62 95h17" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <path d="m47 70 3-6 3 6 6 3-6 3-3 6-3-6-6-3Zm64 44 2-4 2 4 4 2-4 2-2 4-2-4-4-2Z" fill="#fff9ce"/>
+  </g>
+</svg>

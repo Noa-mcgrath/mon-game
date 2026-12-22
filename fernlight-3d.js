@@ -1,16 +1,20 @@
 const fernlight3d = (() => {
   const palettes = {
-    forest: { ground: 0x659a57, path: 0xcbb184, water: 0x398d9a, trees: 0x34733b, rock: 0x777d68, sky: 0x9ac8d0 },
-    water: { ground: 0x76ad79, path: 0xd6c197, water: 0x248da5, trees: 0x3e804d, rock: 0x7d9690, sky: 0x95cadd },
-    frost: { ground: 0xdce9e5, path: 0xcac9b8, water: 0x72b5c7, trees: 0x3f7270, rock: 0x879da5, sky: 0xb8d6e5 },
-    cliffs: { ground: 0xc99c59, path: 0xe9cb92, water: 0x568895, trees: 0x7b8954, rock: 0x987853, sky: 0xe8c693 },
-    bellvine: { ground: 0x80ad65, path: 0xdac398, water: 0x468f9a, trees: 0x59914c, rock: 0x8a9072, sky: 0xb1d1d1 },
-    storm: { ground: 0x63805a, path: 0xb9ad8c, water: 0x3d7685, trees: 0x496d4a, rock: 0x6b7976, sky: 0x71899a },
-    mire: { ground: 0x637b60, path: 0xaa9a7a, water: 0x4c7e7b, trees: 0x4b7255, rock: 0x727d70, sky: 0xa59aa8 },
-    caldera: { ground: 0x67514a, path: 0xc69a6b, water: 0x559d9d, trees: 0x657648, rock: 0x68554e, sky: 0xd99878 }
+    forest: { ground: 0x658474, path: 0xb9aa86, water: 0x346775, trees: 0x4c654d, rock: 0x70786f, sky: 0x99b2b6 },
+    water: { ground: 0x617b66, path: 0xb3a47e, water: 0x347384, trees: 0x455f4b, rock: 0x70827e, sky: 0x91b3c0 },
+    frost: { ground: 0xa2b4ad, path: 0xc3c7b9, water: 0x5b8f9b, trees: 0x436a68, rock: 0x7d9196, sky: 0xaac0ca },
+    cliffs: { ground: 0xa98c5d, path: 0xcab081, water: 0x4c7b82, trees: 0x777e58, rock: 0x86745b, sky: 0xd0b698 },
+    bellvine: { ground: 0x6f9162, path: 0xb2a183, water: 0x3f7680, trees: 0x4e704b, rock: 0x747b6a, sky: 0xaabdc0 },
+    storm: { ground: 0x526c58, path: 0x978c77, water: 0x3c6975, trees: 0x425f4b, rock: 0x626e6b, sky: 0x7c9099 },
+    mire: { ground: 0x536d5b, path: 0x8e816e, water: 0x476c6a, trees: 0x456754, rock: 0x6a766d, sky: 0x9b979a },
+    caldera: { ground: 0x5e514b, path: 0xb08863, water: 0x4b8585, trees: 0x5b6d4a, rock: 0x665a54, sky: 0xc18a6c }
   };
   let renderer = null;
+  let sunlight = null;
   const geometries = new Map(), materials = new Map(), labels = new Map(), textures = new Map();
+  const trainers = new Map();
+  let activeWorld = null;
+  let visitorModel = null;
 
   function available() {
     if (typeof THREE === "undefined") return false;
@@ -25,7 +29,7 @@ const fernlight3d = (() => {
         : kind === "cone" ? new THREE.ConeGeometry(.5, 1, 8)
           : kind === "pyramid" ? new THREE.ConeGeometry(.5, 1, 4)
             : kind === "shadow" ? new THREE.CircleGeometry(.5, 24).rotateX(-Math.PI / 2)
-              : new THREE.SphereGeometry(.5, 16, 12));
+              : new THREE.SphereGeometry(.5, 32, 24));
     }
     return geometries.get(kind);
   }
@@ -37,6 +41,17 @@ const fernlight3d = (() => {
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#f4f4f4";
     ctx.fillRect(0, 0, 128, 128);
+    if (kind === "path") {
+      ctx.fillStyle = "#dedede";
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 4; col++) {
+          const x = col * 32 + (row % 2 ? 16 : 0);
+          const y = row * 32;
+          ctx.fillRect(x, y, 28, 27);
+          if (x + 28 > 128) ctx.fillRect(x - 128, y, 28, 27);
+        }
+      }
+    }
     for (let i = 0; i < 220; i++) {
       const x = (i * 47 + i * i * 7) % 128;
       const y = (i * 71 + i * i * 3) % 128;
@@ -52,7 +67,9 @@ const fernlight3d = (() => {
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     textures.set(kind, texture);
     return texture;
   }
@@ -104,46 +121,108 @@ const fernlight3d = (() => {
     scene.add(sprite);
   }
 
+  function monModel(form, x, z, scene) {
+    const model = mon3d.create(form);
+    if (!model) return null;
+    model.name = `world-partner:${form.name}`;
+    model.position.set(x, 0, z);
+    model.scale.setScalar(.92);
+    model.userData.artwork = true;
+    scene.add(model);
+    return model;
+  }
+
   function cameraFor(world, areas, padding = { x: 80, y: 60 }) {
     const width = 1000 + 2 * padding.x, height = 600 + 2 * padding.y;
     const offset = areas.find((area) => area.id === world.place)?.offset || 0;
     const centerX = world.x + offset + .5, centerZ = world.y + .5;
-    const unit = 50 * Math.SQRT2;
+    const unit = 64;
     const camera = new THREE.OrthographicCamera(-width / unit / 2, width / unit / 2,
       height / unit / 2, -height / unit / 2, .1, 200);
-    camera.position.set(centerX - .6 + 20, 20 * Math.sqrt(2 / 3), centerZ - .6 + 20);
-    camera.lookAt(centerX - .6, 0, centerZ - .6);
+    const targetZ = centerZ - 30 / 51.2;
+    camera.position.set(centerX, 24, targetZ + 18);
+    camera.lookAt(centerX, 0, targetZ);
     camera.updateMatrixWorld();
     return camera;
   }
 
-  function draw(world, place, areas, padding = { x: 80, y: 60 }) {
+  function draw(world, place, areas, padding = { x: 80, y: 60 }, actors = {}) {
     if (!renderer) {
       renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      trainer3d.configureRenderer(renderer);
+    }
+    if (activeWorld) {
+      activeWorld.meshes.forEach((mesh) => mesh.dispose());
+      mon3d.release(activeWorld.partner);
     }
     const width = 1000 + 2 * padding.x, height = 600 + 2 * padding.y;
     renderer.setSize(width, height, false);
     const palette = palettes[place?.art] || palettes.forest;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(palette.sky);
-    scene.add(new THREE.HemisphereLight(0xe4f6ff, 0x586348, 1.65));
-    const sun = new THREE.DirectionalLight(0xffe6bc, 2);
+    scene.fog = new THREE.Fog(palette.sky, 35, 74);
+    scene.add(new THREE.HemisphereLight(0xe4f2ee, 0x414a43, 1.2));
+    const sun = sunlight || (sunlight = new THREE.DirectionalLight(0xffe6cf, 1.65));
     sun.position.set(-8, 18, 12);
-    scene.add(sun);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18;
+    sun.shadow.camera.bottom = -18;
+    sun.shadow.camera.near = .5;
+    sun.shadow.camera.far = 55;
+    sun.shadow.bias = -.00025;
+    sun.shadow.normalBias = .025;
+    scene.add(sun, sun.target);
 
     const offset = areas.find((area) => area.id === world.place)?.offset || 0;
     const centerX = world.x + offset + .5, centerZ = world.y + .5;
     const camera = cameraFor(world, areas, padding);
+    let partner = null;
+    if (actors.partner) {
+      const partnerX = offset + (actors.partnerPosition?.x ?? world.x) + .5;
+      const partnerZ = (actors.partnerPosition?.y ?? world.y) + .5;
+      partner = monModel(actors.partner, partnerX, partnerZ, scene);
+    }
+    const usedTrainers = new Set();
+    function addTrainer(id, avatar, role, x, z, facing = "down") {
+      const signature = JSON.stringify([avatar, role]);
+      if (trainers.get(id)?.signature !== signature) {
+        trainers.get(id)?.model.dispose();
+        trainers.set(id, { signature, model: trainer3d.create(avatar, role) });
+      }
+      const model = trainers.get(id).model;
+      model.group.name = id;
+      model.group.scale.setScalar(.6);
+      model.group.position.set(x, 0, z);
+      model.pose(0, false, facing);
+      scene.add(model.group);
+      usedTrainers.add(id);
+      return model;
+    }
+    const player = actors.avatar
+      ? addTrainer("world-player", actors.avatar, "player", centerX, centerZ, actors.facing)
+      : null;
+    for (const person of actors.people || []) {
+      addTrainer(`world-npc:${person.name}:${person.x}:${person.y}`, person.avatar || actors.avatar,
+        person.role || "trainer", offset + person.x + .5, person.y + .5);
+    }
+    for (const [id, entry] of trainers) {
+      if (!usedTrainers.has(id)) {
+        entry.model.dispose();
+        trainers.delete(id);
+      }
+    }
 
     const batches = new Map();
-    function shape(kind, color, x, y, z, sx, sy, sz, rotation = 0, surface = null, tint = 1) {
+    function shape(kind, color, x, y, z, sx, sy, sz, rotation = 0, surface = null, tint = 1, tilt = 0) {
       const key = `${kind}:${color}:${surface}`;
       if (!batches.has(key)) batches.set(key, { kind, color, surface, matrices: [], tints: [] });
       const matrix = new THREE.Matrix4();
-      matrix.compose(new THREE.Vector3(x, y, z),
-        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation),
+      const orientation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation);
+      if (tilt) orientation.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), tilt));
+      matrix.compose(new THREE.Vector3(x, y, z), orientation,
         new THREE.Vector3(sx, sy, sz));
       batches.get(key).matrices.push(matrix);
       batches.get(key).tints.push(tint);
@@ -156,14 +235,13 @@ const fernlight3d = (() => {
       shadow(x, z, 1.2 * size, .8 * size);
       box(0x755339, x, .48 * size, z, .22 * size, .96 * size, .22 * size);
       if (snow) {
-        shape("cone", colors.trees, x, 1.08 * size, z, 1.18 * size, 1.05 * size, 1.18 * size);
-        shape("cone", colors.trees, x, 1.53 * size, z, .9 * size, 1.08 * size, .9 * size);
-        shape("cone", 0xeef7ee, x, 1.87 * size, z, .47 * size, .45 * size, .47 * size);
+        shape("cone", colors.trees, x, .95 * size, z, 1.25 * size, 1.65 * size, 1.1 * size);
+        shape("cone", colors.trees, x, 1.48 * size, z, .9 * size, 1.3 * size, .82 * size);
+        shape("cone", 0xe7eeeb, x, 1.96 * size, z, .52 * size, .75 * size, .52 * size);
       } else {
-        shape("sphere", colors.trees, x, 1.28 * size, z, .95 * size, 1.15 * size, .95 * size);
-        shape("sphere", colors.trees, x - .26 * size, 1.15 * size, z, .65 * size, .75 * size, .7 * size);
-        shape("sphere", colors.trees, x + .26 * size, 1.2 * size, z + .12 * size, .65 * size, .72 * size, .7 * size);
-        shape("sphere", 0x73a55c, x + .13 * size, 1.64 * size, z - .12 * size, .52 * size, .4 * size, .52 * size);
+        shape("cone", colors.trees, x, 1.05 * size, z, 1.25 * size, 1.8 * size, 1.15 * size);
+        shape("cone", colors.trees, x, 1.58 * size, z, .86 * size, 1.3 * size, .85 * size);
+        shape("cone", 0x718966, x, 1.98 * size, z, .5 * size, .72 * size, .52 * size);
       }
     };
     const rock = (x, z, color, scale = 1) => {
@@ -173,7 +251,8 @@ const fernlight3d = (() => {
     const building = (x, z, kind, name) => {
       const tall = kind === "gym";
       const wall = kind === "lab" ? 0xe6e1bf : kind === "shop" ? 0xc7d7b6 : 0xe7d2a9;
-      const roof = kind === "lab" ? 0x518098 : kind === "gym" ? 0x755873 : 0xa85c49;
+      const roof = kind === "lab" ? 0x53879b : kind === "gym" ? 0x755873
+        : kind === "shop" ? 0x518e79 : Math.floor(x) % 2 ? 0xa85c49 : 0x6f8d7c;
       const height = tall ? 1.65 : 1.25, size = tall ? 1.55 : 1.25;
       shadow(x, z - .3, size * 1.7, 1.5);
       box(0x777e70, x, .09, z - .45, size + .1, .18, .95);
@@ -181,6 +260,12 @@ const fernlight3d = (() => {
       shape("pyramid", roof, x, height + .33, z - .45, size * 1.6, .75, 1.3, Math.PI / 4);
       box(0xf5dfb6, x, height - .04, z + .005, size + .04, .1, .06);
       box(0x704b36, x, .36, z + .01, .28, .72, .04);
+      box(0xe4c580, x + .08, .35, z + .04, .035, .035, .025);
+      if (kind === "shop") {
+        box(0xf0d89d, x, .94, z + .09, .62, .14, .2);
+        for (const dx of [-.22, 0, .22])
+          box(0xd38c5d, x + dx, .95, z + .1, .1, .15, .21);
+      }
       for (const dx of [-.4, .4]) {
         box(0xf3ead1, x + dx, .78, z + .01, .3, .36, .05);
         box(0x8dbdc7, x + dx, .78, z + .04, .22, .28, .03);
@@ -210,7 +295,8 @@ const fernlight3d = (() => {
         const tile = fernlightWorld.outdoorTile(localScene, area, x, z);
         const color = colors[tile === "path" ? "path" : tile === "water" ? "water" : "ground"];
         const tint = .97 + ((x * 19 + z * 13 + x * z * 7) % 7) * .005;
-        shape("box", color, px, -.05, pz, 1.005, .1, 1.005, 0, tile, tint);
+        const surface = tile === "path" && area.kind !== "town" ? "ground" : tile;
+        shape("box", color, px, -.05, pz, 1.005, .1, 1.005, 0, surface, tint);
         if (tile === "water" && (x + z) % 2 === 0) {
           box(0x9bd5d3, px - .18, .012, pz + .12, .28, .015, .025);
           box(0x9bd5d3, px + .15, .012, pz - .17, .18, .015, .025);
@@ -240,7 +326,8 @@ const fernlight3d = (() => {
         const town = area.kind === "town";
         const occupied = town && (["1,1", "2,1", "4,1", "5,1", "7,1", "8,1",
           "1,4", "3,4", "6,4", "8,4", "2,1", "3,1", "5,1", "6,1"].includes(`${x},${z}`));
-        if (fernlightWorld.isBlocked(localScene, x, z, town, area) && !occupied && tile !== "path") {
+        if (fernlightWorld.isBlocked(localScene, x, z, town, area) && !occupied && tile !== "path" &&
+            !fernlightWorld.nearOutdoorExit(x, z)) {
           if (tile === "water") {
             if (x > 0 && x < 19 && z > 0 && z < 11) rock(px, pz, colors.rock, .7);
           } else if (["forest", "bellvine", "water", "frost"].includes(area.art)) {
@@ -282,10 +369,10 @@ const fernlight3d = (() => {
           const x = area.offset + patch.x + .5, z = patch.y + .5;
           box(grass.ground, x, .035, z, .98, .04, .98);
           for (let i = 0; i < 12; i++) {
-            const height = .55 + (patch.x + patch.y + i) % 3 * .1;
+            const height = .32 + (patch.x + patch.y + i) % 3 * .06;
             const px = x + (i % 4 - 1.5) * .23, pz = z + (Math.floor(i / 4) - 1) * .28;
             shape("cone", i % 3 === 0 ? grass.tips : grass.blades, px,
-              height / 2 + .05, pz, .12, height, .16, i * .7);
+              height / 2 + .05, pz, .2, height, .2, i * .7, null, 1, i % 2 ? .22 : -.22);
           }
         }
         for (const landmark of area.landmarks || []) {
@@ -301,12 +388,35 @@ const fernlight3d = (() => {
           label(site.name, x, 1.7, z, scene);
         }
       }
-      for (let i = 0; i < 5; i++) {
-        const mountain = area.offset + 2 + i * 4;
-        shape("cone", area.art === "frost" ? 0x9db6bc : colors.rock,
-          mountain, 1.5, -3, 4.5, 3 + i % 2, 4.5);
-        if (area.art === "frost")
-          shape("cone", 0xf3f8f2, mountain, 3, -3, 1.45, 1, 1.45);
+    }
+    const weatherArt = place?.art || "forest";
+    if (weatherArt === "frost") {
+      for (let index = 0; index < 90; index++) {
+        const px = offset + (index * 7.3) % 20;
+        const py = 1.2 + (index * 1.17) % 6;
+        const pz = (index * 4.9) % 12;
+        shape("sphere", 0xf5fbff, px, py, pz, .035, .035, .035);
+      }
+    } else if (weatherArt === "caldera") {
+      for (let index = 0; index < 60; index++) {
+        const px = offset + (index * 5.7) % 20;
+        const py = .35 + (index * 1.31) % 5;
+        const pz = (index * 3.8) % 12;
+        shape("sphere", index % 3 ? 0xff8b3d : 0xffca62, px, py, pz, .025, .025, .025);
+      }
+    } else if (weatherArt === "storm") {
+      for (let index = 0; index < 70; index++) {
+        const px = offset + (index * 6.1) % 20;
+        const py = 1 + (index * .83) % 7;
+        const pz = (index * 4.3) % 12;
+        box(0xd7e2dc, px, py, pz, .018, .35, .018);
+      }
+    } else if (weatherArt === "mire") {
+      for (let index = 0; index < 45; index++) {
+        const px = offset + (index * 8.2) % 20;
+        const py = .28 + (index % 5) * .08;
+        const pz = (index * 5.1) % 12;
+        shape("sphere", 0xc3d4aa, px, py, pz, .16, .035, .16);
       }
     }
     const meshes = [];
@@ -319,13 +429,51 @@ const fernlight3d = (() => {
           mesh.setColorAt(index, tintColor.setRGB(tints[index], tints[index], tints[index]));
       });
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = !["ground", "path", "water", "shadow"].includes(surface);
+      mesh.receiveShadow = ["ground", "path", "water"].includes(surface);
       scene.add(mesh);
       meshes.push(mesh);
     }
-    renderer.render(scene, camera);
-    meshes.forEach((mesh) => mesh.dispose());
+    activeWorld = { scene, camera, meshes, player, partner, sun, padding };
+    updateActors(world, areas, actors);
     return renderer.domElement;
   }
 
-  return { available, draw, cameraFor };
+  function updateActors(world, areas, actors = {}) {
+    if (!activeWorld) return;
+    const { scene, padding, player, sun } = activeWorld;
+    const offset = areas.find((area) => area.id === world.place)?.offset || 0;
+    const x = world.x + offset + .5, z = world.y + .5;
+    if (player) {
+      player.group.position.set(x, actors.onWater ? .25 : 0, z);
+      player.pose(world.x * 7 + world.y * 9, actors.walking, actors.facing);
+    }
+    sun.position.set(x - 8, 18, z + 12);
+    sun.target.position.set(x, 0, z);
+    activeWorld.camera = cameraFor(world, areas, padding);
+    renderer.render(scene, activeWorld.camera);
+  }
+
+  function setVisitor(visitor, world, areas) {
+    if (!activeWorld) return;
+    if (!visitor) {
+      visitorModel?.model.group.removeFromParent();
+    } else {
+      const signature = JSON.stringify(visitor.avatar);
+      if (visitorModel?.signature !== signature) {
+        visitorModel?.model.group.removeFromParent();
+        visitorModel?.model.dispose();
+        visitorModel = { signature, model: trainer3d.create(visitor.avatar) };
+      }
+      const offset = areas.find((area) => area.id === world.place)?.offset || 0;
+      const model = visitorModel.model;
+      model.group.name = "world-friend";
+      model.group.scale.setScalar(.6);
+      model.group.position.set(offset + visitor.x + .5, 0, visitor.y + .5);
+      activeWorld.scene.add(model.group);
+    }
+    renderer.render(activeWorld.scene, activeWorld.camera);
+  }
+
+  return { available, draw, cameraFor, updateActors, setVisitor };
 })();

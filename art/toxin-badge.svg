@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <title>Toxin Badge medal: faceted toxic crystal</title>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#eee6f3"/><stop offset=".22" stop-color="#725a7c"/><stop offset=".48" stop-color="#d8c5df"/><stop offset=".76" stop-color="#4e3d58"/><stop offset="1" stop-color="#aa91b4"/>
+    </linearGradient>
+    <radialGradient id="face" cx=".32" cy=".18" r=".9">
+      <stop stop-color="#cfc1d5"/><stop offset=".5" stop-color="#81708a"/><stop offset="1" stop-color="#3d3345"/>
+    </radialGradient>
+    <linearGradient id="crystal" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#dca8ef"/><stop offset=".38" stop-color="#a95ac5"/><stop offset=".72" stop-color="#71308c"/><stop offset="1" stop-color="#43204e"/>
+    </linearGradient>
+    <linearGradient id="crystal-light" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f2dcfb"/><stop offset="1" stop-color="#bd78d4"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#201724" flood-opacity=".58"/>
+    </filter>
+    <filter id="crystal-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="1" dy="3" stdDeviation="2" flood-color="#35203e" flood-opacity=".62"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M56 17h48l-8 35H64Z" fill="#674d70" stroke="#493751" stroke-width="4" stroke-linejoin="round"/>
+    <path d="m57 19 16 28 7-28 7 28 16-28" fill="none" stroke="#bfa4c8" stroke-width="4"/>
+
+    <circle cx="80" cy="94" r="48" fill="url(#metal)" stroke="#493851" stroke-width="5"/>
+    <circle cx="80" cy="94" r="39" fill="url(#face)" stroke="#d8cadf" stroke-width="3"/>
+    <circle cx="80" cy="94" r="44" fill="none" stroke="#eee6f2" stroke-opacity=".65" stroke-width="1"/>
+
+    <g filter="url(#crystal-shadow)">
+      <path d="M80 52 63 69l8 22H49l31 38 31-38H91l8-22Z"
+            fill="#5f366c" stroke="#35243e" stroke-width="2.5" stroke-linejoin="round"/>
+
+      <path d="M80 52 63 69l17 11Z" fill="url(#crystal-light)" stroke="#dcb0e8" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M80 52 97 69 80 80Z" fill="#9a55af" stroke="#c99ed5" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M63 69 80 80 71 91Z" fill="#7a3e91" stroke="#b786c7" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M97 69 80 80l9 11Z" fill="url(#crystal)" stroke="#bd85cb" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M71 91H49l31 38Z" fill="#71388a" stroke="#b587c3" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M89 91h22l-31 38Z" fill="#8f47a4" stroke="#b587c3" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M71 91h18l-9 38Z" fill="url(#crystal)" stroke="#c18cd0" stroke-width="1.5" stroke-linejoin="round"/>
+
+      <path d="M80 64v55M63 69l17 11 17-11M49 91h62" fill="none"
+            stroke="#ead8ef" stroke-opacity=".48" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M69 69 80 60l11 9" fill="none" stroke="#fff" stroke-opacity=".48"
+            stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <path d="M48 64l3-6 3 6 6 3-6 3-3 6-3-6-6-3Z"
+          fill="#d6bddf" stroke="#80658a" stroke-width="1"/>
+    <path d="M112 126l2-4 2 4 4 2-4 2-2 4-2-4-4-2Z"
+          fill="#c5aacf" stroke="#80658a" stroke-width="1"/>
+  </g>
+</svg>
