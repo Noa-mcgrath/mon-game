@@ -243,7 +243,7 @@ function installBattleEffects() {
   function renderBattleControls() {
     const switches = $("battle-switches");
     switches.replaceChildren();
-    $("use-tonic").textContent = `Use Tonic (${progress.tonics})`;
+    $("use-tonic").textContent = `Use Healing Sprout (${progress.tonics})`;
     $("use-tonic").disabled = !state.active || !battle || state.waiting || gameMode !== "adventure" || progress.tonics < 1 || player().hp >= player().maxHp;
     const wild = gameMode === "adventure" && state.currentEvent?.type === "wild";
     const owned = wild && progress.campaign.unlockedCreatureIds.includes(state.enemy.id);
@@ -908,7 +908,7 @@ function installBattleEffects() {
           player().hp += amount;
           progress.tonics--;
           saveProgress();
-          addLog(`A Tonic restored ${amount} HP to ${label(player())}.`);
+          addLog(`A Healing Sprout restored ${amount} HP to ${label(player())}.`);
         } else if (action.kind === "orb") {
           progress.orbs--;
           const chance = .25 + .65 * (1 - enemy.hp / enemy.maxHp);
@@ -988,8 +988,8 @@ function installBattleEffects() {
     }
     originalFinish(won);
     if (pickedUp) {
-      addLog(`Pickup found ${pickedUp} Tonic${pickedUp === 1 ? "" : "s"}!`);
-      $("battle-message").textContent += ` Pickup found ${pickedUp} Tonic${pickedUp === 1 ? "" : "s"}!`;
+      addLog(`Pickup found ${pickedUp} Healing Sprout${pickedUp === 1 ? "" : "s"}!`);
+      $("battle-message").textContent += ` Pickup found ${pickedUp} Healing Sprout${pickedUp === 1 ? "" : "s"}!`;
     }
     battle = null;
     renderBattleControls();

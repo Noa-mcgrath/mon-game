@@ -126,12 +126,13 @@ function game(saved, multiplayerBase = null, storage = null, { enterGame = true 
     button.dataset.direction = direction;
     return button;
   });
+  const documentListeners = {};
   const document = {
     getElementById: get,
     createElement: (tag) => new Element(tag),
     createTextNode: (text) => Object.assign(new Element(), { textContent: text }),
     querySelectorAll: (selector) => selector === "[data-direction]" ? directions : [],
-    addEventListener() {}
+    addEventListener(type, callback) { (documentListeners[type] ||= []).push(callback); }
   };
   const data = storage || { local: new Map(), session: new Map() };
   if (saved) data.local.set("wildbound-rpg-save-v1", JSON.stringify(saved));
@@ -166,6 +167,7 @@ function game(saved, multiplayerBase = null, storage = null, { enterGame = true 
   if (multiplayerBase) vm.runInContext(fs.readFileSync(path.join(root, "multiplayer.js"), "utf8"), context);
   return {
     get, directions,
+    dispatchDocument: (type, event) => (documentListeners[type] || []).forEach((callback) => callback(event)),
     run: (source) => vm.runInContext(source, context),
     saved: () => JSON.parse(data.local.get(vm.runInContext("saveKey(activeSaveSlot)", context)) || "null"),
     storage: data, reloaded: () => reloaded, confirm: (value) => { confirmed = value; },
@@ -777,6 +779,8 @@ test("the introduction leads through customization, home, lab and Route 1", () =
   g.get("starter-options").children[0].dispatch("click");
   g.get("confirm-starter").dispatch("click");
   assert.ok(g.saved().campaign.starterCreatureId);
+  assert.equal(g.saved().creatures[g.saved().campaign.starterCreatureId].obtained.method, "Starter");
+  assert.match(g.saved().creatures[g.saved().campaign.starterCreatureId].obtained.place, /Lab/);
   assert.equal(g.get("world-screen").hidden, false);
   assert.ok(g.get("world-map").querySelector(".world-partner"));
 
@@ -1453,6 +1457,11 @@ test("live event gifts join at level 50, save once, and do not change Quick Batt
   assert.deepEqual(saved.campaign.partyIds, ["rime-drake", "luminieve", "twinkindle"]);
   assert.deepEqual(saved.campaign.claimedLiveEvents, ["winter-mythicals-2026"]);
   for (const id of ["luminieve", "twinkindle"]) assert.equal(saved.creatures[id].level, 50);
+  for (const id of ["luminieve", "twinkindle"]) {
+    assert.equal(saved.creatures[id].obtained.method, "Gift");
+    assert.equal(saved.creatures[id].obtained.place, "Winter Mythical Gift");
+    assert.ok(Number.isSafeInteger(saved.creatures[id].obtained.at));
+  }
   assert.deepEqual(Array.from(g.run("state.team.map(c => c.id)")), saved.campaign.partyIds);
   assert.equal(g.run("progress.campaign.nextEventIndex"), story);
   assert.equal(JSON.stringify(g.run("progress.quickTeam")), quickTeam);
@@ -1589,6 +1598,118 @@ function walkIntoWildGrass(g) {
     moveInWorld("up");
   }`);
 }
+
+test("Adventure Team rearranges, heals and holds items with safe save rollback", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const dropdown = html.match(/<details class="world-menu-dropdown"[\s\S]*?<\/details>/)[0];
+  for (const id of ["world-team", "world-bag", "edit-character", "world-saves", "type-chart-world", "world-menu"]) {
+    assert.ok(dropdown.includes(`id="${id}"`), `${id} is in the Adventure menu`);
+  }
+  g.run(`progress.campaign.partyIds.push("dunewing");
+    progress.campaign.unlockedCreatureIds.push("dunewing");
+    progress.creatures["rime-drake"].hp = 10;
+    progress.creatures.dunewing = {level: 4, xp: 0, hp: 0};
+    progress.tonics = 2; progress.orbs = 3;
+    state.team = progress.campaign.partyIds.map(id => creatures.find(c => c.id === id));`);
+  g.get("world-dropdown").open = true;
+  g.get("world-team").dispatch("click");
+  assert.equal(g.get("world-dropdown").open, false);
+  assert.equal(g.get("adventure-team-dialog").open, true);
+  assert.match(g.get("adventure-summary").children.map((child) => child.textContent).join(" "), /Friendship: 0 \/ 255/);
+  assert.match(g.get("adventure-summary").children.map((child) => child.textContent).join(" "), /Where: Unknown · When: Unknown/);
+  assert.match(g.get("adventure-summary").children.map((child) => child.textContent).join(" "), /Moves:/);
+  g.failSave(true);
+  g.get("adventure-party-list").children[1].children[1].dispatch("click");
+  assert.deepEqual(Array.from(g.run("progress.campaign.partyIds")), ["rime-drake", "dunewing"]);
+  assert.match(g.get("adventure-team-message").textContent, /Could not save/);
+  g.failSave(false);
+  g.get("adventure-party-list").children[1].children[1].dispatch("click");
+  assert.deepEqual(g.saved().campaign.partyIds, ["dunewing", "rime-drake"]);
+  assert.equal(g.run("state.team[0].id"), "dunewing");
+  const action = (label) => g.get("adventure-summary").children.at(-1).children.find((button) => button.textContent.includes(label));
+  g.failSave(true);
+  action("Use Healing Sprout").dispatch("click");
+  assert.equal(g.run('progress.creatures["rime-drake"].hp'), 10);
+  assert.equal(g.run("progress.tonics"), 2);
+  assert.match(g.get("adventure-team-message").textContent, /Could not save/);
+  action("Give Mon Orb").dispatch("click");
+  assert.equal(g.run('progress.creatures["rime-drake"].heldItem'), undefined);
+  assert.equal(g.run("progress.orbs"), 3);
+  g.failSave(false);
+  action("Use Healing Sprout").dispatch("click");
+  assert.equal(g.saved().creatures["rime-drake"].hp, 40);
+  assert.equal(g.saved().tonics, 1);
+  action("Give Mon Orb").dispatch("click");
+  assert.equal(g.saved().creatures["rime-drake"].heldItem, "orb");
+  assert.equal(g.saved().orbs, 2);
+  action("Give Healing Sprout").dispatch("click");
+  assert.equal(g.saved().creatures["rime-drake"].heldItem, "sprout");
+  assert.equal(g.saved().tonics, 0);
+  assert.equal(g.saved().orbs, 3);
+  action("Take held item").dispatch("click");
+  assert.equal(g.saved().tonics, 1);
+  assert.equal(g.saved().creatures["rime-drake"].heldItem, null);
+  g.get("adventure-party-list").children[0].children[0].dispatch("click");
+  assert.equal(action("Use Healing Sprout").disabled, true, "fainted Mon cannot be revived");
+  const reloaded = game(g.saved());
+  assert.deepEqual(Array.from(reloaded.run("progress.campaign.partyIds")), ["dunewing", "rime-drake"]);
+  assert.equal(reloaded.run('progress.creatures["rime-drake"].hp'), 40);
+});
+
+test("the Adventure menu summary keeps its native keyboard activation", () => {
+  const g = adventureAt("route-1-wild", 0);
+  const summary = new Element("summary");
+  g.get("world-screen").append(g.get("world-dropdown"));
+  g.get("world-dropdown").append(summary);
+  g.get("world-dropdown").open = false;
+  let prevented = false;
+  g.dispatchDocument("keydown", { target: summary, key: " ", preventDefault() { prevented = true; } });
+  assert.equal(prevented, false);
+});
+
+test("Adventure Bag shows inventory and uses Healing Sprouts and evolution items", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`progress.campaign.partyIds.push("drifting-garden");
+    progress.campaign.unlockedCreatureIds.push("drifting-garden");
+    progress.creatures["rime-drake"].hp = 5;
+    progress.creatures["drifting-garden"] = {level:18, xp:0};
+    progress.tonics = 1; progress.stones.leaf = 1;
+    state.team = progress.campaign.partyIds.map(id => creatures.find(c => c.id === id));`);
+  g.get("world-bag").dispatch("click");
+  assert.equal(g.get("adventure-bag-dialog").open, true);
+  const section = (name) => g.get("adventure-bag-contents").children.find((child) => child.children[0]?.textContent.startsWith(name));
+  assert.match(section("Healing Sprout").children[0].textContent, /1/);
+  section("Healing Sprout").children[1].children.find((button) => button.textContent.startsWith("Heal")).dispatch("click");
+  assert.equal(g.saved().tonics, 0);
+  assert.equal(g.saved().creatures["rime-drake"].hp, 35);
+  section("Leaf Stone").children[1].children.find((button) => button.textContent.startsWith("Use on")).dispatch("click");
+  assert.equal(g.saved().stones.leaf, 0);
+  assert.equal(g.saved().creatures["drifting-garden"].branch, "leaf");
+  assert.equal(g.get("adventure-bag-dialog").open, false);
+  assert.equal(g.get("evolution-overlay").hidden, false);
+});
+
+test("Adventure Bag applies conditional evolution items and restores inventory on failed saves", () => {
+  const g = adventureAt("route-1-wild", 0);
+  g.run(`progress.campaign.partyIds.push("glowglass-line");
+    progress.campaign.unlockedCreatureIds.push("glowglass-line");
+    progress.creatures["glowglass-line"] = {level:20, xp:0, evolutionStage:1};
+    progress.evolutionItems.lumen = 1;
+    state.team = progress.campaign.partyIds.map(id => creatures.find(c => c.id === id));`);
+  g.get("world-bag").dispatch("click");
+  const action = () => g.get("adventure-bag-contents").children
+    .find((child) => child.children[0]?.textContent.startsWith("Lumen Catalyst"))
+    .children[1].children.find((button) => button.textContent.startsWith("Use on"));
+  g.failSave(true);
+  action().dispatch("click");
+  assert.equal(g.run('progress.creatures["glowglass-line"].evolutionStage'), 1);
+  assert.equal(g.run("progress.evolutionItems.lumen"), 1);
+  assert.match(g.get("adventure-bag-message").textContent, /Could not save/);
+  g.failSave(false);
+  action().dispatch("click");
+  assert.equal(g.saved().creatures["glowglass-line"].evolutionStage, 2);
+  assert.equal(g.saved().evolutionItems.lumen, 0);
+});
 
 test("redrawing the 3D world reuses its canvas without duplicating actors", () => {
   const g = adventureAt("route-1-wild", 0);
@@ -2102,6 +2223,9 @@ test("a successful orb catch is saved and advances a wild story encounter", () =
   assert.equal(g.saved().campaign.nextEventIndex, 1);
   assert.ok(g.saved().campaign.unlockedCreatureIds.includes("dunewing"));
   assert.ok(g.saved().campaign.partyIds.includes("dunewing"));
+  assert.equal(g.saved().creatures.dunewing.obtained.method, "Caught");
+  assert.equal(g.saved().creatures.dunewing.obtained.place, g.run("state.currentEvent.location"));
+  assert.ok(Number.isSafeInteger(g.saved().creatures.dunewing.obtained.at));
   assert.match(g.get("battle-message").textContent, /caught/i);
   assert.match(g.get("battle-message").textContent, /joined your party/i);
 });

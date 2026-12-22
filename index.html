@@ -469,6 +469,17 @@
     .world-screen { position: fixed; z-index: 10; inset: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: #101b18; }
     .world-heading { position: absolute; z-index: 5; top: 0; right: 0; left: 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: flex-start; padding: 12px; background: linear-gradient(#101b18e8, transparent); }
     .world-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .world-menu-dropdown { position: relative; }
+    .world-menu-dropdown summary { list-style: none; cursor: pointer; }
+    .world-menu-dropdown summary::-webkit-details-marker { display: none; }
+    .world-menu-options { position: absolute; top: calc(100% + 6px); right: 0; display: grid; gap: 6px; min-width: 190px; max-height: 70vh; overflow-y: auto; padding: 8px; border: 1px solid #799073; border-radius: 12px; background: #19221c; box-shadow: 0 8px 24px #0009; }
+    .world-menu-options button { text-align: left; }
+    .adventure-party-list { display: grid; gap: 8px; }
+    .adventure-party-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .adventure-party-row > button:first-child { flex: 1 1 180px; text-align: left; }
+    .adventure-summary { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+    .adventure-summary p { margin: 8px 0; }
+    .adventure-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .world-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 11px; border: 1px solid #71846c; border-left: 4px solid #d5bd79; border-radius: 6px; background: linear-gradient(#314638, #19251f); box-shadow: inset 0 1px #ffffff22, 0 3px #101712; color: #fff6dc; font-size: 17px; text-shadow: 0 1px #101712; }
     .world-heading h2::before { content: "✦"; color: #f0d47d; font-size: 12px; }
     .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
@@ -748,10 +759,17 @@
         <div class="world-heading">
           <div><h2 id="world-title">Your home</h2><p id="world-objective"></p></div>
           <div class="world-heading-actions">
-            <button class="onboarding-secondary" id="edit-character" type="button">Change character</button>
-            <button class="onboarding-secondary" id="world-saves" type="button">Save files</button>
-            <button class="onboarding-secondary" id="type-chart-world" type="button">Type chart</button>
-            <button class="onboarding-secondary" id="world-menu" type="button">MENU</button>
+            <details class="world-menu-dropdown" id="world-dropdown">
+              <summary class="onboarding-secondary" aria-label="Adventure menu">&#9776; MENU</summary>
+              <div class="world-menu-options">
+                <button class="onboarding-secondary" id="world-team" type="button">Team</button>
+                <button class="onboarding-secondary" id="world-bag" type="button">Bag</button>
+                <button class="onboarding-secondary" id="edit-character" type="button">Change character</button>
+                <button class="onboarding-secondary" id="world-saves" type="button">Save files</button>
+                <button class="onboarding-secondary" id="type-chart-world" type="button">Type chart</button>
+                <button class="onboarding-secondary" id="world-menu" type="button">Home menu</button>
+              </div>
+            </details>
           </div>
         </div>
         <div class="world-map" id="world-map" tabindex="0" role="application" aria-label="Explorable map. Walk into doors to enter. Use arrow keys or WASD to move, Enter or Space to interact."></div>
@@ -894,7 +912,7 @@
             <div class="battle-footer">
               <button class="text-button" id="type-chart-battle" type="button">Type chart</button>
               <button class="text-button" id="forfeit-button" disabled>Forfeit match</button>
-              <button class="text-button" id="use-tonic" disabled>Use Tonic (0)</button>
+              <button class="text-button" id="use-tonic" disabled>Use Healing Sprout (0)</button>
               <button class="text-button" id="use-orb" type="button" disabled>Use Mon Orb (0)</button>
               <button class="text-button" id="reset-button">Reset battle</button>
               <button class="text-button" id="return-to-map" type="button" hidden>Return to map</button>
@@ -1008,6 +1026,25 @@
       <button class="onboarding-primary" id="claim-live-event" type="button" disabled>CLAIM BOTH MYTHICALS</button>
       <button class="onboarding-secondary" id="live-event-free-slots" type="button" hidden>I'LL FREE SLOTS FIRST</button>
     </div>
+  </dialog>
+  <dialog class="dex-dialog" id="adventure-team-dialog" aria-labelledby="adventure-team-title">
+    <div class="dex-header">
+      <h2 id="adventure-team-title">Your team</h2>
+      <button class="onboarding-secondary" id="close-adventure-team" type="button">CLOSE</button>
+    </div>
+    <p>Choose a Mon for its summary, or use the arrows to change your party order.</p>
+    <p id="adventure-team-message" role="status"></p>
+    <div class="adventure-party-list" id="adventure-party-list"></div>
+    <section class="adventure-summary" id="adventure-summary" aria-label="Selected Mon summary"></section>
+  </dialog>
+  <dialog class="dex-dialog" id="adventure-bag-dialog" aria-labelledby="adventure-bag-title">
+    <div class="dex-header">
+      <h2 id="adventure-bag-title">Bag</h2>
+      <button class="onboarding-secondary" id="close-adventure-bag" type="button">CLOSE</button>
+    </div>
+    <p>Items held by a Mon are not in your bag. Mon Orbs can be used in wild battles.</p>
+    <p id="adventure-bag-message" role="status"></p>
+    <div id="adventure-bag-contents"></div>
   </dialog>
   <dialog class="dex-dialog" id="asteriastorage-dialog" aria-labelledby="asteriastorage-title">
     <div class="dex-header">
@@ -2320,11 +2357,44 @@
       }
     }
 
+    function useBranchStone(kind, source = "store") {
+      const creature = creatures.find((entry) => entry.id === "drifting-garden");
+      if ((source === "store" ? $("monstore").hidden : !$("adventure-bag-dialog").open) ||
+          state.active || !progress.campaign.unlockedCreatureIds.includes(creature.id) ||
+          (source === "bag" && !progress.campaign.partyIds.includes(creature.id)) ||
+          !progress.stones[kind] || formAtLevel(creature).name !== "Reedrafter" ||
+          (kind === "dusk" && !isNight())) return;
+      const saved = creatureProgress(creature);
+      const previous = { ...saved, moves: saved.moves?.slice() };
+      const before = formAtLevel(creature);
+      const oldMaxHp = creatureStats(creature).maxHp;
+      const selected = creatureStats(creature).moves.map((move) => move.name);
+      saved.branch = kind;
+      equipEvolutionMove(creature, selected, creature.branchMoves[kind][0][1]);
+      if (Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - oldMaxHp;
+      progress.stones[kind]--;
+      if (!saveProgress()) {
+        progress.creatures[creature.id] = previous;
+        progress.stones[kind]++;
+        $(source === "bag" ? "adventure-bag-message" : "world-message").textContent =
+          "Could not save the evolution. Restore browser storage and try again.";
+      } else {
+        const after = formAtLevel(creature);
+        $("world-message").textContent = `${before.name} evolved into ${after.name}!`;
+        if (source === "bag") $("adventure-bag-dialog").close();
+        showEvolutions([{ from: before, to: after }]);
+        renderSelection();
+      }
+      if (source === "store") renderMonstore();
+      else if ($("adventure-bag-dialog").open) renderAdventureBag();
+    }
+
     function renderMonstore() {
       $("monstore-stock").textContent = `You have ${progress.coins} coins, ${progress.orbs} Mon Orbs, ${progress.stones.leaf} Leaf Stones and ${progress.stones.dusk} Dusk Stones.`;
       $("buy-orb").disabled = progress.coins < ORB_PRICE || progress.orbs >= Number.MAX_SAFE_INTEGER;
       const otter = creatures.find((creature) => creature.id === "drifting-garden");
       const eligible = progress.campaign.unlockedCreatureIds.includes(otter.id) && formAtLevel(otter).name === "Reedrafter";
+
       for (const kind of ["leaf", "dusk"]) {
         $(`buy-${kind}-stone`).disabled = progress.coins < 500 || progress.stones[kind] >= Number.MAX_SAFE_INTEGER;
         $(`use-${kind}-stone`).disabled = !eligible || !progress.stones[kind] || (kind === "dusk" && !isNight());
@@ -2371,45 +2441,44 @@
       renderMonstore();
     }
 
-    function useEvolutionItem(creature, kind) {
-      if ($("monstore").hidden || !progress.campaign.unlockedCreatureIds.includes(creature.id)) return;
+    function useEvolutionItem(creature, kind, source = "store") {
+      if ((source === "store" ? $("monstore").hidden : !$("adventure-bag-dialog").open) ||
+          state.active || !progress.campaign.unlockedCreatureIds.includes(creature.id) ||
+          (source === "bag" && !progress.campaign.partyIds.includes(creature.id))) return;
+      const message = $(source === "store" ? "world-message" : "adventure-bag-message");
       const saved = creatureProgress(creature);
       const rule = creature.evolutionRules?.[creature.stages.indexOf(formAtLevel(creature))];
       if (!rule || (rule.item !== kind && rule.heldItem !== kind)) return;
+      if (rule.heldItem) {
+        message.textContent = changeHeldItem(creature, saved.heldItem === kind ? null : kind);
+        if (source === "store") renderMonstore();
+        else renderAdventureBag();
+        return;
+      }
       const previous = { ...saved, moves: saved.moves?.slice() };
       const inventory = { ...progress.evolutionItems };
       const before = formAtLevel(creature);
       const hp = creatureStats(creature).maxHp;
-      let evolved = false;
-      if (rule.heldItem && saved.heldItem === kind) {
-        if (progress.evolutionItems[kind] >= Number.MAX_SAFE_INTEGER) return;
-        saved.heldItem = null;
-        progress.evolutionItems[kind]++;
-      } else {
-        if (!progress.evolutionItems[kind]) return;
-        if (rule.item) {
-          evolved = evolveConditional(creature, "item", kind);
-          if (!evolved) {
-            $("world-message").textContent = `${before.name} needs ${rule.moves?.join(" and ") || "its evolution requirements"} equipped first.`;
-            return;
-          }
-        } else saved.heldItem = kind;
-        progress.evolutionItems[kind]--;
+      if (!progress.evolutionItems[kind]) return;
+      if (!evolveConditional(creature, "item", kind)) {
+        message.textContent = `${before.name} needs ${rule.moves?.join(" and ") || "its evolution requirements"} equipped first.`;
+        return;
       }
-      if (evolved && Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - hp;
+      progress.evolutionItems[kind]--;
+      if (Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - hp;
       if (!saveProgress()) {
         progress.creatures[creature.id] = previous;
         progress.evolutionItems = inventory;
-        $("world-message").textContent = "Could not save the item change. Restore browser storage and try again.";
-      } else if (evolved) {
+        message.textContent = "Could not save the item change. Restore browser storage and try again.";
+      } else {
         const after = formAtLevel(creature);
         $("world-message").textContent = `${before.name} evolved into ${after.name}!`;
+        if (source === "bag") $("adventure-bag-dialog").close();
         showEvolutions([{ from: before, to: after }]);
         renderSelection();
-      } else $("world-message").textContent = saved.heldItem
-        ? `${before.name} is holding a ${evolutionItems[kind]}.`
-        : `You took back the ${evolutionItems[kind]}.`;
-      renderMonstore();
+      }
+      if (source === "store") renderMonstore();
+      else if ($("adventure-bag-dialog").open) renderAdventureBag();
     }
 
     function isNight() {
@@ -2961,6 +3030,216 @@
       }
     }
 
+    const adventureItemNames = {
+      sprout: "Healing Sprout", orb: "Mon Orb", leaf: "Leaf Stone", dusk: "Dusk Stone",
+      suncrest: "Suncrest Shard", lumen: "Lumen Catalyst", sun: "Sun Stone"
+    };
+    let selectedAdventureCreatureId = null;
+
+    function adventureItemCount(kind) {
+      if (kind === "sprout") return progress.tonics;
+      if (kind === "orb") return progress.orbs;
+      if (kind === "leaf" || kind === "dusk") return progress.stones[kind];
+      return progress.evolutionItems[kind];
+    }
+
+    function setAdventureItemCount(kind, count) {
+      if (kind === "sprout") progress.tonics = count;
+      else if (kind === "orb") progress.orbs = count;
+      else if (kind === "leaf" || kind === "dusk") progress.stones[kind] = count;
+      else progress.evolutionItems[kind] = count;
+    }
+
+    function changeHeldItem(creature, kind) {
+      const saved = creatureProgress(creature);
+      const previous = saved.heldItem;
+      const old = saved.heldItem || null;
+      if (old === kind) return "That item is already selected.";
+      if (kind !== null && (!Object.hasOwn(adventureItemNames, kind) || adventureItemCount(kind) < 1)) {
+        return "That item is not available in your bag.";
+      }
+      if (old && (!Object.hasOwn(adventureItemNames, old) || adventureItemCount(old) >= Number.MAX_SAFE_INTEGER)) {
+        return "The held item cannot be returned to your bag.";
+      }
+      if (old) setAdventureItemCount(old, adventureItemCount(old) + 1);
+      if (kind) setAdventureItemCount(kind, adventureItemCount(kind) - 1);
+      saved.heldItem = kind;
+      if (!saveProgress()) {
+        if (previous === undefined) delete saved.heldItem;
+        else saved.heldItem = previous;
+        if (kind) setAdventureItemCount(kind, adventureItemCount(kind) + 1);
+        if (old) setAdventureItemCount(old, adventureItemCount(old) - 1);
+        return "Could not save the held item change. Restore browser storage and try again.";
+      }
+      const name = formAtLevel(creature).name;
+      return kind ? `${name} is holding a ${adventureItemNames[kind]}.` : `You took ${adventureItemNames[old]} from ${name}.`;
+    }
+
+    function healAdventureCreature(creature, messageId) {
+      if (state.active || !progress.campaign.partyIds.includes(creature.id)) return;
+      const saved = creatureProgress(creature);
+      const before = saved.hp;
+      const hp = adventureHp(creature);
+      const max = creatureStats(creature).maxHp;
+      if (!progress.tonics || hp <= 0 || hp >= max) {
+        $(messageId).textContent = hp <= 0 ? "Healing Sprouts cannot revive fainted Mon."
+          : hp >= max ? "This Mon already has full HP." : "You have no Healing Sprouts.";
+        return;
+      }
+      saved.hp = Math.min(max, hp + 30);
+      progress.tonics--;
+      if (!saveProgress()) {
+        if (before === undefined) delete saved.hp;
+        else saved.hp = before;
+        progress.tonics++;
+        $(messageId).textContent = "Could not save healing. Restore browser storage and try again.";
+      } else {
+        $(messageId).textContent = `${formAtLevel(creature).name} recovered ${saved.hp - hp} HP.`;
+      }
+      if ($("adventure-team-dialog").open) {
+        renderAdventureTeam();
+        $("close-adventure-team").focus();
+      }
+      if ($("adventure-bag-dialog").open) {
+        renderAdventureBag();
+        $("close-adventure-bag").focus();
+      }
+    }
+
+    function adventureAction(label, action, disabled = false) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "onboarding-secondary";
+      button.textContent = label;
+      button.disabled = disabled;
+      button.addEventListener("click", action);
+      return button;
+    }
+
+    function renderAdventureTeam() {
+      const party = progress.campaign.partyIds;
+      if (!party.includes(selectedAdventureCreatureId)) selectedAdventureCreatureId = party[0] || null;
+      const list = $("adventure-party-list");
+      list.replaceChildren();
+      party.forEach((id, index) => {
+        const creature = creatures.find((entry) => entry.id === id);
+        const stats = creatureStats(creature);
+        const row = document.createElement("div");
+        row.className = "adventure-party-row";
+        const select = adventureAction(`${index + 1}. ${stats.form.name} · Lv. ${stats.level} · HP ${adventureHp(creature)}/${stats.maxHp}`, () => {
+          selectedAdventureCreatureId = id;
+          renderAdventureTeam();
+          $("adventure-party-list").children[index].children[0].focus();
+        });
+        select.setAttribute("aria-pressed", String(id === selectedAdventureCreatureId));
+        row.append(select);
+        for (const [label, offset] of [["Move up", -1], ["Move down", 1]]) {
+          const button = adventureAction(label, () => {
+            const previous = party.slice();
+            const target = index + offset;
+            [party[index], party[target]] = [party[target], party[index]];
+            if (!saveProgress()) {
+              progress.campaign.partyIds = previous;
+              $("adventure-team-message").textContent = "Could not save the party order. Restore browser storage and try again.";
+            } else $("adventure-team-message").textContent = `${stats.form.name} moved to slot ${target + 1}.`;
+            state.team = progress.campaign.partyIds.map((memberId) => creatures.find((entry) => entry.id === memberId));
+            renderAdventureTeam();
+            renderWorld();
+            const row = $("adventure-party-list").children[progress.campaign.partyIds.indexOf(id)];
+            const moveButton = row.children[offset < 0 ? 1 : 2];
+            (moveButton.disabled ? row.children[0] : moveButton).focus();
+          }, index + offset < 0 || index + offset >= party.length);
+          button.setAttribute("aria-label", `${label}: ${stats.form.name}`);
+          row.append(button);
+        }
+        list.append(row);
+      });
+      const summary = $("adventure-summary");
+      summary.replaceChildren();
+      if (!selectedAdventureCreatureId) {
+        summary.textContent = "Your party is empty. Use Asteriastorage to add a Mon.";
+        return;
+      }
+      const creature = creatures.find((entry) => entry.id === selectedAdventureCreatureId);
+      const saved = creatureProgress(creature);
+      const stats = creatureStats(creature);
+      const title = document.createElement("h3");
+      title.textContent = `${stats.form.name} · Level ${stats.level}`;
+      summary.append(title);
+      const obtained = saved.obtained;
+      const obtainedDate = Number.isSafeInteger(obtained?.at) && obtained.at >= 0 ? new Date(obtained.at) : null;
+      const when = obtainedDate && Number.isFinite(obtainedDate.getTime()) ? obtainedDate.toLocaleString() : "Unknown";
+      for (const text of [
+        `Type: ${stats.form.types.join(" / ")} · Ability: ${stats.ability || "None"}`,
+        `HP: ${adventureHp(creature)} / ${stats.maxHp} · Friendship: ${saved.friendship} / 255`,
+        `Moves: ${stats.moves.map((move) => move.name).join(", ") || "None"}`,
+        `Obtained: ${typeof obtained?.method === "string" ? obtained.method : "Unknown"} · Where: ${typeof obtained?.place === "string" ? obtained.place : "Unknown"} · When: ${when}`,
+        `Holding: ${saved.heldItem ? adventureItemNames[saved.heldItem] || "Unknown item" : "Nothing"}`
+      ]) {
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        summary.append(paragraph);
+      }
+      const actions = document.createElement("div");
+      actions.className = "adventure-item-actions";
+      actions.append(adventureAction(`Use Healing Sprout (${progress.tonics})`, () => healAdventureCreature(creature, "adventure-team-message"),
+        !progress.tonics || adventureHp(creature) <= 0 || adventureHp(creature) >= stats.maxHp));
+      if (saved.heldItem) actions.append(adventureAction("Take held item", () => {
+        $("adventure-team-message").textContent = changeHeldItem(creature, null);
+        renderAdventureTeam();
+        $("close-adventure-team").focus();
+      }));
+      Object.entries(adventureItemNames).forEach(([kind, name]) => {
+        if (!adventureItemCount(kind) || saved.heldItem === kind) return;
+        actions.append(adventureAction(`Give ${name} (${adventureItemCount(kind)})`, () => {
+          $("adventure-team-message").textContent = changeHeldItem(creature, kind);
+          renderAdventureTeam();
+          $("close-adventure-team").focus();
+        }));
+      });
+      summary.append(actions);
+    }
+
+    function renderAdventureBag() {
+      const contents = $("adventure-bag-contents");
+      contents.replaceChildren();
+      const coins = document.createElement("p");
+      coins.textContent = `Coins: ${progress.coins}`;
+      contents.append(coins);
+      Object.entries(adventureItemNames).forEach(([kind, name]) => {
+        const section = document.createElement("section");
+        const heading = document.createElement("h3");
+        heading.textContent = `${name} · ${adventureItemCount(kind)}`;
+        section.append(heading);
+        const actions = document.createElement("div");
+        actions.className = "adventure-item-actions";
+        if (adventureItemCount(kind)) {
+          progress.campaign.partyIds.forEach((id) => {
+            const creature = creatures.find((entry) => entry.id === id);
+            const form = formAtLevel(creature);
+            if (creatureProgress(creature).heldItem !== kind) {
+              actions.append(adventureAction(`Give to ${form.name}`, () => {
+                $("adventure-bag-message").textContent = changeHeldItem(creature, kind);
+                renderAdventureBag();
+                $("close-adventure-bag").focus();
+              }));
+            }
+            if (kind === "sprout" && adventureHp(creature) > 0 && adventureHp(creature) < creatureStats(creature).maxHp) {
+              actions.append(adventureAction(`Heal ${form.name}`, () => healAdventureCreature(creature, "adventure-bag-message")));
+            } else if ((kind === "leaf" || kind === "dusk") && creature.id === "drifting-garden" &&
+                form.name === "Reedrafter" && (kind !== "dusk" || isNight())) {
+              actions.append(adventureAction(`Use on ${form.name}`, () => useBranchStone(kind, "bag")));
+            } else if (["lumen", "sun"].includes(kind) &&
+                creature.evolutionRules?.[creature.stages.indexOf(form)]?.item === kind) {
+              actions.append(adventureAction(`Use on ${form.name}`, () => useEvolutionItem(creature, kind, "bag")));
+            }
+          });
+        }
+        section.append(actions);
+        contents.append(section);
+      });
+    }
+
     function renderAsteriastorage() {
       const party = progress.campaign.partyIds;
       const stored = progress.campaign.unlockedCreatureIds.filter((id) => !party.includes(id));
@@ -3015,11 +3294,11 @@
       $("close-asteriastorage").focus();
     }
 
-    function unlockCampaignCreature(creatureId, startingLevel = 1) {
+    function unlockCampaignCreature(creatureId, startingLevel = 1, obtained = null) {
       const creature = creatures.find((entry) => entry.id === creatureId);
       if (!creature || progress.campaign.unlockedCreatureIds.includes(creatureId)) return "";
       progress.campaign.unlockedCreatureIds.push(creatureId);
-      progress.creatures[creatureId] = { level: startingLevel, xp: 0 };
+      progress.creatures[creatureId] = { level: startingLevel, xp: 0, ...(obtained ? { obtained } : {}) };
       const name = formAtLevel(creature, startingLevel, false).name;
       if (progress.campaign.partyIds.length < MAX_PARTY) {
         progress.campaign.partyIds.push(creatureId);
@@ -3172,7 +3451,8 @@
         if (liveEventPartyIds().length > MAX_PARTY) throw new Error("Your party changed. Free enough slots and try again.");
         const snapshot = JSON.stringify(progress);
         const partyIds = liveEventPartyIds();
-        authorized.rewards.forEach(({ id, level }) => unlockCampaignCreature(id, level));
+        authorized.rewards.forEach(({ id, level }) => unlockCampaignCreature(id, level,
+          { method: "Gift", place: authorized.title, at: Date.now() }));
         progress.campaign.partyIds = partyIds;
         progress.campaign.claimedLiveEvents.push(eventId);
         if (!saveProgress()) {
@@ -3207,19 +3487,21 @@
       }
       if (event.type === "story") campaign.clues++;
       if (event.type === "wild" && event.rewardCreatureId) {
-        const reward = unlockCampaignCreature(event.rewardCreatureId, event.level);
+        const reward = unlockCampaignCreature(event.rewardCreatureId, event.level,
+          { method: "Gift", place: event.location, at: Date.now() });
         if (reward) rewards.push(reward);
       }
       if (event.id === "gym-3") {
         frostGymRewardIds.forEach((id) => {
-          const reward = unlockCampaignCreature(id, event.level);
+          const reward = unlockCampaignCreature(id, event.level,
+            { method: "Gift", place: event.location, at: Date.now() });
           if (reward) rewards.push(reward);
         });
       }
       if (event.id === "gloam-finale") {
         campaign.complete = true;
         postgameGiftIds.forEach((id) => {
-          const reward = unlockCampaignCreature(id, 1);
+          const reward = unlockCampaignCreature(id, 1, { method: "Gift", place: event.location, at: Date.now() });
           if (reward) rewards.push(reward);
         });
       }
@@ -3727,7 +4009,8 @@
           });
           if (levelUps.length) addLog(`${levelUps.join(", ")} leveled up!`);
           evolutions.forEach((evolution) => addLog(evolution + "!"));
-          const recruited = state.caught ? unlockCampaignCreature(state.enemy.id, state.enemyLevel) : "";
+          const recruited = state.caught ? unlockCampaignCreature(state.enemy.id, state.enemyLevel,
+            { method: "Caught", place: state.currentEvent?.location || "Unknown", at: Date.now() }) : "";
           const coins = 50 + state.enemyLevel * 10;
           progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + coins);
           if (state.currentEvent && isTrainerEvent(state.currentEvent)) {
@@ -4194,6 +4477,7 @@
         progress.campaign.unlockedCreatureIds.push(creature.id);
       }
       progress.creatures[creature.id] ||= { level: 1, xp: 0 };
+      progress.creatures[creature.id].obtained ||= { method: "Starter", place: "Professor Narsturk's Lab", at: Date.now() };
       state.team = [creature];
       progress.campaign.partyIds = [creature.id];
       progress.campaign.townId = "fernlight";
@@ -4246,6 +4530,34 @@
       worldMenuOpen = true;
       openHome();
     });
+    $("world-dropdown").addEventListener("toggle", () => {
+      if ($("world-dropdown").open) stopWorldWalking();
+    });
+    ["world-team", "world-bag", "edit-character", "world-saves", "type-chart-world", "world-menu"].forEach((id) => {
+      $(id).addEventListener("click", () => { $("world-dropdown").open = false; });
+    });
+    $("world-team").addEventListener("click", () => {
+      if ($("world-screen").hidden || state.active) return;
+      stopWorldWalking();
+      $("adventure-team-message").textContent = "";
+      renderAdventureTeam();
+      $("adventure-team-dialog").showModal();
+      $("close-adventure-team").focus();
+    });
+    $("world-bag").addEventListener("click", () => {
+      if ($("world-screen").hidden || state.active) return;
+      stopWorldWalking();
+      $("adventure-bag-message").textContent = "";
+      renderAdventureBag();
+      $("adventure-bag-dialog").showModal();
+      $("close-adventure-bag").focus();
+    });
+    for (const [dialog, close] of [["adventure-team-dialog", "close-adventure-team"], ["adventure-bag-dialog", "close-adventure-bag"]]) {
+      $(close).addEventListener("click", () => $(dialog).close());
+      $(dialog).addEventListener("close", () => {
+        if (!$("world-screen").hidden) $("world-map").focus();
+      });
+    }
     function resumeAdventure() {
       homeOpen = false;
       friendsOpen = false;
@@ -4299,32 +4611,7 @@
         } else $("world-message").textContent = `You bought a ${kind === "leaf" ? "Leaf" : "Dusk"} Stone!`;
         renderMonstore();
       });
-      $(`use-${kind}-stone`).addEventListener("click", () => {
-        const creature = creatures.find((entry) => entry.id === "drifting-garden");
-        if ($("monstore").hidden || !progress.campaign.unlockedCreatureIds.includes(creature.id) ||
-            !progress.stones[kind] || formAtLevel(creature).name !== "Reedrafter" ||
-            (kind === "dusk" && !isNight())) return;
-        const saved = creatureProgress(creature);
-        const previous = { ...saved, moves: saved.moves?.slice() };
-        const before = formAtLevel(creature);
-        const oldMaxHp = creatureStats(creature).maxHp;
-        const selected = creatureStats(creature).moves.map((move) => move.name);
-        saved.branch = kind;
-        equipEvolutionMove(creature, selected, creature.branchMoves[kind][0][1]);
-        if (Number.isInteger(saved.hp) && saved.hp > 0) saved.hp += creatureStats(creature).maxHp - oldMaxHp;
-        progress.stones[kind]--;
-        if (!saveProgress()) {
-          progress.creatures[creature.id] = previous;
-          progress.stones[kind]++;
-          $("world-message").textContent = "Could not save the evolution. Restore browser storage and try again.";
-        } else {
-          const after = formAtLevel(creature);
-          $("world-message").textContent = `${before.name} evolved into ${after.name}!`;
-          showEvolutions([{ from: before, to: after }]);
-          renderSelection();
-        }
-        renderMonstore();
-      });
+      $(`use-${kind}-stone`).addEventListener("click", () => useBranchStone(kind));
     }
     $("close-monstore").addEventListener("click", () => {
       $("monstore").hidden = true;
@@ -4336,7 +4623,8 @@
       if (!$("world-screen").hidden) $("world-map").focus();
     });
     document.addEventListener("keydown", (event) => {
-      if ($("world-screen").hidden || !$("world-screen").contains(event.target) || event.altKey || event.ctrlKey || event.metaKey ||
+      if ($("world-screen").hidden || $("world-dropdown").open || $("world-dropdown").contains(event.target) ||
+          !$("world-screen").contains(event.target) || event.altKey || event.ctrlKey || event.metaKey ||
           /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
       const direction = { arrowup: "up", w: "up", arrowdown: "down", s: "down",
         arrowleft: "left", a: "left", arrowright: "right", d: "right" }[event.key.toLowerCase()];
