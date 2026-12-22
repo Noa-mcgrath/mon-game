@@ -7,7 +7,7 @@ const THREE = require("three");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "prototype-3d.js"), "utf8");
 
-function prototype({ webgl = true } = {}) {
+function prototype({ webgl = true, library = true } = {}) {
   class Element {
     constructor() { this.listeners = {}; this.children = []; this.hidden = false; }
     addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); }
@@ -49,7 +49,7 @@ function prototype({ webgl = true } = {}) {
     dispose() { this.disposed = true; }
   }
   vm.runInNewContext(source, {
-    THREE: { ...THREE, WebGLRenderer: Renderer },
+    THREE: library ? { ...THREE, WebGLRenderer: Renderer } : undefined,
     document: { getElementById: (id) => elements[id] },
     window: win, console: { error: (...args) => errors.push(args) }
   });
@@ -107,4 +107,21 @@ test("3D prototype reports unavailable WebGL and remains closable", () => {
   assert.equal(p.errors.length, 1);
   p.elements["prototype-close"].dispatch("click");
   assert.equal(p.callbacks.size, 0);
+});
+
+test("3D prototype explains when its library cannot load", () => {
+  const p = prototype({ library: false });
+  p.elements["home-prototype"].dispatch("click");
+  assert.equal(p.elements["prototype-message"].hidden, false);
+  assert.match(p.elements["prototype-message"].textContent, /library could not load/i);
+  p.elements["prototype-close"].dispatch("click");
+});
+
+test("the published 3D library matches the pinned dependency", () => {
+  const root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /src="vendor\/three\/three\.min\.js"/);
+  assert.deepEqual(fs.readFileSync(path.join(root, "vendor/three/three.min.js")),
+    fs.readFileSync(path.join(root, "node_modules/three/build/three.min.js")));
+  assert.match(fs.readFileSync(path.join(root, "vendor/three/LICENSE"), "utf8"), /MIT License/);
 });

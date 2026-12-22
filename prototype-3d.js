@@ -238,7 +238,9 @@
       frame = window.requestAnimationFrame(animate);
     } catch (error) {
       console.error("Could not start the 3D prototype:", error);
-      message.textContent = "The 3D prototype could not start. Install dependencies and use a WebGL-enabled browser.";
+      message.textContent = typeof THREE === "undefined"
+        ? "The 3D library could not load. Refresh the page and check your connection."
+        : "The 3D prototype could not start. Use a WebGL-enabled browser.";
       message.hidden = false;
     }
     closeButton.focus();

@@ -1058,7 +1058,7 @@
   <script src="move-animations.js"></script>
   <script src="battle-effects.js"></script>
   <script src="fernlight-world.js"></script>
-  <script src="node_modules/three/build/three.min.js"></script>
+  <script src="vendor/three/three.min.js"></script>
   <script src="fernlight-3d.js"></script>
   <script>
     const creatures = [
@@ -2226,7 +2226,9 @@
         fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
           interior ? undefined : { x: 80, y: 60 });
         if (!interior) {
-          $("world-objective").textContent += " 3D view unavailable: run npm install and use a WebGL-enabled browser.";
+          $("world-objective").textContent += typeof THREE === "undefined"
+            ? " 3D library unavailable: refresh the page and check your connection."
+            : " 3D view unavailable: use a WebGL-enabled browser.";
         }
       }
       if (canvas.parentElement === map) {
