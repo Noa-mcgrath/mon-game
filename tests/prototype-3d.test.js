@@ -32,7 +32,7 @@ function prototype({ webgl = true, library = true, modelLibrary = true, trainer 
     return button;
   });
   elements["prototype-dialog"].querySelectorAll = () => buttons;
-  const callbacks = new Map(), errors = [], renders = [], renderers = [];
+  const callbacks = new Map(), errors = [], renders = [], renderers = [], releases = [];
   let nextFrame = 0;
   const win = new Element();
   win.devicePixelRatio = 2;
@@ -52,8 +52,12 @@ function prototype({ webgl = true, library = true, modelLibrary = true, trainer 
   }
   const context = vm.createContext({
     THREE: library ? { ...THREE, WebGLRenderer: Renderer } : undefined,
-    document: { getElementById: (id) => elements[id] },
+    document: { getElementById: (id) => elements[id],
+      createElement: () => ({ getContext: () => ({ fillRect() {} }) }) },
     window: win, console: { error: (...args) => errors.push(args) },
+    companionHeights: new Map([
+      ["Frostlet", 1.1], ["Dunlet", .6], ["Sprigpup", .7], ["Rimebuck", 1.2]
+    ]),
     mon3d: modelLibrary ? {
       create(form) {
         const model = new THREE.Group();
@@ -61,21 +65,28 @@ function prototype({ webgl = true, library = true, modelLibrary = true, trainer 
         model.userData.modelReady = true;
         return model;
       },
-      release(model) { model?.clear(); }
+      setDisplayHeight(model, height) { model.userData.displayHeight = height; },
+      release(model) {
+        if (!model) return;
+        releases.push(model);
+        model.removeFromParent();
+        model.clear();
+      }
     } : undefined,
     progress: { campaign }
   });
   if (trainer) vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "trainer-3d.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "environment-3d.js"), "utf8"), context);
   vm.runInContext(source, context);
   function tick(time) {
     const [id, callback] = callbacks.entries().next().value;
     callbacks.delete(id);
     callback(time);
   }
-  return { elements, buttons, callbacks, errors, renders, renderers, win, tick };
+  return { elements, buttons, callbacks, errors, renders, renderers, releases, win, tick };
 }
 
-test("3D prototype moves a trainer with Frostlet, supports controls, and cleans up on exit", () => {
+test("3D prototype moves a trainer with a random Mon team, supports controls, and cleans up on exit", () => {
   const p = prototype();
   const dialog = p.elements["prototype-dialog"];
   p.elements["home-prototype"].dispatch("click");
@@ -83,19 +94,35 @@ test("3D prototype moves a trainer with Frostlet, supports controls, and cleans 
   assert.equal(p.elements["prototype-view"].children.length, 1);
   const scene = p.renders.at(-1);
   const trainer = scene.getObjectByName("prototype-trainer");
-  const frostlet = scene.getObjectByName("prototype-frostlet");
-  assert.ok(trainer && frostlet);
-  assert.equal(frostlet.userData.form, "Frostlet");
+  const team = scene.children.filter((child) => child.name.startsWith("prototype-mon-"));
+  assert.ok(trainer);
+  assert.equal(team.length, 3);
+  assert.equal(new Set(team.map((mon) => mon.userData.form)).size, team.length,
+    "the random team contains distinct Mons");
+  assert.ok(team.every((mon) => mon.userData.displayHeight > 0),
+    "each Mon uses its configured companion height");
+  const startingPositions = team.map((mon) => mon.position.clone());
   assert.equal(p.elements["prototype-status"].textContent, "0 / 3 light shards");
   assert.equal(scene.getObjectByName("prototype-shard-1").position.x, -7);
   assert.equal(scene.getObjectByName("prototype-shard-2").position.x, 7);
   assert.equal(scene.getObjectByName("prototype-shard-3").position.x, 6);
+  assert.ok(scene.getObjectByName("prototype-distant-ridge"), "the clearing has a distant backdrop");
+  const grass = scene.children.filter((child) => child.name === "prototype-grass");
+  assert.ok(grass.reduce((count, mesh) => count + mesh.count, 0) > 1000);
+  const matrix = new THREE.Matrix4(), position = new THREE.Vector3();
+  for (const mesh of grass) for (let index = 0; index < mesh.count; index++) {
+    mesh.getMatrixAt(index, matrix);
+    position.setFromMatrixPosition(matrix);
+    assert.ok(Math.abs(position.x - Math.sin(position.z * .2) * .5) >= 2.09,
+      "grass leaves the winding trail clear");
+  }
   p.tick(0);
   dialog.dispatch("keydown", { key: "d" });
   for (let i = 1; i <= 30; i++) p.tick(i * 50);
   dialog.dispatch("keyup", { key: "d" });
   assert.ok(trainer.position.x > 4);
-  assert.ok(frostlet.position.x > 1.2, "Frostlet follows the trainer");
+  assert.ok(team.some((mon, index) => mon.position.distanceTo(startingPositions[index]) > 0),
+    "the team follows the trainer");
   const before = trainer.position.x;
   p.buttons[3].dispatch("pointerdown", { button: 0, pointerId: 1 });
   p.tick(1550);
@@ -110,6 +137,7 @@ test("3D prototype moves a trainer with Frostlet, supports controls, and cleans 
   assert.equal(dialog.open, false);
   assert.equal(p.callbacks.size, 0);
   assert.equal(p.elements["prototype-view"].children.length, 0);
+  assert.equal(p.releases.length, 3, "the whole random team is released");
   assert.equal(p.renderers[0].disposed, true);
   assert.equal(p.elements["home-prototype"].focused, true);
   p.elements["home-prototype"].dispatch("click");

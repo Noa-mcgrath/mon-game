@@ -51,11 +51,19 @@ function installBattleEffects() {
     const pp = {};
     stats.moves.forEach((move) => {
       if (signaturePp[move.name]) pp[move.name] = signaturePp[move.name];
+      else pp[move.name] = 20;
     });
+    const saved = creatureProgress(creature);
+    if (saved?.pp && typeof saved.pp === "object") {
+      stats.moves.forEach((move) => {
+        if (Number.isSafeInteger(saved.pp[move.name]) && saved.pp[move.name] >= 0) pp[move.name] = saved.pp[move.name];
+      });
+    }
     return {
       creature, level, form: stats.form,
       hp: !enemy && gameMode === "adventure" ? adventureHp(creature) : stats.maxHp,
       maxHp: stats.maxHp, ability,
+      heldItem: saved?.heldItem || null,
       moves: stats.moves, pp, status: null, toxicTurns: 0, sleepTurns: 0, trap: null, disabled: null,
       boosts: freshBoosts(), flashFire: false, flinched: false, confused: 0, infatuated: false,
       perish: 0, leechSeed: null, lastMoveFailed: false, acted: false
@@ -76,6 +84,16 @@ function installBattleEffects() {
 
   function label(mon) {
     return mon.form.name;
+  }
+
+  function consumeHeldItem(mon, kind) {
+    if (mon.heldItem !== kind) return false;
+    mon.heldItem = null;
+    if (mon !== battle.enemy && mon.creature) {
+      const saved = creatureProgress(mon.creature);
+      if (saved) saved.heldItem = null;
+    }
+    return true;
   }
 
   function stageMultiplier(stage, accuracy = false) {
@@ -184,6 +202,7 @@ function installBattleEffects() {
     $("player-element").textContent = `${active.form.types.join(" / ")}${active.status ? ` · ${active.status}` : ""}`;
     $("enemy-element").textContent = `${battle.enemy.form.types.join(" / ")}${battle.enemy.status ? ` · ${battle.enemy.status}` : ""}`;
     const conditions = [];
+    if (typeof battle3d !== "undefined") battle3d.setWeather(battle.weather?.kind);
     if (battle.weather) conditions.push(`${battle.weather.kind} (${battle.weather.turns})`);
     if (battle.misty) conditions.push(`Misty Terrain (${battle.misty})`);
     ["player", "enemy"].forEach((side) => {
@@ -247,7 +266,7 @@ function installBattleEffects() {
     $("use-tonic").disabled = !state.active || !battle || state.waiting || gameMode !== "adventure" || progress.tonics < 1 || player().hp >= player().maxHp;
     const wild = gameMode === "adventure" && state.currentEvent?.type === "wild";
     const owned = wild && progress.campaign.unlockedCreatureIds.includes(state.enemy.id);
-    $("use-orb").textContent = `Use Mon Orb (${progress.orbs ?? 0})`;
+    $("use-orb").textContent = `Use Asteria Orb (${progress.orbs ?? 0})`;
     $("use-orb").disabled = !state.active || !battle || state.waiting || !wild || owned || progress.orbs < 1 || Boolean(battle.switchChoice);
     $("use-orb").title = owned ? "This Mon is already in your collection." : "Catch chance improves as the wild Mon's HP decreases.";
     if (!state.active || !battle) {
@@ -268,6 +287,27 @@ function installBattleEffects() {
         } else {
           takeTurn({ kind: "switch", index });
         }
+      });
+      switches.append(button);
+    });
+    const prismStats = {
+      mightPrism: ["Might Prism", "atk"],
+      guardPrism: ["Guard Prism", "def"],
+      hastePrism: ["Haste Prism", "spe"],
+      focusPrism: ["Focus Prism", "spa"],
+      haloPrism: ["Halo Prism", "spd"],
+      starPrism: ["Star Prism", "accuracy"]
+    };
+    Object.entries(prismStats).forEach(([kind, [name, stat]]) => {
+      const count = progress.items?.[kind] ?? 0;
+      if (!count) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "onboarding-secondary";
+      button.textContent = `Use ${name} (${count})`;
+      button.disabled = state.waiting || Boolean(battle.switchChoice) || player().hp <= 0;
+      button.addEventListener("click", () => {
+        if (!state.waiting && !battle.switchChoice && player().hp > 0) takeTurn({ kind: "catalog", item: kind, stat });
       });
       switches.append(button);
     });
@@ -308,6 +348,7 @@ function installBattleEffects() {
   function speed(mon, side) {
     let value = mon.form.spe * stageMultiplier(mon.boosts.spe);
     if (battle.sides[side].tailwind) value *= 2;
+    if (mon.heldItem === "softFeather") value *= 1.1;
     if (mon.ability === "Swift Swim" && battle.weather?.kind === "rain") value *= 2;
     if (mon.ability === "Slush Rush" && battle.weather?.kind === "snow") value *= 2;
     if (mon.ability === "Sand Rush" && battle.weather?.kind === "sand") value *= 2;
@@ -317,6 +358,11 @@ function installBattleEffects() {
 
   function canAct(mon) {
     if (mon.flinched) {
+      if (mon.heldItem === "shellCharm") {
+        mon.flinched = false;
+        addLog(`${label(mon)} resisted the flinch with Shell Charm.`);
+        return true;
+      }
       addLog(`${label(mon)} flinched.`);
       return false;
     }
@@ -373,6 +419,28 @@ function installBattleEffects() {
     const result = calculateDamage(attacker.creature, attacker.level, defender.creature, defender.level, move, state.currentEvent?.terrain, defenderTypes);
     if (!result.damage) return result;
     let modifier = 1;
+    const heldTypeBoosts = {
+      cinderBerry: "Fire", rippleBerry: "Water", rootBerry: "Grass",
+      boltBerry: "Electric", gloomBerry: "Dark", tidePearl: "Water",
+      stoneNacre: "Rock", galeRibbon: "Flying", ironSeed: "Steel"
+    };
+    if (heldTypeBoosts[attacker.heldItem] === move.type) {
+      const isBerry = ["cinderBerry", "rippleBerry", "rootBerry", "boltBerry", "gloomBerry"].includes(attacker.heldItem);
+      if (!isBerry || attacker.hp <= attacker.maxHp / 2) {
+        modifier *= 1.2;
+        if (isBerry) {
+          addLog(`${label(attacker)}'s held berry empowered ${move.name}.`);
+          consumeHeldItem(attacker, attacker.heldItem);
+        }
+      }
+    }
+    if (attacker.heldItem === "suncrest" && move.type === "Light") modifier *= 1.2;
+    if (attacker.heldItem === "echoCharm" && soundMoves.has(move.name)) modifier *= 1.2;
+    if (attacker.heldItem === "bastionBerry" && result.effectiveness > 1) {
+      modifier *= .75;
+      addLog(`${label(defender)} softened the super-effective hit with Bastion Berry.`);
+      consumeHeldItem(defender, "bastionBerry");
+    }
     if (move.category === "Physical") {
       const attackStat = move.name === "Body Press" ? "def" : "atk";
       modifier *= stageMultiplier(attacker.boosts[attackStat]) / stageMultiplier(defender.boosts.def);
@@ -431,6 +499,10 @@ function installBattleEffects() {
     if (defender.ability === "Sturdy" && defender.hp === defender.maxHp && damage >= defender.hp && defender.hp > 1) {
       damage = defender.hp - 1;
       addLog(`${label(defender)} endured the hit with Sturdy!`);
+    }
+    if (attacker.heldItem === "prismLens" && Math.random() < .2) {
+      damage = Math.max(1, Math.floor(damage * 1.5));
+      addLog(`${label(attacker)} struck with Prism Lens critical force!`);
     }
     return { ...result, damage };
   }
@@ -817,7 +889,14 @@ function installBattleEffects() {
       if (mon.hp > 0 && mon.trap) {
         if (mon.trap.source.hp <= 0) mon.trap = null;
         else {
-          if (mon.ability !== "Magic Guard") {
+          if (mon.heldItem === "shellCharm") {
+            addLog(`${label(mon)} resisted the binding with Shell Charm.`);
+            mon.heldItem = null;
+            if (mon.creature) {
+              const saved = creatureProgress(mon.creature);
+              if (saved) saved.heldItem = null;
+            }
+          } else if (mon.ability !== "Magic Guard") {
             const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
             mon.hp -= damage;
             addLog(`${label(mon)} took ${damage} damage from ${mon.trap.name}.`);
@@ -922,6 +1001,21 @@ function installBattleEffects() {
         if (player() !== playerAtStart || playerAtStart.hp <= 0) continue;
         playerAtStart.acted = true;
         if (action.kind === "switch") switchPlayer(action.index);
+        else if (action.kind === "catalog") {
+          const statNames = { atk: "Attack", def: "Defense", spe: "Speed", spa: "Special Attack", spd: "Special Defense", accuracy: "accuracy" };
+          const previous = progress.items[action.item] ?? 0;
+          if (!previous) continue;
+          progress.items[action.item] = previous - 1;
+          changeBoost(player(), action.stat, 1);
+          if (!saveProgress()) {
+            progress.items[action.item] = previous;
+            state.waiting = false;
+            $("battle-message").textContent = "Could not save the battle item. Restore browser storage and try again.";
+            renderMoves();
+            return;
+          }
+          addLog(`${label(player())}'s ${statNames[action.stat] || "stats"} rose!`);
+        }
         else if (action.kind === "tonic") {
           const amount = Math.min(30, player().maxHp - player().hp);
           player().hp += amount;
@@ -933,19 +1027,19 @@ function installBattleEffects() {
           const chance = .25 + .65 * (1 - enemy.hp / enemy.maxHp);
           if (Math.random() < chance) {
             state.caught = true;
-            addLog(`You caught ${label(enemy)} with a Mon Orb!`);
+            addLog(`You caught ${label(enemy)} with an Asteria Orb!`);
             finishMatch(true);
             return;
           }
           if (!saveProgress()) {
             progress.orbs++;
             state.waiting = false;
-            $("battle-message").textContent = "Could not save your Mon Orb. Restore browser storage and try again.";
+            $("battle-message").textContent = "Could not save your Asteria Orb. Restore browser storage and try again.";
             renderMoves();
             return;
           }
           $("battle-message").textContent = `${label(enemy)} broke free!`;
-          addLog(`${label(enemy)} broke free from the Mon Orb!`);
+          addLog(`${label(enemy)} broke free from the Asteria Orb!`);
         } else await useMove("player", playerAtStart, action.move);
       } else {
         if (enemy.hp <= 0) continue;
@@ -1008,7 +1102,16 @@ function installBattleEffects() {
     let pickedUp = 0;
     if (won && gameMode === "adventure" && battle) {
       battle.party.forEach((mon) => {
-        if (mon.ability === "Pickup" && Math.random() < .1) pickedUp++;
+        const pickupChance = mon.ability === "Pickup" ? (mon.heldItem === "luckyClover" ? .25 : .1) :
+          mon.heldItem === "luckyClover" ? .1 : 0;
+        if (pickupChance && Math.random() < pickupChance) pickedUp++;
+        if (mon.heldItem === "trailCharm") {
+          const bonus = Math.floor((50 + state.enemyLevel * 10) * .5);
+          progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + bonus);
+          mon.heldItem = null;
+          const saved = creatureProgress(mon.creature);
+          if (saved) saved.heldItem = null;
+        }
       });
       progress.tonics += pickedUp;
     }

@@ -188,6 +188,7 @@ function resolveRound(duel, random = Math.random) {
   const speed = (mon, side) => {
     let value = mon.spe * stage(mon.boosts.spe);
     if (duel.sides[side].tailwind) value *= 2;
+    if (mon.heldItem === "softFeather") value *= 1.1;
     if (mon.ability === "Swift Swim" && duel.weather === "rain") value *= 2;
     if (mon.ability === "Slush Rush" && duel.weather === "snow") value *= 2;
     if (mon.ability === "Sand Rush" && duel.weather === "sand") value *= 2;
@@ -195,7 +196,12 @@ function resolveRound(duel, random = Math.random) {
     return value;
   };
   const canAct = (mon) => {
-    if (mon.flinched) { say(`${mon.name} flinched.`); return false; }
+    if (mon.flinched) {
+      if (mon.heldItem === "shellCharm") {
+        mon.flinched = false;
+        say(`${mon.name} resisted the flinch with Shell Charm.`);
+      } else { say(`${mon.name} flinched.`); return false; }
+    }
     if (mon.status === "sleep") {
       if (--mon.sleepTurns > 0) { say(`${mon.name} is asleep.`); return false; }
       mon.status = null;
@@ -346,6 +352,28 @@ function resolveRound(duel, random = Math.random) {
     const attackKey = selected.category === "Physical" ? (selected.name === "Body Press" ? "def" : "atk") : "spa";
     const defenseKey = selected.category === "Physical" ? "def" : "spd";
     let modifier = effectiveness * stage(attacker.boosts[attackKey]) / stage(defender.boosts[defenseKey]);
+    const heldTypeBoosts = {
+      cinderBerry: "Fire", rippleBerry: "Water", rootBerry: "Grass",
+      boltBerry: "Electric", gloomBerry: "Dark", tidePearl: "Water",
+      stoneNacre: "Rock", galeRibbon: "Flying", ironSeed: "Steel"
+    };
+    if (heldTypeBoosts[attacker.heldItem] === selected.type) {
+      const isBerry = ["cinderBerry", "rippleBerry", "rootBerry", "boltBerry", "gloomBerry"].includes(attacker.heldItem);
+      if (!isBerry || attacker.hp <= attacker.maxHp / 2) {
+        modifier *= 1.2;
+        if (isBerry) {
+          say(`${attacker.name}'s held berry empowered ${selected.name}.`);
+          attacker.heldItem = null;
+        }
+      }
+    }
+    if (attacker.heldItem === "suncrest" && selected.type === "Light") modifier *= 1.2;
+    if (attacker.heldItem === "echoCharm" && soundMoves.has(selected.name)) modifier *= 1.2;
+    if (defender.heldItem === "bastionBerry" && effectiveness > 1) {
+      modifier *= .75;
+      say(`${defender.name} softened the super-effective hit with Bastion Berry.`);
+      defender.heldItem = null;
+    }
     if (selected.name === "Body Press") modifier *= attacker.def / Math.max(1, attacker.atk);
     if (attacker.status === "burn" && selected.category === "Physical" && selected.name !== "Facade") modifier *= .5;
     if (defender.ability === "Marvel Scale" && defender.status) modifier /= 1.5;
@@ -394,6 +422,10 @@ function resolveRound(duel, random = Math.random) {
     }
     if (defender.ability === "Sturdy" && defender.hp === defender.maxHp && damage >= defender.hp && defender.hp > 1) {
       damage = defender.hp - 1; say(`${defender.name} endured the hit with Sturdy!`);
+    }
+    if (attacker.heldItem === "prismLens" && random() < .2) {
+      damage = Math.max(1, Math.floor(damage * 1.5));
+      say(`${attacker.name} struck with Prism Lens critical force!`);
     }
     const dealt = Math.min(defender.hp, damage);
     defender.hp -= dealt;
@@ -563,7 +595,10 @@ function resolveRound(duel, random = Math.random) {
       }
     }
     if (mon.hp > 0 && mon.trap) {
-      if (mon.ability !== "Magic Guard") {
+      if (mon.heldItem === "shellCharm") {
+        say(`${mon.name} resisted the binding with Shell Charm.`);
+        mon.heldItem = null;
+      } else if (mon.ability !== "Magic Guard") {
         const damage = Math.min(mon.hp, Math.max(1, Math.floor(mon.maxHp / 8)));
         mon.hp -= damage; say(`${mon.name} took ${damage} damage from ${mon.trap.name}.`);
       }

@@ -22,33 +22,40 @@ const battle3d = (() => {
     return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
   }
 
-  function box(parent, color, x, y, z, sx, sy, sz, roughness) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material(color, roughness));
+  function box(parent, color, x, y, z, sx, sy, sz, roughness, surface) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz),
+      surface ? environment3d.material(color, surface, renderer) : material(color, roughness));
     mesh.position.set(x, y, z);
     mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
   }
 
-  function addMon(form, x, z, size, rotation) {
+  function addMon(form, x, z, size, rotation, side) {
     const model = mon3d.create(form);
     if (!model) return null;
     model.position.set(x, 0, z);
     model.scale.setScalar(size);
+    if (model.userData.frostlet) rotation = side === "enemy" ? 1.14 : -2;
     model.rotation.y = rotation;
     model.userData.artwork = true;
     model.userData.baseY = model.position.y;
     model.userData.baseRotation = rotation;
     model.userData.phase = x < 0 ? 1 : 2.4;
+    model.userData.side = side;
     scene.add(model);
     monModels.push(model);
     return model;
   }
 
-  function buildScene(palette) {
+  function buildScene(palette, art, weather) {
     const next = new THREE.Scene();
     next.background = new THREE.Color(palette.sky);
     next.fog = new THREE.Fog(palette.sky, 13, 24);
+    next.userData.atmosphere = environment3d.atmosphere(next, { art, weather, sky: palette.sky, span: 14 });
+    next.userData.art = art;
+    next.userData.sky = palette.sky;
+    next.userData.weather = weather || null;
     next.add(new THREE.HemisphereLight(0xeef4ee, 0x303b36, 1.05));
     const sun = new THREE.DirectionalLight(0xffedd5, 2.1);
     sun.position.set(-5, 10, 8);
@@ -64,31 +71,58 @@ const battle3d = (() => {
     next.add(sun);
     next.add(sun.target);
 
-    const ground = box(next, palette.ground, 0, -.18, 0, 12, .24, 8, .96);
+    const ground = box(next, palette.ground, 0, -.18, 0, 24, .24, 20, .96, "ground");
+    ground.material.map = ground.material.map.clone();
+    ground.material.map.repeat.set(16, 12);
+    ground.material.bumpMap = ground.material.map;
+    next.userData.groundTexture = ground.material.map;
     ground.castShadow = false;
-    box(next, palette.rim, 0, -.04, 2.9, 9.2, .07, .12, .88);
-    box(next, palette.rim, 0, -.04, -2.9, 9.2, .07, .12, .88);
-    box(next, 0x343d39, 0, -.1, 5.2, 14, .2, 1.2, .96);
-
+    const sceneryMaterials = new Map(), sceneryGeometry = new Map(), batches = new Map();
+    function scatter(seed) {
+      const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return value - Math.floor(value);
+    }
+    function shape(kind, color, x, y, z, sx, sy, sz, rotation = 0, surface = null, tint = 1, tilt = 0) {
+      const key = `${color}:${surface}:${tint}`;
+      if (!sceneryMaterials.has(key)) {
+        const value = environment3d.material(color, surface, renderer);
+        value.color.multiplyScalar(tint);
+        sceneryMaterials.set(key, value);
+      }
+      if (!sceneryGeometry.has(kind)) sceneryGeometry.set(kind,
+        kind === "cone" ? new THREE.ConeGeometry(.5, 1, 12) : environment3d.geometry(kind));
+      const batchKey = `${kind}:${key}`;
+      if (!batches.has(batchKey)) batches.set(batchKey, { kind, key, surface, matrices: [] });
+      batches.get(batchKey).matrices.push(new THREE.Matrix4().compose(
+        new THREE.Vector3(x, y, z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotation, tilt)),
+        new THREE.Vector3(sx, sy, sz)));
+    }
     for (const side of [-1, 1]) {
       for (let index = 0; index < 4; index++) {
         const x = side * (4.2 + (index % 2) * .7);
         const z = -3.5 + index * 1.9;
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.12, .2, 1.9, 10),
-          material(0x6c503b));
-        trunk.position.set(x, .77, z);
-        trunk.castShadow = true;
-        trunk.receiveShadow = true;
-        next.add(trunk);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(.9, 2.1, 9, 3),
-          material(index % 2 ? 0x4c6751 : 0x5c7258, .94));
-        crown.position.set(x, 1.72, z);
-        crown.castShadow = true;
-        crown.receiveShadow = true;
-        next.add(crown);
+        environment3d.tree(shape, x, z, index % 2 ? 0x4c6751 : 0x5c7258,
+          index + side * 4, 1.25, art === "frost", art === "bellvine");
       }
-      box(next, palette.rim, side * 3.9, .02, 2.25, 2.3, .035, .08);
-      box(next, palette.rim, side * 3.9, .02, -2.25, 2.3, .035, .08);
+    }
+    for (let i = 0; i < 1800; i++) {
+      const x = scatter(i * 5 + 1) * 14 - 7, z = scatter(i * 5 + 2) * 11 - 5.5;
+      if (Math.hypot(x + 2.7, z + 1.25) < 1.25 ||
+          Math.hypot(x - 2.7, z - 1.25) < 1.25) continue;
+      const height = .12 + scatter(i * 5 + 3) * .2;
+      shape("blade", i % 4 ? palette.ground : palette.rim, x, height / 2 - .05, z,
+        .05 + scatter(i * 5 + 4) * .05, height, .08, scatter(i * 5 + 5) * Math.PI * 2, "grass");
+    }
+    for (const { kind, key, surface, matrices } of batches.values()) {
+      const mesh = new THREE.InstancedMesh(sceneryGeometry.get(kind), sceneryMaterials.get(key), matrices.length);
+      if (surface === "grass") mesh.name = "battle-meadow-grass";
+      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.userData.sharedGeometry = kind !== "cone";
+      mesh.castShadow = surface !== "grass";
+      mesh.receiveShadow = true;
+      next.add(mesh);
     }
 
     for (let index = 0; index < 18; index++) {
@@ -104,6 +138,24 @@ const battle3d = (() => {
     return next;
   }
 
+  function disposeScene() {
+    monModels.forEach((model) => mon3d.release(model));
+    monModels.length = 0;
+    if (!scene) return;
+    scene.userData.atmosphere.dispose();
+    const resources = new Set();
+    scene.traverse((object) => {
+      if (object.isMesh) {
+        if (!object.userData.sharedGeometry) resources.add(object.geometry);
+        if (object.isInstancedMesh) resources.add(object);
+        resources.add(object.material);
+      }
+      if (object.isDirectionalLight) resources.add(object.shadow);
+    });
+    resources.add(scene.userData.groundTexture);
+    resources.forEach((resource) => resource.dispose());
+  }
+
   function resize() {
     if (!renderer || !camera || !mounted) return;
     const width = Math.max(1, mounted.clientWidth);
@@ -116,12 +168,26 @@ const battle3d = (() => {
   function animate() {
     if (!renderer || !scene || !camera) return;
     clock += .016;
+    scene.userData.atmosphere.update(clock, 0, 0,
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
     scene.children.forEach((object) => {
       if (object.userData.phase !== undefined) {
         if (object.userData.artwork) {
+          if (object.userData.frostlet &&
+              window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            object.position.y = object.userData.baseY;
+            object.rotation.y = object.userData.baseRotation;
+            object.rotation.z = 0;
+            mon3d.pose(object, 0);
+            return;
+          }
           object.position.y = object.userData.baseY + Math.sin(clock * 1.8 + object.userData.phase) * .055;
           object.rotation.y = object.userData.baseRotation + Math.sin(clock * 1.1 + object.userData.phase) * .035;
           object.rotation.z = Math.sin(clock * 1.6 + object.userData.phase) * .012;
+          const attack = object.userData.attackStarted === undefined ? 0
+            : Math.min(1, (clock - object.userData.attackStarted) / .6);
+          mon3d.pose(object, clock + object.userData.phase, false, attack);
+          if (attack >= 1) delete object.userData.attackStarted;
         } else {
           object.position.y += Math.sin(clock * 1.5 + object.userData.phase) * .0012;
         }
@@ -155,17 +221,18 @@ const battle3d = (() => {
       camera.lookAt(0, .15, 0);
     }
     const art = terrain?.art || "forest";
-    const key = `${art}:${terrain?.types?.join("/") || "neutral"}`;
+    const key = `${art}:${terrain?.types?.join("/") || "neutral"}:${terrain?.weather || ""}`;
     if (sceneKey !== key) {
-      scene = buildScene(palettes[art] || palettes.forest);
+      disposeScene();
+      scene = buildScene(palettes[art] || palettes.forest, art, terrain?.weather);
       sceneKey = key;
     }
     const modelKey = `${mon3d.filenameFor(models.player)}:${mon3d.filenameFor(models.enemy)}`;
     if (scene.userData.modelKey !== modelKey) {
       monModels.forEach((model) => mon3d.release(model));
       monModels.length = 0;
-      addMon(models.enemy, -2.7, -1.25, 1.05, .28);
-      addMon(models.player, 2.7, 1.25, 1.12, -.28);
+      addMon(models.enemy, -2.7, -1.25, 1.05, .28, "enemy");
+      addMon(models.player, 2.7, 1.25, 1.12, -.28, "player");
       scene.userData.modelKey = modelKey;
     }
     resize();
@@ -176,5 +243,24 @@ const battle3d = (() => {
 
   window.addEventListener("resize", resize);
 
-  return { available, draw };
+  function attack(side) {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const model = monModels.find((entry) => entry.userData.side === side);
+    if (model) model.userData.attackStarted = clock;
+  }
+
+  function setWeather(weather) {
+    const kind = weather || "clear";
+    if (!scene || scene.userData.weather === kind) return;
+    scene.userData.atmosphere.dispose();
+    scene.userData.atmosphere = environment3d.atmosphere(scene, {
+      art: scene.userData.art, weather: kind, sky: scene.userData.sky, span: 14
+    });
+    scene.userData.weather = kind;
+    scene.userData.atmosphere.update(clock, 0, 0,
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+    renderer.render(scene, camera);
+  }
+
+  return { available, draw, attack, setWeather };
 })();

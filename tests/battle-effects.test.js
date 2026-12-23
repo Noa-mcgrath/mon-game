@@ -38,10 +38,12 @@ function battle(player, enemy, options = {}) {
   const elements = new Map();
   const buttons = Array.from({ length: 4 }, element);
   const logs = [];
+  const weatherVisuals = [];
   const enemyTeam = options.enemyTeam || [enemy];
   const saved = new Map([
-    [player.id, { level: 50, ability: player.form.abilities[0], ...(options.hp === undefined ? {} : { hp: options.hp }) }],
-    [enemy.id, { level: 50, ability: enemy.form.abilities[0] }]
+    [player.id, { level: 50, ability: player.form.abilities[0], ...(options.hp === undefined ? {} : { hp: options.hp }),
+      ...(options.heldItem ? { heldItem: options.heldItem } : {}) }],
+    [enemy.id, { level: 50, ability: enemy.form.abilities[0], ...(options.enemyHeldItem ? { heldItem: options.enemyHeldItem } : {}) }]
   ]);
   let saves = 0;
   const state = {
@@ -52,6 +54,7 @@ function battle(player, enemy, options = {}) {
   random.random = () => options.random ?? .5;
   const context = {
     state, creatures: enemyTeam, Math: random, gameMode: options.gameMode || "quick",
+    battle3d: { setWeather: (kind) => weatherVisuals.push(kind) },
     progress: { tonics: 0, orbs: options.orbs ?? 0, campaign: { unlockedCreatureIds: options.owned || [] } },
     document: { querySelectorAll: () => buttons, createElement: element },
     window: { setTimeout: (callback) => { callback(); return 1; } },
@@ -81,7 +84,7 @@ function battle(player, enemy, options = {}) {
   context.installBattleEffects();
   context.startMatch();
   return {
-    context, state, logs, elements, saved,
+    context, state, logs, elements, saved, weatherVisuals,
     get saves() { return saves; },
     async turn(index = 0) {
       context.playerMove(index);
@@ -132,12 +135,14 @@ test("regional weather starts Adventure battles and can be overridden by an entr
   const event = { terrain: { weather: "rain" } };
   const rainy = battle(water, foe, { gameMode: "adventure", currentEvent: event });
   assert.ok(rainy.logs.includes("Rain began."));
+  assert.equal(rainy.weatherVisuals.at(-1), "rain");
   await rainy.turn();
   assert.equal(rainy.state.enemyHp, 40, "rain boosts Water damage by 50%");
 
   const snow = battle(water, creature("enemy", "Snow Warning", [move("Harden")]),
     { gameMode: "adventure", currentEvent: event });
   assert.ok(snow.logs.indexOf("Snow began.") > snow.logs.indexOf("Rain began."));
+  assert.equal(snow.weatherVisuals.at(-1), "snow", "entry abilities also replace the visual weather");
   await snow.turn();
   assert.equal(snow.state.enemyHp, 60, "the entry ability replaced the rain");
 
@@ -150,6 +155,7 @@ test("regional weather starts Adventure battles and can be overridden by an entr
   assert.ok(!duration.logs.includes("The rain ended."));
   await duration.turn();
   assert.ok(duration.logs.includes("The rain ended."), "regional weather lasts five turns");
+  assert.equal(duration.weatherVisuals.at(-1), undefined, "expired weather clears its visual effect");
 });
 
 test("Luminieve's snow and Wishlight work without refreshing existing snow in local and rival battles", async () => {
@@ -652,6 +658,34 @@ test("Lilywake drains a quarter of damage and signature attacks can lower stats"
     await noDrop.turn();
     assert.ok(!noDrop.logs.some((entry) => entry.includes(`enemy's ${stat} fell`)));
   }
+});
+
+test("held items apply combat boosts, berries, defense, and critical force", async () => {
+  const cinder = battle(creature("player", "Keen Eye", [move("Ember", "Fire", "Special")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), {
+      gameMode: "adventure", hp: 40, heldItem: "cinderBerry", random: .5
+    });
+  await cinder.turn();
+  assert.equal(cinder.state.enemyHp, 52, "the Cinder Berry boosts the Fire move and is consumed");
+  assert.equal(cinder.saved.get("player").heldItem, null);
+
+  const prism = battle(creature("player", "Keen Eye", [move("Strike", "Normal", "Physical")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), { heldItem: "prismLens", random: .1 });
+  await prism.turn();
+  assert.equal(prism.state.enemyHp, 40, "Prism Lens grants critical force");
+
+  const bastion = battle(creature("player", "Keen Eye", [move("Strike", "Normal", "Physical")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), {
+      enemyHeldItem: "bastionBerry", random: .5
+    });
+  bastion.context.typeEffectiveness = () => 2;
+  await bastion.turn();
+  assert.equal(bastion.state.enemyHp, 60);
+
+  const feather = battle(creature("player", "Keen Eye", [move("Harden")]),
+    creature("enemy", "Keen Eye", [move("Harden")]), { heldItem: "softFeather" });
+  await feather.turn();
+  assert.equal(feather.state.active, true);
 });
 
 test("the new weather and defensive abilities affect battle", async () => {

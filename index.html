@@ -449,7 +449,7 @@
     .intro-scene[data-scene="mystery"] { background: radial-gradient(circle at 70% 22%, #a88bd455, transparent 26%), linear-gradient(#38374c 0 55%, #302f42 55% 78%, #242632 78%); }
     .intro-scene-label { position: absolute; top: 16px; left: 18px; color: #e3f0d7; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
     .professor-sprite { position: relative; z-index: 1; flex: 0 0 clamp(120px, 20vw, 170px); width: clamp(120px, 20vw, 170px); aspect-ratio: 3 / 4; max-height: 90%; filter: drop-shadow(0 10px 0 #16271d66); }
-    .professor-sprite svg { width: 100%; height: 100%; }
+    .professor-sprite svg, .professor-sprite canvas { width: 100%; height: 100%; }
     .intro-mon { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; animation: mon-entrance .5s ease-out both; }
     .intro-mon[hidden] { display: none; }
     .intro-mon img { width: clamp(84px, 15vw, 125px); height: clamp(112px, 20vw, 165px); object-fit: cover; object-position: center 70%; border: 3px solid #e6f4ce; border-radius: 12px; box-shadow: 0 8px 0 #16271d66; }
@@ -492,6 +492,9 @@
     .adventure-summary { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
     .adventure-summary p { margin: 8px 0; }
     .adventure-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .item-art { display: inline-block; flex: none; width: 112px; height: 78px; border-radius: 8px; background: #fff url("art/item-guide.png") no-repeat; background-size: 537px auto; vertical-align: middle; }
+    .item-heading { display: flex; align-items: center; gap: 12px; }
+    .monstore .item-art { transform: scale(.5); transform-origin: left center; margin: -20px -50px -20px 0; }
     .world-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 11px; border: 1px solid #71846c; border-left: 4px solid #d5bd79; border-radius: 6px; background: linear-gradient(#314638, #19251f); box-shadow: inset 0 1px #ffffff22, 0 3px #101712; color: #fff6dc; font-size: 17px; text-shadow: 0 1px #101712; }
     .world-heading h2::before { content: "✦"; color: #f0d47d; font-size: 12px; }
     .world-heading p, .world-help { margin: 4px 0 0; color: #e4eedc; font-size: 12px; text-shadow: 0 1px 3px #000; }
@@ -525,15 +528,54 @@
     .monstore h3, .monstore p { margin: 0; }
     .monstore h3 { font-size: 14px; color: var(--lime); }
     .monstore p { flex: 1 1 240px; color: var(--text); font-size: 12px; }
-    .storage-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .storage-list { display: grid; align-content: start; gap: 8px; }
     .storage-list button { text-align: left; }
+    .asteriastorage { position: relative; width: min(1050px, calc(100% - 24px)); max-width: none; max-height: 94dvh; padding: 18px; border: 4px solid #142b39; border-radius: 12px; background: repeating-linear-gradient(90deg, #27546b 0 8px, #2b5b71 8px 16px); color: #172f39; box-shadow: inset 0 0 0 3px #79b4bd, 0 12px 40px #000b; }
+    .asteriastorage[open]::after { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; content: "ASTERIASTORAGE  •  SYSTEM ONLINE"; background: #101f2a; color: #d7f4c7; font-weight: 800; letter-spacing: .12em; text-align: center; pointer-events: none; animation: storage-boot 1.1s both; }
+    @keyframes storage-boot { 0%, 55% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+    .storage-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; color: #e8f8e6; }
+    .storage-header h2 { margin: 0; font-size: clamp(18px, 3vw, 25px); letter-spacing: .04em; }
+    .storage-header span { font-size: 11px; letter-spacing: .12em; }
+    .storage-screen { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 2fr); gap: 12px; }
+    .storage-panel { min-width: 0; padding: 12px; border: 3px solid #1c3440; border-radius: 7px; background: #edf2e8; box-shadow: inset 0 0 0 2px #fff9; }
+    .storage-panel h3 { margin: 0; font-size: 15px; }
+    .storage-detail { display: flex; flex-direction: column; gap: 9px; }
+    .storage-detail h3 { padding: 8px; border-radius: 4px; background: #d3e2d5; }
+    .storage-portrait { display: grid; min-height: 190px; place-items: center; border: 2px solid #c0d0c4; background: radial-gradient(circle, #fff 0, #e0ebe0 68%); }
+    .storage-portrait > * { width: 150px; height: 190px; max-width: 100%; object-fit: contain; }
+    .storage-detail p { margin: 0; padding: 7px; border-radius: 4px; background: #dce8df; font-size: 13px; font-weight: 700; }
+    .storage-box-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; text-align: center; }
+    .storage-box-header h3 { flex: 1; }
+    .storage-control { padding: 7px 12px; border: 2px solid #243b45; border-radius: 5px; background: #f1f5e9; color: #1b3540; font-weight: 800; cursor: pointer; }
+    .storage-control:disabled { opacity: .45; cursor: not-allowed; }
+    .storage-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 4px; min-height: 330px; padding: 10px; border: 3px solid #3d4960; border-radius: 5px; background: linear-gradient(#9bb6a5a8, #739e9acc), url("art/areas/forest.png") center / cover; }
+    .storage-grid .storage-mon, .storage-party .storage-mon { display: grid; min-width: 0; place-items: center; padding: 3px; border: 2px solid transparent; border-radius: 5px; background: #eff8e52b; color: #18333b; cursor: pointer; }
+    .storage-mon > * { width: 100%; height: 58px; object-fit: contain; }
+    .storage-mon:hover, .storage-mon:focus-visible { border-color: #fff7c0; background: #f4ffdb8c; }
+    .storage-mon:disabled { opacity: .55; cursor: not-allowed; }
+    .storage-grid > p, .storage-party > p { grid-column: 1 / -1; margin: 8px; font-size: 13px; font-weight: 700; }
+    .storage-party { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+    .storage-party .storage-mon { background: #cfdfd1; }
+    .storage-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; color: #eef9e9; font-size: 12px; }
+    .storage-footer p { flex: 1 1 300px; margin: 0; }
+    #asteriastorage-message { min-height: 1.5em; margin: 8px 0 0; color: #fff6bd; font-size: 13px; font-weight: 700; }
+    @media (max-width: 600px) {
+      .asteriastorage { padding: 10px; }
+      .storage-screen { grid-template-columns: 1fr; }
+      .storage-detail { display: grid; grid-template-columns: 100px 1fr; align-items: center; }
+      .storage-detail h3 { grid-column: 1 / -1; }
+      .storage-portrait { grid-row: span 3; min-height: 100px; }
+      .storage-portrait > * { width: 90px; height: 110px; }
+      .storage-grid { min-height: 220px; padding: 5px; }
+      .storage-mon > * { height: 42px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .asteriastorage[open]::after { animation: none; display: none; } }
     .character-setup { max-width: 680px; margin: auto; }
     .character-layout { display: grid; grid-template-columns: minmax(100px, 160px) 1fr; gap: 24px; align-items: start; }
     .character-preview { display: grid; place-items: center; padding: 15px; border-radius: 18px; background: radial-gradient(circle at 50% 38%, #78945a 0 18%, #445e43 19% 52%, #28382e 53%); box-shadow: inset 0 0 0 1px #a9c28b55, inset 0 -18px 30px #17251db3; }
     .character-preview svg { width: 100%; max-height: 190px; }
     .professor-preview { display: grid; place-items: center; width: 90px; height: 130px; margin-top: 6px; border-radius: 12px; background: #344c36; }
-    .professor-preview svg { width: 100%; height: 100%; }
+    .professor-preview svg, .professor-preview canvas { width: 100%; height: 100%; }
     .character-fields { display: grid; gap: 12px; }
     .character-fields label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
     .character-fields select, .character-fields input { width: 100%; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
@@ -688,7 +730,7 @@
           </button>
           <button class="home-option" id="home-prototype" type="button">
             <span class="home-option-icon" aria-hidden="true">&#10022;</span>
-            <span><strong>3D Prototype</strong><small>Explore a small clearing with a 3D trainer and Frostlet.</small></span>
+            <span><strong>3D Prototype</strong><small>Explore a small clearing with a 3D trainer and a random Mon team.</small></span>
             <span class="home-option-arrow" aria-hidden="true">&rarr;</span>
           </button>
           <button class="home-option" id="home-live-events" type="button">
@@ -807,9 +849,9 @@
           <div class="monstore" id="monstore" aria-label="Monstore" hidden>
             <h3>Monstore</h3>
             <p id="monstore-stock" role="status"></p>
-            <button class="onboarding-primary" id="buy-orb" type="button">BUY MON ORB · 100 COINS</button>
-            <button class="onboarding-primary" id="buy-leaf-stone" type="button">BUY LEAF STONE · 500 COINS</button>
-            <button class="onboarding-primary" id="buy-dusk-stone" type="button">BUY DUSK STONE · 500 COINS</button>
+            <button class="onboarding-primary" id="buy-orb" type="button"><span class="item-art" aria-hidden="true" style="background-position:-149px -90px"></span>BUY ASTERIA ORB · 100 COINS</button>
+            <button class="onboarding-primary" id="buy-leaf-stone" type="button"><span class="item-art" aria-hidden="true" style="background-position:-21px -255px"></span>BUY LEAF STONE · 500 COINS</button>
+            <button class="onboarding-primary" id="buy-dusk-stone" type="button"><span class="item-art" aria-hidden="true" style="background-position:-149px -255px"></span>BUY DUSK STONE · 500 COINS</button>
             <button class="onboarding-secondary" id="use-leaf-stone" type="button">USE LEAF STONE ON REEDRAFTER</button>
             <button class="onboarding-secondary" id="use-dusk-stone" type="button">USE DUSK STONE ON REEDRAFTER AT NIGHT</button>
             <div id="light-evolution-items"></div>
@@ -948,7 +990,7 @@
               <button class="text-button" id="type-chart-battle" type="button">Type chart</button>
               <button class="text-button" id="forfeit-button" disabled>Forfeit match</button>
               <button class="text-button" id="use-tonic" disabled>Use Healing Sprout (0)</button>
-              <button class="text-button" id="use-orb" type="button" disabled>Use Mon Orb (0)</button>
+              <button class="text-button" id="use-orb" type="button" disabled>Use Asteria Orb (0)</button>
               <button class="text-button" id="reset-button">Reset battle</button>
               <button class="text-button" id="return-to-map" type="button" hidden>Return to map</button>
               <div class="arena-actions" id="arena-actions" hidden>
@@ -1011,6 +1053,11 @@
     </main>
   </div>
 
+  <dialog class="save-dialog" id="mailbox-dialog" aria-labelledby="mailbox-title" aria-describedby="mailbox-owner">
+    <h2 id="mailbox-title">House mailbox</h2>
+    <p id="mailbox-owner"></p>
+    <button class="onboarding-secondary" id="close-mailbox" type="button">CLOSE</button>
+  </dialog>
   <dialog class="save-dialog" id="save-dialog" aria-labelledby="save-dialog-title">
     <h2 id="save-dialog-title">Save files</h2>
     <p>Choose one of three independent saves. Switching or deleting the current save reloads the game and ends any battle in progress.</p>
@@ -1032,10 +1079,10 @@
     <button class="onboarding-secondary type-chart-close" id="close-type-chart" type="button" autofocus>CLOSE</button>
   </dialog>
   <dialog class="prototype-dialog" id="prototype-dialog" aria-labelledby="prototype-title" aria-describedby="prototype-help">
-    <div class="prototype-view" id="prototype-view" role="img" aria-label="A 3D forest clearing with a trainer and Frostlet"></div>
+    <div class="prototype-view" id="prototype-view" role="img" aria-label="A 3D forest clearing with a trainer and random Mon team"></div>
     <div class="prototype-header">
       <div>
-        <h2 id="prototype-title">Frostlet's 3D clearing</h2>
+        <h2 id="prototype-title">Random Mon team's 3D clearing</h2>
         <p id="prototype-help">Move with WASD, arrow keys, or the controls below. Hold Shift to sprint; trees block the path. This demo does not change your save.</p>
       </div>
       <button class="onboarding-secondary" id="prototype-close" type="button">EXIT DEMO</button>
@@ -1078,26 +1125,38 @@
       <h2 id="adventure-bag-title">Bag</h2>
       <button class="onboarding-secondary" id="close-adventure-bag" type="button">CLOSE</button>
     </div>
-    <p>Items held by a Mon are not in your bag. Mon Orbs can be used in wild battles.</p>
+    <p>Items held by a Mon are not in your bag. Asteria Orbs can be used in wild battles.</p>
     <p id="adventure-bag-message" role="status"></p>
     <div id="adventure-bag-contents"></div>
   </dialog>
-  <dialog class="dex-dialog" id="asteriastorage-dialog" aria-labelledby="asteriastorage-title">
-    <div class="dex-header">
+  <dialog class="dex-dialog asteriastorage" id="asteriastorage-dialog" aria-labelledby="asteriastorage-title">
+    <div class="storage-header">
       <h2 id="asteriastorage-title">Asteriastorage</h2>
-      <button class="onboarding-secondary" id="close-asteriastorage" type="button">CLOSE</button>
+      <span>MON STORAGE SYSTEM</span>
     </div>
-    <p>Move Asteriamon between your party and storage. To swap a full party, store a party member first.</p>
-    <p id="asteriastorage-message" role="status"></p>
-    <div class="storage-columns">
-      <section aria-labelledby="asteriastorage-party-title">
+    <div class="storage-screen">
+      <section class="storage-panel storage-detail" aria-label="Highlighted Asteriamon">
+        <h3 id="asteriastorage-detail-name">Select a Mon</h3>
+        <div class="storage-portrait" id="asteriastorage-detail-art"></div>
+        <p id="asteriastorage-detail-level">Level —</p>
+        <p id="asteriastorage-detail-types">Type —</p>
+        <p id="asteriastorage-detail-item">Held item —</p>
+      </section>
+      <section class="storage-panel" aria-labelledby="asteriastorage-box-title">
+        <div class="storage-box-header">
+          <button class="storage-control" id="asteriastorage-prev" type="button" aria-label="Previous storage box">◀</button>
+          <h3 id="asteriastorage-box-title">Storage</h3>
+          <button class="storage-control" id="asteriastorage-next" type="button" aria-label="Next storage box">▶</button>
+        </div>
+        <div class="storage-grid" id="asteriastorage-box"></div>
         <h3 id="asteriastorage-party-title">Party</h3>
-        <div class="storage-list" id="asteriastorage-party"></div>
+        <div class="storage-party" id="asteriastorage-party"></div>
       </section>
-      <section aria-labelledby="asteriastorage-box-title">
-        <h3 id="asteriastorage-box-title">Stored Asteriamon</h3>
-        <div class="storage-list" id="asteriastorage-box"></div>
-      </section>
+    </div>
+    <p id="asteriastorage-message" role="status"></p>
+    <div class="storage-footer">
+      <p>Highlight a Mon to view it. Select it to move it. If your party is full, store a Mon first.</p>
+      <button class="storage-control" id="close-asteriastorage" type="button">EXIT</button>
     </div>
   </dialog>
   <dialog class="dex-dialog" id="dex-dialog" aria-labelledby="dex-heading">
@@ -1134,6 +1193,7 @@
   <script src="vendor/three/three.min.js"></script>
   <script src="mon-3d.js"></script>
   <script src="trainer-3d.js"></script>
+  <script src="environment-3d.js"></script>
   <script src="fernlight-3d.js"></script>
   <script src="battle-3d.js"></script>
   <script>
@@ -1251,6 +1311,25 @@
     creatureSizes.set("Vaeloryx", 1.08);
     creatureSizes.set("Aegisolar", 1.08);
     creatureSizes.set("Solivelle", 1.02);
+    const companionHeights = new Map();
+    creatures.forEach((creature) => {
+      const heights = smallCreatureLines.has(creature.id) ? [.7, 1.25, 2]
+        : largeCreatureLines.has(creature.id) ? [1.1, 2.4, 4] : [1, 1.8, 2.8];
+      creature.stages.forEach((form, index) => {
+        const finalStage = index === creature.stages.length - 1 && !creature.branches;
+        const stage = creature.stages.length === 1 ? 2 : index === 0 ? 0 : finalStage ? 2 : 1;
+        companionHeights.set(form.name, heights[stage]);
+      });
+      Object.values(creature.branches || {}).forEach((form) => companionHeights.set(form.name, heights[2]));
+    });
+    Object.entries({
+      Frostlet: 1.1, Wispling: .32, Fizzwick: .45, Chipling: .55, Dunlet: .55,
+      Dewskiff: .35, Bubblush: .45, Pipost: .38, Rooklet: .55, Niphide: .4,
+      Cindlet: .4, Chimlet: .5, Luminieve: .28, Twinkindle: .28,
+      Glimslug: .35, Wickit: .26, Rivetle: .4, Glintgrub: .25,
+      Magmantle: 4.4, Furnarok: 5.4, Terramast: 6.2, Cathedrake: 5,
+      Vaeloryx: 6.2, Aegisolar: 5.6, Solivelle: 4.7
+    }).forEach(([name, height]) => companionHeights.set(name, height));
     creatures.forEach((creature) => {
       creature.stages.forEach((form) => { form.abilities ||= form.ability.split(/\s*(?:\/|· HA)\s*/); });
       creature.moves.forEach((move) => {
@@ -1304,7 +1383,7 @@
         route: "Route 7 · Mireglass Trail", town: "Mirecrest Town", wildLevel: 38,
         terrain: { name: "Misty marsh", types: ["Poison", "Ghost"], art: "mire" },
         trainer: "Herbalist Rowan", trainerId: "midnight-watch", trainerLevel: 39,
-        gym: "Mirecrest Gym", leader: "Dax", gymTeam: ["living-furnace", "buried-kiln", "frostfire-quills", "autumn-flame", "sulfur-spring", "living-caldera"],
+        gym: "Caldera Gym", leader: "Dax", gymTeam: ["living-furnace", "buried-kiln", "frostfire-quills", "autumn-flame", "sulfur-spring", "living-caldera"],
         gymLevel: 41, badge: "Caldera Badge", badgeId: "caldera",
         gymTerrain: { name: "Caldera Gym", types: ["Fire"], art: "mire", weather: "sun" }
       },
@@ -1312,7 +1391,7 @@
         route: "Route 8 · Caldera Rise", town: "Emberwake Town", wildLevel: 48, wildReward: "living-caldera",
         terrain: { name: "Volcanic springs", types: ["Fire", "Water"], art: "caldera", weather: "sun" },
         trainer: "Summit Guide Taro", trainerId: "river-champion", trainerLevel: 49,
-        gym: "Emberwake Gym", leader: "Sable", gymTeam: ["sulfur-spring", "sipbud-line", "mindfang-serpent", "glowglass-line", "sulfur-spring", "venom-court"],
+        gym: "Toxin Gym", leader: "Sable", gymTeam: ["sulfur-spring", "sipbud-line", "mindfang-serpent", "glowglass-line", "sulfur-spring", "venom-court"],
         gymLevel: 52, badge: "Toxin Badge", badgeId: "toxin",
         gymTerrain: { name: "Toxin Gym", types: ["Poison"], art: "caldera" }
       }
@@ -1334,7 +1413,7 @@
         id: `route-${chapterNumber}-wild`, type: "wild", title: chapter.route, location: chapter.route,
         level: chapter.wildLevel, rewardCreatureId: chapter.wildReward, terrain: chapter.terrain, newWildPool: newWildHabitats[index],
         description: chapterNumber === 1
-          ? "Your first route is full of curious wild Asteriamons. Some seem unusually restless. Catch them with Mon Orbs or win the encounter to continue."
+          ? "Your first route is full of curious wild Asteriamons. Some seem unusually restless. Catch them with Asteria Orbs or win the encounter to continue."
           : "Explore the route, battle a wild Mon, and keep an eye out for signs of the region-wide disturbance.",
         ...(chapterNumber === 1 ? {
           introText: "The path falls unnaturally quiet. A nearby wild Asteriamon trembles as the color drains from the grass around it.",
@@ -1352,7 +1431,7 @@
         badge: chapter.badge, badgeId: chapter.badgeId,
         description: chapterNumber === 1
           ? "Defeat Maren's three Gym trainers, then challenge her for the Fields Badge."
-          : `Challenge ${chapter.leader} for the ${chapter.badge}.`,
+          : `Defeat the three Gym trainers, then challenge ${chapter.leader} for the ${chapter.badge}.`,
         ...(chapterNumber === 1 ? {
           introText: "Gym Leader Maren mentions the pale grass you saw on Route 1. “The wild Asteriamon seemed uneasy, too. I don't know what's causing it, but I want to see how you and your partner face a challenge together.”",
           outcomeText: "Maren awards you the Fields Badge. “Your partner trusted you, and you trusted them. That's what this badge should represent.” She adds that the pale patch on Route 1 has not recovered and promises to alert Professor Narsturk. Your first badge is also your first lead: something is disturbing the habitats."
@@ -1469,10 +1548,35 @@
     const STARTING_ORBS = 3;
     const TRAINER_REMATCH_MS = 24 * 60 * 60 * 1000;
     const firstGymTrainers = [
-      { id: "fields-trainer-1", opponentName: "Gym Trainer Alder", enemyId: "wind-courier", level: 4, x: 3, y: 3 },
-      { id: "fields-trainer-2", opponentName: "Gym Trainer Briar", enemyId: "winter-grove", level: 5, x: 5, y: 3 },
-      { id: "fields-trainer-3", opponentName: "Gym Trainer Clover", enemyId: "sunlace-line", level: 5, x: 7, y: 3 }
+      { id: "fields-trainer-1", opponentName: "Gym Trainer Alder", enemyId: "wind-courier", level: 4, x: 2, y: 7 },
+      { id: "fields-trainer-2", opponentName: "Gym Trainer Briar", enemyId: "winter-grove", level: 5, x: 7, y: 5 },
+      { id: "fields-trainer-3", opponentName: "Gym Trainer Clover", enemyId: "sunlace-line", level: 5, x: 3, y: 3 }
     ];
+    const gymTrainerNames = [
+      [], ["Marin", "Reef", "Coral"], ["Nieve", "Hollis", "Winter"],
+      ["Flint", "Mica", "Slate"], ["Fleur", "Chime", "Dara"],
+      ["Volt", "Gale", "Sparke"], ["Cinder", "Ash", "Ember"], ["Basil", "Vera", "Mallow"]
+    ];
+    const gymPatrolPaths = [
+      [],
+      [[1, 2, 7, 1], [7, 8, 5, 8], [2, 3, 3, 2]],
+      [[6, 8, 6, 8], [1, 3, 4, 1], [6, 8, 3, 6]],
+      [[1, 4, 7, 1], [5, 8, 5, 8], [1, 4, 3, 4]],
+      [[4, 8, 6, 8], [1, 5, 4, 1], [4, 8, 3, 7]],
+      [[1, 6, 7, 1], [3, 8, 5, 8], [1, 6, 3, 3]],
+      [[2, 8, 6, 8], [1, 7, 4, 1], [2, 8, 3, 4]],
+      [[1, 8, 7, 1], [1, 8, 5, 8], [1, 8, 3, 1]]
+    ];
+    const gymTrainers = chapters.map((chapter, index) => index === 0 ? firstGymTrainers :
+      gymTrainerNames[index].map((name, trainerIndex) => ({
+        id: `${chapter.badgeId}-trainer-${trainerIndex + 1}`,
+        opponentName: `Gym Trainer ${name}`,
+        enemyId: chapter.gymTeam[trainerIndex],
+        level: chapter.gymLevel - (trainerIndex === 0 ? 2 : 1),
+        x: gymPatrolPaths[index][trainerIndex][3], y: gymPatrolPaths[index][trainerIndex][2]
+      })));
+    const gymPatrols = gymPatrolPaths.map((paths) => paths.map(([min, max, y, x]) =>
+      ({ x, y, direction: x === max ? -1 : 1 })));
     const state = { team: [], playerIndex: 0, enemy: null, enemyMoves: [], pendingEventOverride: null, enemyHp: 0, enemyHpMax: 0, enemyLevel: 1, playerHp: 0, playerHpMax: 0, active: false, waiting: false, match: 0, currentEvent: null, selectedEventIndex: 0 };
     const $ = (id) => document.getElementById(id);
     const teamList = $("team-list");
@@ -1492,6 +1596,7 @@
     let walkingPosition = null;
     let renderedWorldCamera = null;
     let worldFacing = "down";
+    let worldWalking = false;
     const heldWorldKeys = new Map();
     const heldWorldPointers = new Map();
     let worldSprintHeld = false;
@@ -1513,7 +1618,9 @@
       return {
         nextEventIndex: 0, badges: 0, clues: 0, started: false, introComplete: false,
         starterCreatureId: null, unlockedCreatureIds: [], partyIds: [], townId: "fernlight", world: null,
-        professor: "woman", trainerVictories: {}, firstGymTrainerWins: [], claimedLiveEvents: [], starterRivalWon: false, complete: false
+        professor: "woman", trainerVictories: {}, firstGymTrainerWins: [],
+        gymTrainerWins: Object.fromEntries(gymTrainers.slice(1).map((_, index) => [`gym-${index + 2}`, []])),
+        claimedLiveEvents: [], starterRivalWon: false, complete: false
       };
     }
 
@@ -1542,7 +1649,7 @@
         town.id === saved.townId && (town.gymIndex === null || town.gymIndex <= nextEventIndex))
         ? saved.townId : nextEventIndex === 0 ? "fernlight" : null;
       const world = saved.world || starterCreatureId || (started && saved.introComplete)
-        ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 2, y: 2, journeyStarted: true } : null), Boolean(starterCreatureId))
+        ? fernlightWorld.normalizeWorld(saved.world || (starterCreatureId ? { scene: "town", x: 1, y: 5, journeyStarted: true } : null), Boolean(starterCreatureId))
         : null;
       fernlightWorld.migrateArea(world, regionAreas, nextEventIndex);
       if (world?.returnPosition?.scene === "region" &&
@@ -1592,15 +1699,79 @@
         firstGymTrainerWins: Array.isArray(saved.firstGymTrainerWins)
           ? [...new Set(saved.firstGymTrainerWins.filter((id) => firstGymTrainers.some((trainer) => trainer.id === id)))]
           : [],
+        gymTrainerWins: Object.fromEntries(gymTrainers.slice(1).map((trainers, index) => {
+          const id = `gym-${index + 2}`;
+          const wins = saved.gymTrainerWins?.[id];
+          return [id, Array.isArray(wins)
+            ? [...new Set(wins.filter((win) => trainers.some((trainer) => trainer.id === win)))] : []];
+        })),
         complete: saved.complete === true
       };
     }
 
-    const evolutionItems = { suncrest: "Suncrest Shard", lumen: "Lumen Catalyst", sun: "Sun Stone" };
+    const evolutionItems = {
+      suncrest: "Suncrest Shard", lumen: "Lumen Catalyst", sun: "Solstice Heart",
+      cometCinder: "Comet Cinder", nebulaTide: "Nebula Tide", tempestStar: "Tempest Star",
+      seleneTear: "Selene Tear", auroraFrost: "Aurora Frost", haloGeode: "Halo Geode",
+      daybreakArch: "Daybreak Arch"
+    };
+    const pendingEvolutionItems = new Set(["cometCinder", "nebulaTide", "tempestStar", "seleneTear", "auroraFrost", "haloGeode", "daybreakArch"]);
+    const itemArtRows = [
+      [90, ["sprout", "orb", "suncrest", "lumen"]],
+      [255, ["leaf", "dusk", "sun", "cometCinder"]],
+      [390, ["nebulaTide", "tempestStar", "seleneTear", "auroraFrost"]],
+      [525, [null, "haloGeode", "daybreakArch"]],
+      [690, ["dawnDew", "moonVial", "featherwake", "memoryVial"]],
+      [857, ["veilDrop", "ashDrop", "frostCap", "voltSeal"]],
+      [992, [null, "venomLeaf", "dreamMoss"]],
+      [1158, ["mightPrism", "guardPrism", "hastePrism", "focusPrism"]],
+      [1293, [null, "haloPrism", "starPrism"]],
+      [1459, ["cinderBerry", "rippleBerry", "rootBerry", "boltBerry"]],
+      [1594, ["gloomBerry", "bastionBerry", "luckyClover", "echoCharm"]],
+      [1729, ["trailCharm", "shellCharm", "softFeather", "tidePearl"]],
+      [1864, ["stoneNacre", "galeRibbon", "ironSeed", "prismLens"]]
+    ];
+    const itemArtPositions = Object.fromEntries(itemArtRows.flatMap(([y, row]) =>
+      row.flatMap((kind, column) => kind ? [[kind, [21 + column * 128.5, y]]] : [])));
+    const itemCatalog = {
+      dawnDew: { name: "Dawn Dew", category: "Healing", price: 100, description: "Restores 50 HP." },
+      moonVial: { name: "Moon Vial", category: "Healing", price: 300, description: "Restores all HP." },
+      featherwake: { name: "Featherwake", category: "Revival", price: 500, description: "Revives a fainted Mon with half its HP." },
+      veilDrop: { name: "Veil Drop", category: "Status", price: 150, description: "Cures a status condition." },
+      ashDrop: { name: "Ash Drop", category: "Status", price: 75, description: "Cures burning." },
+      frostCap: { name: "Frost Cap", category: "Status", price: 75, description: "Cures freezing." },
+      voltSeal: { name: "Volt Seal", category: "Status", price: 75, description: "Cures paralysis." },
+      venomLeaf: { name: "Venomleaf", category: "Status", price: 75, description: "Cures poison." },
+      dreamMoss: { name: "Dream Moss", category: "Status", price: 75, description: "Cures sleep." },
+      memoryVial: { name: "Memory Vial", category: "Recovery", price: 200, description: "Restores the PP of a Mon's moves." },
+      mightPrism: { name: "Might Prism", category: "Battle", price: 300, description: "Temporarily raises Attack." },
+      guardPrism: { name: "Guard Prism", category: "Battle", price: 300, description: "Temporarily raises Defense." },
+      hastePrism: { name: "Haste Prism", category: "Battle", price: 300, description: "Temporarily raises Speed." },
+      focusPrism: { name: "Focus Prism", category: "Battle", price: 300, description: "Temporarily raises Special Attack." },
+      haloPrism: { name: "Halo Prism", category: "Battle", price: 300, description: "Temporarily raises Special Defense." },
+      starPrism: { name: "Star Prism", category: "Battle", price: 300, description: "Temporarily raises accuracy." },
+      cinderBerry: { name: "Cinder Berry", category: "Held", price: 150, description: "Held: boosts Fire moves when HP is half or lower, then is consumed." },
+      rippleBerry: { name: "Ripple Berry", category: "Held", price: 150, description: "Held: boosts Water moves when HP is half or lower, then is consumed." },
+      rootBerry: { name: "Root Berry", category: "Held", price: 150, description: "Held: boosts Grass moves when HP is half or lower, then is consumed." },
+      boltBerry: { name: "Bolt Berry", category: "Held", price: 150, description: "Held: boosts Electric moves when HP is half or lower, then is consumed." },
+      gloomBerry: { name: "Gloom Berry", category: "Held", price: 150, description: "Held: boosts Dark moves when HP is half or lower, then is consumed." },
+      bastionBerry: { name: "Bastion Berry", category: "Held", price: 200, description: "Held: reduces a super-effective hit by 25%, then is consumed." },
+      luckyClover: { name: "Lucky Clover", category: "Held", price: 250, description: "Held: improves Pickup discoveries." },
+      echoCharm: { name: "Echo Charm", category: "Held", price: 250, description: "Held: boosts sound moves by 20%." },
+      trailCharm: { name: "Trail Charm", category: "Held", price: 250, description: "Held: adds 50% extra victory coins, then is consumed." },
+      shellCharm: { name: "Shell Charm", category: "Held", price: 250, description: "Held: prevents flinching and blocks binding damage once." },
+      softFeather: { name: "Soft Feather", category: "Held", price: 200, description: "Held: increases Speed by 10%." },
+      tidePearl: { name: "Tide Pearl", category: "Held", price: 250, description: "Held: boosts Water moves by 20%." },
+      stoneNacre: { name: "Stone Nacre", category: "Held", price: 250, description: "Held: boosts Rock moves by 20%." },
+      galeRibbon: { name: "Gale Ribbon", category: "Held", price: 250, description: "Held: boosts Flying moves by 20%." },
+      ironSeed: { name: "Iron Seed", category: "Held", price: 250, description: "Held: boosts Steel moves by 20%." },
+      prismLens: { name: "Prism Lens", category: "Held", price: 300, description: "Held: gives attacks a 20% chance to deal 1.5x critical force." }
+    };
 
     function emptyProgress() {
       return { creatures: {}, quickTeam: [], wins: 0, trainerXp: 0, tonics: 0, coins: STARTING_COINS, orbs: STARTING_ORBS, stones: { leaf: 0, dusk: 0 },
-        evolutionItems: { suncrest: 0, lumen: 0, sun: 0 }, campaign: emptyCampaign() };
+        evolutionItems: Object.fromEntries(Object.keys(evolutionItems).map((kind) => [kind, 0])),
+        items: Object.fromEntries(Object.keys(itemCatalog).map((kind) => [kind, 0])), campaign: emptyCampaign() };
     }
 
     function loadProgress() {
@@ -1620,6 +1791,8 @@
             [kind, Number.isSafeInteger(saved.stones?.[kind]) && saved.stones[kind] >= 0 ? saved.stones[kind] : 0])),
           evolutionItems: Object.fromEntries(Object.keys(evolutionItems).map((kind) =>
             [kind, Number.isSafeInteger(saved.evolutionItems?.[kind]) && saved.evolutionItems[kind] >= 0 ? saved.evolutionItems[kind] : 0])),
+          items: Object.fromEntries(Object.keys(itemCatalog).map((kind) =>
+            [kind, Number.isSafeInteger(saved.items?.[kind]) && saved.items[kind] >= 0 ? saved.items[kind] : 0])),
           campaign: normalizeCampaign(saved.campaign),
           quickTeam: normalizeQuickTeam(saved.quickTeam)
         };
@@ -2065,6 +2238,7 @@
     function animateAttack(side, move, options) {
       const artwork = $(`${side}-art`).firstElementChild;
       if (artwork) animateMonAttack(artwork);
+      if (typeof battle3d !== "undefined") battle3d.attack(side);
       if (move) return moveAnimations.play($("battle-stage"), $(`${side}-art`),
         $(`${side === "player" ? "enemy" : "player"}-art`), move, options);
     }
@@ -2115,19 +2289,35 @@
       return ["trainer", "gym", "elite", "champion"].includes(event.type);
     }
 
-    function inFirstGym() {
+    function currentGymIndex() {
       const world = progress.campaign.world;
-      return world?.scene === "gym" && world.returnPosition?.place === "gym-town-1";
+      return world?.scene === "gym" ? towns.findIndex((town) => town.id === world.returnPosition?.place) - 1 : -1;
     }
 
-    function firstGymRemaining() {
-      return firstGymTrainers.length - progress.campaign.firstGymTrainerWins.length;
+    function gymWins(index) {
+      return index === 0 ? progress.campaign.firstGymTrainerWins : progress.campaign.gymTrainerWins[`gym-${index + 1}`];
     }
 
-    function firstGymBlockReason() {
-      return progress.campaign.nextEventIndex === towns[1].gymIndex && firstGymRemaining()
-        ? `Defeat all three Gym trainers before challenging Maren. ${firstGymRemaining()} remaining.`
+    function gymTrainersAt(index) {
+      return gymTrainers[index].map((trainer, number) => ({
+        ...trainer, ...(gymPatrols[index][number] || {})
+      }));
+    }
+
+    function gymRemaining(index) {
+      return gymTrainers[index].length - gymWins(index).length;
+    }
+
+    function gymBlockReason(index) {
+      return index >= 0 && progress.campaign.nextEventIndex === towns[index + 1].gymIndex && gymRemaining(index)
+        ? `Defeat all three Gym trainers before challenging ${chapters[index].leader}. ${gymRemaining(index)} remaining.`
         : "";
+    }
+
+    function gymChallengeBlock(event) {
+      if (event?.type !== "gym" || campaignEvents[progress.campaign.nextEventIndex] !== event) return "";
+      const index = chapters.findIndex((chapter) => chapter.gym === event.title);
+      return gymBlockReason(index) || (currentGymIndex() !== index ? `Challenge ${chapters[index].leader} inside ${chapters[index].gym}.` : "");
     }
 
     function trainerRematchReady(event, index) {
@@ -2164,7 +2354,7 @@
 
     function renderDialogue() {
       const dialogue = introDialogue[dialogueIndex];
-      $("professor-sprite").innerHTML = professorSprite();
+      renderProfessorPortrait($("professor-sprite"), progress.campaign.professor);
       $("intro-scene").dataset.scene = dialogue.scene || "wilds";
       $("intro-scene-label").textContent = dialogue.label;
       $("dialogue-count").textContent = `${dialogueIndex + 1} / ${introDialogue.length}`;
@@ -2291,11 +2481,26 @@
         style: preference === "woman" ? "girl" : "boy" }, "professor");
     }
 
+    function renderProfessorPortrait(container, preference) {
+      const use3d = typeof trainer3d !== "undefined" && typeof fernlight3d !== "undefined" && fernlight3d.available();
+      const signature = `${preference}:${use3d ? "3d" : "2d"}`;
+      if (container.dataset.portrait === signature) return;
+      if (use3d) {
+        const canvas = document.createElement("canvas");
+        trainer3d.renderPortrait(canvas, { ...fernlightWorld.defaultAvatar,
+          style: preference === "woman" ? "girl" : "boy" }, "professor");
+        container.replaceChildren(canvas);
+      } else {
+        container.innerHTML = professorSprite(preference);
+      }
+      container.dataset.portrait = signature;
+    }
+
     function renderCharacterPreview() {
       const candidate = characterFormValue();
       candidate.age = fernlightWorld.normalizeAvatar(candidate)?.age || fernlightWorld.defaultAvatar.age;
       $("character-preview").innerHTML = fernlightWorld.avatarSvg(candidate);
-      $("professor-preview").innerHTML = professorSprite($("professor-preference").value);
+      renderProfessorPortrait($("professor-preview"), $("professor-preference").value);
     }
 
     function fadeScreen() {
@@ -2355,7 +2560,7 @@
       const interior = fernlightWorld.isInterior(world.scene);
       const house = world.scene === "house";
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      const use3d = !interior && typeof fernlight3d !== "undefined" && fernlight3d.available();
+      const use3d = typeof fernlight3d !== "undefined" && fernlight3d.available();
       const onWater = fernlightWorld.isTravelWater(world.scene, place, world.x, world.y);
       const mount = onWater ? waterTravelMon() : null;
       const partner = onWater ? null : state.team[0];
@@ -2375,19 +2580,19 @@
       renderedWorldCamera = camera;
       const exitDirections = world.x === 4 ? "Press Down to walk to the marked EXIT."
         : `Press ${world.x < 4 ? "Right" : "Left"} to line up with the marked EXIT, then press Down.`;
+      const building = interior ? fernlightWorld.interiorBuilding(world, regionAreas) : null;
       $("world-title").textContent = house ? "Your home · Fernlight Town"
-        : world.scene === "neighbor-house" ? "A neighbor's home"
+        : world.scene === "neighbor-house" ? building?.title || "A neighbor's home"
           : world.scene === "lab" ? "Professor Narsturk's Lab"
-            : world.scene === "nursery" ? "Nursery"
-              : world.scene === "shop" ? "Monstore"
-                : world.scene === "gym" ? "Gym"
+            : ["nursery", "shop", "gym"].includes(world.scene) ? building?.title ||
+              ({ nursery: "Nursery", shop: "Monstore", gym: "Gym" }[world.scene])
             : place ? place.name : "Fernlight Town";
       $("world-objective").textContent = interior
         ? world.scene === "lab" ? `Talk to Professor Narsturk. ${exitDirections}`
           : world.scene === "nursery" ? `Talk to the attendant or use Asteriastorage. ${exitDirections}`
             : world.scene === "shop" ? `Talk to the attendant. ${exitDirections}`
-            : world.scene === "gym" ? `${inFirstGym() && firstGymBlockReason()
-              ? "Stand on each Gym trainer's tile and press interact. Defeat all three before challenging Maren."
+            : world.scene === "gym" ? `${gymBlockReason(currentGymIndex())
+              ? `Defeat all three Gym trainers before challenging ${chapters[currentGymIndex()].leader}. ${currentGymIndex() ? "Patrolling trainers challenge you when they spot you." : "Stand on each Gym trainer's tile and press interact."}`
               : "Approach the Gym Leader."} ${exitDirections}`
           : house ? `Use the Asteriastorage terminal at home. ${exitDirections}` : exitDirections
         : place ? place.eventIndices.includes(progress.campaign.nextEventIndex)
@@ -2400,8 +2605,11 @@
       const map = $("world-map");
       map.dataset.renderer = use3d ? "3d" : "2d";
       const people = fernlightWorld.peopleAt(world, regionAreas);
-      if (inFirstGym()) people.push(...firstGymTrainers.map((trainer) =>
-        ({ x: trainer.x, y: trainer.y, name: trainer.opponentName })));
+      if (currentGymIndex() >= 0) people.push(...gymTrainersAt(currentGymIndex()).map((trainer, number) =>
+        ({ x: trainer.x, y: trainer.y, name: trainer.opponentName, role: "gym-trainer",
+          avatar: { ...fernlightWorld.defaultAvatar, style: number === 1 ? "girl" : "boy",
+            skin: ["warm", "brown", "light"][number], hair: ["brown", "black", "auburn"][number] },
+          appearance: fernlightWorld.gymTheme(world, regionAreas).leader })));
       let canvas = document.createElement("canvas");
       const foreground = document.createElement("canvas");
       foreground.className = "world-foreground";
@@ -2417,16 +2625,17 @@
       if (use3d) {
         canvas = fernlight3d.draw(view, place, regionAreas, { x: 80, y: 60 },
           { avatar: world.avatar, facing: worldFacing,
-            walking: Boolean(heldWorldKeys.size || heldWorldPointers.size), onWater,
+            walking: worldWalking, sprinting: worldSprintHeld && worldSprintStamina > 0, onWater,
             partner: partner ? formAtLevel(partner) : null, partnerPosition,
+            partnerHeight: partner ? companionHeights.get(formAtLevel(partner).name) * fernlightWorld.avatarScaleFor(world.scene) : null,
             people: people.map((person) => ({ ...person,
               avatar: person.name === "Professor Narsturk"
                 ? { ...fernlightWorld.defaultAvatar, style: progress.campaign.professor === "woman" ? "girl" : "boy" }
-                : world.avatar,
-              role: person.name === "Professor Narsturk" ? "professor" : "trainer" })) });
+                : person.avatar || world.avatar,
+              role: person.name === "Professor Narsturk" ? "professor" : person.role || "trainer" })) });
         canvas.className = "world-pan";
         canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", `${place?.name || "Fernlight"} elevated 3D overworld scene with your trainer${people.length ? ` and ${people.map((person) => person.name).join(", ")}` : ""}`);
+        canvas.setAttribute("aria-label", `${interior ? $("world-title").textContent + " furnished 3D interior" : (place?.name || "Fernlight") + " elevated 3D overworld"} scene with your trainer${people.length ? ` and ${people.map((person) => person.name).join(", ")}` : ""}`);
       } else {
         fernlightWorld.drawOverworld(canvas, world.scene, place, view, regionAreas, foreground,
           interior ? undefined : { x: 80, y: 60 });
@@ -2454,8 +2663,6 @@
           ? partnerPosition.y > view.y : partnerPosition.x + partnerPosition.y > view.x + view.y) ? "3" : "1";
         follower.append(creatureArtwork(formAtLevel(partner)));
         map.append(follower);
-      } else {
-        partnerPosition = null;
       }
       if (mount) {
         const rider = document.createElement("div");
@@ -2469,7 +2676,7 @@
       }
       const avatar = document.createElement("div");
       avatar.className = "world-avatar";
-      if (heldWorldKeys.size || heldWorldPointers.size) avatar.classList.add("world-walking");
+      if (worldWalking) avatar.classList.add("world-walking");
       const position = fernlightWorld.avatarPosition(view.x, view.y, camera);
       avatar.style.left = `${position.left}%`;
       avatar.style.top = `${position.top}%`;
@@ -2490,7 +2697,7 @@
         if (!use3d) npc.innerHTML = person.name === "Professor Narsturk"
           ? fernlightWorld.overworldAvatarSvg({ ...fernlightWorld.defaultAvatar,
             style: progress.campaign.professor === "woman" ? "girl" : "boy" }, "professor")
-          : fernlightWorld.overworldAvatarSvg(world.avatar, "trainer");
+          : fernlightWorld.overworldAvatarSvg(person.avatar || world.avatar, person.role || "trainer", "down", person.appearance);
         map.append(npc);
       }
       window.multiplayer?.draw();
@@ -2502,7 +2709,7 @@
       const map = $("world-map");
       if (map.dataset.renderer === "3d") {
         fernlight3d.updateActors(world, regionAreas, { facing: worldFacing,
-          walking: Boolean(heldWorldKeys.size || heldWorldPointers.size),
+          walking: worldWalking, sprinting: worldSprintHeld && worldSprintStamina > 0, partnerPosition,
           onWater: fernlightWorld.isTravelWater(world.scene,
             world.scene === "region" ? currentRegionPlace() : null, world.x, world.y) });
       } else if (!fernlightWorld.isInterior(world.scene)) {
@@ -2516,7 +2723,7 @@
       for (const actor of map.querySelectorAll(".world-avatar, .world-partner")) {
         const x = actor.dataset.worldX === undefined ? world.x : Number(actor.dataset.worldX);
         const y = actor.dataset.worldY === undefined ? world.y : Number(actor.dataset.worldY);
-        if (actor.dataset.worldX === undefined) actor.classList.toggle("world-walking", Boolean(heldWorldKeys.size || heldWorldPointers.size));
+        if (actor.dataset.worldX === undefined) actor.classList.toggle("world-walking", worldWalking);
         const position = fernlightWorld.avatarPosition(x, y, camera);
         actor.style.left = `${position.left}%`;
         actor.style.top = `${position.top}%`;
@@ -2555,8 +2762,18 @@
       else if ($("adventure-bag-dialog").open) renderAdventureBag();
     }
 
+    function itemArt(kind) {
+      const position = itemArtPositions[kind];
+      if (!position) throw new Error(`Missing item artwork: ${kind}`);
+      const art = document.createElement("span");
+      art.className = "item-art";
+      art.setAttribute("aria-hidden", "true");
+      art.style.backgroundPosition = `-${position[0]}px -${position[1]}px`;
+      return art;
+    }
+
     function renderMonstore() {
-      $("monstore-stock").textContent = `You have ${progress.coins} coins, ${progress.orbs} Mon Orbs, ${progress.stones.leaf} Leaf Stones and ${progress.stones.dusk} Dusk Stones.`;
+      $("monstore-stock").textContent = `You have ${progress.coins} coins, ${progress.orbs} Asteria Orbs, ${progress.stones.leaf} Leaf Stones and ${progress.stones.dusk} Dusk Stones.`;
       $("buy-orb").disabled = progress.coins < ORB_PRICE || progress.orbs >= Number.MAX_SAFE_INTEGER;
       const otter = creatures.find((creature) => creature.id === "drifting-garden");
       const eligible = progress.campaign.unlockedCreatureIds.includes(otter.id) && formAtLevel(otter).name === "Reedrafter";
@@ -2571,9 +2788,21 @@
         const buy = document.createElement("button");
         buy.type = "button";
         buy.className = "onboarding-primary";
-        buy.textContent = `BUY ${name.toUpperCase()} · 500 COINS (${progress.evolutionItems[kind]} owned)`;
+        buy.textContent = `BUY ${name.toUpperCase()} · 500 COINS (${progress.evolutionItems[kind]} owned)${pendingEvolutionItems.has(kind) ? " · EVOLUTION PENDING" : ""}`;
+        buy.prepend(itemArt(kind));
+        if (pendingEvolutionItems.has(kind)) buy.title = "Compatible Mon have not been assigned yet.";
         buy.disabled = progress.coins < 500 || progress.evolutionItems[kind] >= Number.MAX_SAFE_INTEGER;
         buy.addEventListener("click", () => purchaseEvolutionItem(kind));
+        stock.append(buy);
+      });
+      Object.entries(itemCatalog).forEach(([kind, item]) => {
+        const buy = document.createElement("button");
+        buy.type = "button";
+        buy.className = "onboarding-primary";
+        buy.textContent = `BUY ${item.name.toUpperCase()} · ${item.price} COINS (${progress.items[kind]} owned)`;
+        buy.prepend(itemArt(kind));
+        buy.disabled = progress.coins < item.price || progress.items[kind] >= Number.MAX_SAFE_INTEGER;
+        buy.addEventListener("click", () => purchaseCatalogItem(kind));
         stock.append(buy);
       });
       lightCreatures.filter((creature) => progress.campaign.unlockedCreatureIds.includes(creature.id)).forEach((creature) => {
@@ -2604,6 +2833,22 @@
         progress.evolutionItems[kind]--;
         $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
       } else $("world-message").textContent = `You bought a ${evolutionItems[kind]}!`;
+      renderMonstore();
+    }
+
+    function purchaseCatalogItem(kind) {
+      if ($("monstore").hidden || !Object.hasOwn(itemCatalog, kind)) return;
+      const item = itemCatalog[kind];
+      if (progress.coins < item.price || progress.items[kind] >= Number.MAX_SAFE_INTEGER) return;
+      progress.coins -= item.price;
+      progress.items[kind]++;
+      if (!saveProgress()) {
+        progress.coins += item.price;
+        progress.items[kind]--;
+        $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
+      } else {
+        $("world-message").textContent = `You bought a ${item.name}!`;
+      }
       renderMonstore();
     }
 
@@ -2692,14 +2937,19 @@
       }
       const world = progress.campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      const gymTrainer = inFirstGym() && firstGymTrainers.find((trainer) => trainer.x === world.x && trainer.y === world.y);
+      const gymIndex = currentGymIndex();
+      const gymTrainer = gymIndex >= 0 && gymTrainersAt(gymIndex).find((trainer) => trainer.x === world.x && trainer.y === world.y);
       if (gymTrainer) {
-        $("world-message").textContent = progress.campaign.firstGymTrainerWins.includes(gymTrainer.id)
+        $("world-message").textContent = gymWins(gymIndex).includes(gymTrainer.id)
           ? `${gymTrainer.opponentName} has already been defeated.`
           : `${gymTrainer.opponentName} is ready. Press interact to battle.`;
         return;
       }
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
+      if (action === "mailbox") {
+        $("world-message").textContent = "Press interact to read the household's mailbox.";
+        return;
+      }
       if (action === "evolution-site") {
         const site = place.evolutionSites.find((entry) => entry.x === world.x && entry.y === world.y);
         $("world-message").textContent = `${site.name}: ${site.hint} Press interact for a wild battle here.`;
@@ -2712,7 +2962,7 @@
           east: "Complete this area's challenges, then walk through the east exit.",
           event: landmark ? `${landmark.title}. ${landmark.kind === "gym" ? "Walk into the gym" : "Press interact"}${landmark.eventIndex > progress.campaign.nextEventIndex ? " (not yet available)" : ""}.` : null,
           "region-nursery": place.kind === "town" ? "Walk into the nursery to restore your party." : null,
-          monstore: place.kind === "town" ? "Walk into the Monstore to buy Mon Orbs." : null,
+          monstore: place.kind === "town" ? "Walk into the Monstore to buy Asteria Orbs." : null,
           neighbor: place.kind === "town" ? "Walk into your neighbor's door to enter." : null,
         };
         $("world-message").textContent = hints[action] || "Follow the path, or walk to a landmark and press interact.";
@@ -2728,10 +2978,10 @@
         professor: "Professor Narsturk is ready to talk. Press interact.",
         "nursery-counter": "Press interact to restore your party.",
         asteriastorage: "Press interact to use Asteriastorage.",
-        "shop-counter": "Press interact to buy Mon Orbs.",
+        "shop-counter": "Press interact to buy Asteria Orbs.",
         "gym-leader": "The Gym Leader is ready to battle.",
         nursery: "Walk into Fernlight Nursery to restore your party.",
-        monstore: "Walk into the Monstore to buy Mon Orbs.",
+        monstore: "Walk into the Monstore to buy Asteria Orbs.",
         neighbor: "Walk into your neighbor's door to enter.",
         route: progress.campaign.starterRivalWon
           ? "Route 1 lies east. Walk through the exit to set out."
@@ -2754,10 +3004,24 @@
       const world = progress.campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
       const town = world.scene === "town" || place?.kind === "town";
+      const gymIndex = currentGymIndex();
+      if (gymIndex > 0 && progress.campaign.nextEventIndex === towns[gymIndex + 1].gymIndex) {
+        const range = Math.ceil(gymIndex / 3);
+        const trainer = gymTrainersAt(gymIndex).find((entry) =>
+          !gymWins(gymIndex).includes(entry.id) &&
+          Math.abs(world.x - entry.x) + Math.abs(world.y - entry.y) <= range &&
+          (world.x === entry.x || world.y === entry.y) &&
+          (world.x === entry.x && world.y === entry.y ||
+            fernlightWorld.hasLineOfSight("gym", world.x, world.y, entry.x, entry.y, false, null)));
+        if (trainer) {
+          startGymTrainerEncounter(gymIndex, trainer);
+          return true;
+        }
+      }
       const gymLeader = world.scene === "gym"
         ? regionAreas.find((area) => area.id === world.returnPosition?.place)?.landmarks.find((entry) => entry.kind === "gym")
         : null;
-      const trainers = gymLeader ? (inFirstGym() && firstGymBlockReason() ? [] : [{ ...gymLeader, x: 5, y: 2 }]) : place?.landmarks || [];
+      const trainers = gymLeader ? (gymBlockReason(currentGymIndex()) ? [] : [{ ...gymLeader, x: 5, y: 2 }]) : place?.landmarks || [];
       const trainer = trainers.find((entry) => (entry.kind !== "gym" || gymLeader) &&
         isTrainerEvent(campaignEvents[entry.eventIndex]) &&
         (entry.eventIndex === progress.campaign.nextEventIndex ||
@@ -2770,6 +3034,26 @@
       startWorldEncounter(trainer.eventIndex);
       return true;
     }
+
+    function gymPatrolTick() {
+      const index = currentGymIndex();
+      if (index <= 0 || $("world-screen").hidden || state.active ||
+          document.querySelectorAll("dialog[open]").length) return;
+      const wins = gymWins(index);
+      let moved = false;
+      gymPatrols[index].forEach((patrol, number) => {
+        if (wins.includes(gymTrainers[index][number].id)) return;
+        const [min, max] = gymPatrolPaths[index][number];
+        if (patrol.x + patrol.direction < min || patrol.x + patrol.direction > max) patrol.direction *= -1;
+        patrol.x += patrol.direction;
+        moved = true;
+      });
+      if (!moved) return;
+      renderWorld();
+      if (!checkTrainerSight()) worldHint();
+    }
+
+    setInterval(gymPatrolTick, 700);
 
     function setWorldFacing(direction) {
       if (worldFacing === direction) return;
@@ -2845,7 +3129,12 @@
     }
 
     function advanceWorldMovement(dx, dy, seconds) {
-      if ($("world-screen").hidden || state.active || !seconds || (!dx && !dy)) return false;
+      if ($("world-screen").hidden || state.active || !seconds) return false;
+      if (!dx && !dy) {
+        worldWalking = false;
+        updateWalkingView();
+        return false;
+      }
       setWorldFacing(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
       const world = progress.campaign.world;
       const view = worldView();
@@ -2866,6 +3155,7 @@
         if (!amount) continue;
         const cell = axis === "x" ? "cellX" : "cellY";
         const target = fernlightWorld.constrainMovement(scene, walkingPosition.x, walkingPosition.y, axis, amount, town, area, canTravelWater);
+        if (Math.abs(target - walkingPosition[axis]) > 1e-8) changed = true;
         const direction = axis === "x" ? (amount > 0 ? "right" : "left") : (amount > 0 ? "down" : "up");
         if (target !== walkingPosition[axis] + amount &&
             !fernlightWorld.nextPosition(scene, world.x, world.y, direction, town, area, canTravelWater)) {
@@ -2891,13 +3181,14 @@
         } else {
           walkingPosition[axis] = target;
         }
-        changed = true;
       }
-      if (changed) updateWalkingView();
+      worldWalking = changed;
+      updateWalkingView();
       return true;
     }
 
     function stopWorldWalking() {
+      worldWalking = false;
       heldWorldKeys.clear();
       heldWorldPointers.clear();
       worldSprintHeld = false;
@@ -2968,40 +3259,60 @@
       if (state.active) $("battle-heading").focus();
     }
 
+    function startGymTrainerEncounter(gymIndex, gymTrainer) {
+      const campaign = progress.campaign;
+      if (campaign.nextEventIndex !== towns[gymIndex + 1].gymIndex) {
+        $("world-message").textContent = campaign.nextEventIndex < towns[gymIndex + 1].gymIndex
+          ? "This challenge is not yet available." : "Your Gym challenge is complete.";
+      } else if (gymWins(gymIndex).includes(gymTrainer.id)) {
+        $("world-message").textContent = `${gymTrainer.opponentName} has already been defeated.`;
+      } else if (!state.team.some((creature) => adventureHp(creature) > 0)) {
+        $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
+      } else {
+        state.selectedEventIndex = towns[gymIndex + 1].gymIndex;
+        state.pendingEventOverride = { ...gymTrainer, type: "trainer", location: chapters[gymIndex].gym,
+          terrain: chapters[gymIndex].gymTerrain || chapters[gymIndex].terrain, gymTrainerIndex: gymIndex };
+        startMatch();
+      }
+    }
+
     function interactInWorld(automatic = false) {
       if ($("world-screen").hidden || state.active) return;
       if (automatic !== true && window.multiplayer?.interactWithFriend?.()) {
+        if ($("world-map").dataset.renderer === "3d") fernlight3d.greet();
         $("world-message").textContent = "You greet your friend.";
         return;
       }
       const campaign = progress.campaign;
       const world = campaign.world;
       const place = world.scene === "region" ? currentRegionPlace() : null;
-      const gymTrainer = inFirstGym() && firstGymTrainers.find((trainer) => trainer.x === world.x && trainer.y === world.y);
+      const gymIndex = currentGymIndex();
+      const gymTrainer = gymIndex >= 0 && gymTrainersAt(gymIndex).find((trainer) => trainer.x === world.x && trainer.y === world.y);
       if (gymTrainer) {
-        if (campaign.nextEventIndex !== towns[1].gymIndex) {
-          $("world-message").textContent = campaign.nextEventIndex < towns[1].gymIndex
-            ? "This challenge is not yet available." : "Your Gym challenge is complete.";
-        } else if (campaign.firstGymTrainerWins.includes(gymTrainer.id)) {
-          $("world-message").textContent = `${gymTrainer.opponentName} has already been defeated.`;
-        } else if (!state.team.some((creature) => adventureHp(creature) > 0)) {
-          $("world-message").textContent = "Your party needs a healthy Mon. Visit a town nursery.";
-        } else {
-          state.selectedEventIndex = towns[1].gymIndex;
-          state.pendingEventOverride = { ...gymTrainer, type: "trainer", location: chapters[0].gym,
-            terrain: chapters[0].terrain, firstGymTrainer: true };
-          startMatch();
-        }
+        startGymTrainerEncounter(gymIndex, gymTrainer);
         return;
       }
       const action = fernlightWorld.actionAt(world.scene, world.x, world.y, place);
-      if (action === "evolution-site") {
+      if (action === "mailbox") {
+        if (automatic === true) return;
+        const building = fernlightWorld.mailboxAt(world.scene, world.x, world.y, place);
+        stopWorldWalking();
+        $("mailbox-title").textContent = building.title;
+        $("mailbox-owner").textContent = building.owner === "Your family"
+          ? "This is your family's home."
+          : `This home belongs to the ${building.owner}.`;
+        $("mailbox-dialog").showModal();
+        $("close-mailbox").focus();
+        return;
+      } else if (action === "evolution-site") {
         const wild = place.eventIndices.find((index) => campaignEvents[index].type === "wild");
         startWorldEncounter(wild);
         return;
       } else if (action === "asteriastorage") {
         stopWorldWalking();
         $("asteriastorage-message").textContent = "";
+        asteriastoragePage = 0;
+        selectedStorageCreatureId = null;
         renderAsteriastorage();
         $("asteriastorage-dialog").showModal();
         $("close-asteriastorage").focus();
@@ -3017,7 +3328,8 @@
           (world.scene === "town" || place?.kind === "town")) {
         world.returnPosition = { scene: world.scene, place: world.place, x: world.x, y: world.y };
         world.scene = action === "monstore" ? "shop" : action === "event" ? "gym" : "nursery";
-        world.x = 4; world.y = 4;
+        world.x = 4; world.y = world.scene === "gym" ? 8 : 4;
+        if (world.scene === "gym") world.gymLayout = 2;
         $("world-message").textContent = world.scene === "shop" ? "Welcome to the Monstore!"
           : world.scene === "nursery" ? "Welcome to the nursery!" : "You enter the gym.";
       } else if (action === "neighbor" && (world.scene === "town" || place?.kind === "town")) {
@@ -3026,7 +3338,7 @@
         $("world-message").textContent = "You step inside your neighbor's home.";
       } else if (action === "leave-house" || action === "leave-neighbor-house" || action === "leave-building") {
         const origin = world.returnPosition || (action === "leave-house"
-          ? { scene: "town", x: 2, y: 2 } : { scene: "town", x: 3, y: 5 });
+          ? { scene: "town", x: 1, y: 5 } : { scene: "town", x: 3, y: 5 });
         world.scene = origin.scene; world.place = origin.scene === "region" ? origin.place : null;
         if (origin.scene === "region") campaign.townId = origin.place;
         world.returnPosition = null;
@@ -3121,7 +3433,7 @@
           $("world-message").textContent = "The Gym Leader could not be found. Leave the gym and try again.";
           return;
         }
-        const blocked = leader.id === "gym-1" && firstGymBlockReason();
+        const blocked = gymBlockReason(currentGymIndex());
         if (blocked) {
           $("world-message").textContent = blocked;
           return;
@@ -3289,8 +3601,9 @@
     }
 
     const adventureItemNames = {
-      sprout: "Healing Sprout", orb: "Mon Orb", leaf: "Leaf Stone", dusk: "Dusk Stone",
-      suncrest: "Suncrest Shard", lumen: "Lumen Catalyst", sun: "Sun Stone"
+      sprout: "Healing Sprout", orb: "Asteria Orb", leaf: "Leaf Stone", dusk: "Dusk Stone",
+      ...Object.fromEntries(Object.entries(itemCatalog).map(([kind, item]) => [kind, item.name])),
+      ...evolutionItems
     };
     let selectedAdventureCreatureId = null;
 
@@ -3298,14 +3611,16 @@
       if (kind === "sprout") return progress.tonics;
       if (kind === "orb") return progress.orbs;
       if (kind === "leaf" || kind === "dusk") return progress.stones[kind];
-      return progress.evolutionItems[kind];
+      if (Object.hasOwn(progress.evolutionItems, kind)) return progress.evolutionItems[kind];
+      return progress.items[kind] ?? 0;
     }
 
     function setAdventureItemCount(kind, count) {
       if (kind === "sprout") progress.tonics = count;
       else if (kind === "orb") progress.orbs = count;
       else if (kind === "leaf" || kind === "dusk") progress.stones[kind] = count;
-      else progress.evolutionItems[kind] = count;
+      else if (Object.hasOwn(progress.evolutionItems, kind)) progress.evolutionItems[kind] = count;
+      else progress.items[kind] = count;
     }
 
     function changeHeldItem(creature, kind) {
@@ -3362,6 +3677,74 @@
         renderAdventureBag();
         $("close-adventure-bag").focus();
       }
+    }
+
+    function useAdventureItem(creature, kind, messageId) {
+      if (state.active || !progress.campaign.partyIds.includes(creature.id)) return;
+      if (!Object.hasOwn(itemCatalog, kind) || !adventureItemCount(kind)) return;
+      const item = itemCatalog[kind];
+      const saved = creatureProgress(creature);
+      const beforeHp = adventureHp(creature);
+      const maxHp = creatureStats(creature).maxHp;
+      let nextHp = beforeHp;
+      let changed = false;
+      let message = "";
+
+      if (kind === "dawnDew") {
+        if (beforeHp <= 0) message = `${item.name} cannot revive a fainted Mon.`;
+        else if (beforeHp >= maxHp) message = `${formAtLevel(creature).name} already has full HP.`;
+        else { nextHp = Math.min(maxHp, beforeHp + 50); changed = true; message = `${formAtLevel(creature).name} recovered ${nextHp - beforeHp} HP.`; }
+      } else if (kind === "moonVial") {
+        if (beforeHp <= 0) message = `${item.name} cannot revive a fainted Mon.`;
+        else if (beforeHp >= maxHp) message = `${formAtLevel(creature).name} already has full HP.`;
+        else { nextHp = maxHp; changed = true; message = `${formAtLevel(creature).name} recovered ${nextHp - beforeHp} HP.`; }
+      } else if (kind === "featherwake") {
+        if (beforeHp > 0) message = `${formAtLevel(creature).name} is not fainted.`;
+        else { nextHp = Math.max(1, Math.floor(maxHp / 2)); changed = true; message = `${formAtLevel(creature).name} returned to battle with ${nextHp} HP.`; }
+      } else if (item.category === "Status") {
+        const cures = {
+          veilDrop: null, ashDrop: "burn", frostCap: "freeze",
+          voltSeal: "paralysis", venomLeaf: "poison", dreamMoss: "sleep"
+        };
+        const cure = cures[kind];
+        if (kind === "veilDrop" ? Boolean(saved.status) : saved.status === cure) {
+          saved.status = null;
+          changed = true;
+          message = kind === "veilDrop"
+            ? `${formAtLevel(creature).name}'s status was cleared.`
+            : `${formAtLevel(creature).name} was cured with ${item.name}.`;
+        } else {
+          message = `${item.name} cannot cure ${saved.status}.`;
+        }
+      } else if (kind === "memoryVial") {
+        saved.pp = Object.fromEntries((saved.moves || creatureStats(creature).moves.map((move) => move.name)).map((move) =>
+          [typeof move === "string" ? move : move.name, 20]));
+        changed = true;
+        message = `${item.name} restored ${formAtLevel(creature).name}'s move PP.`;
+      } else {
+        message = `${item.name} can be given to a party Mon as a held item.`;
+      }
+
+      if (!changed) {
+        $(messageId).textContent = message;
+        return;
+      }
+      const previousHp = saved.hp;
+      const previousStatus = saved.status;
+      saved.hp = nextHp;
+      setAdventureItemCount(kind, adventureItemCount(kind) - 1);
+      if (!saveProgress()) {
+        if (previousHp === undefined) delete saved.hp;
+        else saved.hp = previousHp;
+        if (previousStatus === undefined) delete saved.status;
+        else saved.status = previousStatus;
+        setAdventureItemCount(kind, adventureItemCount(kind) + 1);
+        $(messageId).textContent = "Could not save the item change. Restore browser storage and try again.";
+      } else {
+        $(messageId).textContent = message;
+      }
+      if ($("adventure-team-dialog").open) renderAdventureTeam();
+      if ($("adventure-bag-dialog").open) renderAdventureBag();
     }
 
     function adventureAction(label, action, disabled = false) {
@@ -3442,6 +3825,11 @@
       actions.className = "adventure-item-actions";
       actions.append(adventureAction(`Use Healing Sprout (${progress.tonics})`, () => healAdventureCreature(creature, "adventure-team-message"),
         !progress.tonics || adventureHp(creature) <= 0 || adventureHp(creature) >= stats.maxHp));
+      Object.entries(itemCatalog).forEach(([kind, item]) => {
+        if (!["Healing", "Revival", "Status", "Recovery"].includes(item.category) || !adventureItemCount(kind)) return;
+        actions.append(adventureAction(`Use ${item.name} (${adventureItemCount(kind)})`, () =>
+          useAdventureItem(creature, kind, "adventure-team-message")));
+      });
       if (saved.heldItem) actions.append(adventureAction("Take held item", () => {
         $("adventure-team-message").textContent = changeHeldItem(creature, null);
         renderAdventureTeam();
@@ -3467,8 +3855,17 @@
       Object.entries(adventureItemNames).forEach(([kind, name]) => {
         const section = document.createElement("section");
         const heading = document.createElement("h3");
+        heading.className = "item-heading";
         heading.textContent = `${name} · ${adventureItemCount(kind)}`;
+        heading.prepend(itemArt(kind));
         section.append(heading);
+        if (Object.hasOwn(itemCatalog, kind)) {
+          const description = document.createElement("p");
+          const item = itemCatalog[kind];
+          description.textContent = item.description.startsWith(`${item.category}:`)
+            ? item.description : `${item.category}: ${item.description}`;
+          section.append(description);
+        }
         const actions = document.createElement("div");
         actions.className = "adventure-item-actions";
         if (adventureItemCount(kind)) {
@@ -3484,6 +3881,9 @@
             }
             if (kind === "sprout" && adventureHp(creature) > 0 && adventureHp(creature) < creatureStats(creature).maxHp) {
               actions.append(adventureAction(`Heal ${form.name}`, () => healAdventureCreature(creature, "adventure-bag-message")));
+            } else if (Object.hasOwn(itemCatalog, kind) &&
+                ["Healing", "Revival", "Status", "Recovery"].includes(itemCatalog[kind].category)) {
+              actions.append(adventureAction(`Use on ${form.name}`, () => useAdventureItem(creature, kind, "adventure-bag-message")));
             } else if ((kind === "leaf" || kind === "dusk") && creature.id === "drifting-garden" &&
                 form.name === "Reedrafter" && (kind !== "dusk" || isNight())) {
               actions.append(adventureAction(`Use on ${form.name}`, () => useBranchStone(kind, "bag")));
@@ -3494,17 +3894,56 @@
           });
         }
         section.append(actions);
+        if (pendingEvolutionItems.has(kind)) {
+          const note = document.createElement("p");
+          note.textContent = "Compatible Mon and evolution effects are not assigned yet.";
+          section.append(note);
+        }
         contents.append(section);
       });
+    }
+
+    const STORAGE_BOX_SIZE = 30;
+    let asteriastoragePage = 0;
+    let selectedStorageCreatureId = null;
+
+    function renderAsteriastorageDetail(id) {
+      selectedStorageCreatureId = id;
+      const creature = creatures.find((entry) => entry.id === id);
+      const art = $("asteriastorage-detail-art");
+      art.replaceChildren();
+      if (!creature) {
+        $("asteriastorage-detail-name").textContent = "Select a Mon";
+        $("asteriastorage-detail-level").textContent = "Level —";
+        $("asteriastorage-detail-types").textContent = "Type —";
+        $("asteriastorage-detail-item").textContent = "Held item —";
+        return;
+      }
+      const saved = creatureProgress(creature);
+      const form = formAtLevel(creature, saved.level, false);
+      $("asteriastorage-detail-name").textContent = form.name;
+      $("asteriastorage-detail-level").textContent = `Level ${saved.level}`;
+      $("asteriastorage-detail-types").textContent = form.types.join(" / ");
+      $("asteriastorage-detail-item").textContent = `Holding: ${saved.heldItem ? adventureItemNames[saved.heldItem] || "Unknown item" : "Nothing"}`;
+      art.append(creatureArtwork(form));
     }
 
     function renderAsteriastorage() {
       const party = progress.campaign.partyIds;
       const stored = progress.campaign.unlockedCreatureIds.filter((id) => !party.includes(id));
+      const pageCount = Math.max(1, Math.ceil(stored.length / STORAGE_BOX_SIZE));
+      asteriastoragePage = Math.min(asteriastoragePage, pageCount - 1);
       $("asteriastorage-party-title").textContent = `Party (${party.length}/${MAX_PARTY})`;
-      $("asteriastorage-box-title").textContent = `Stored Asteriamon (${stored.length})`;
+      $("asteriastorage-box-title").textContent = `Box ${asteriastoragePage + 1} / ${pageCount} · ${stored.length} stored`;
+      $("asteriastorage-prev").disabled = asteriastoragePage === 0;
+      $("asteriastorage-next").disabled = asteriastoragePage === pageCount - 1;
+      if (!progress.campaign.unlockedCreatureIds.includes(selectedStorageCreatureId)) {
+        selectedStorageCreatureId = stored[asteriastoragePage * STORAGE_BOX_SIZE] || party[0] || null;
+      }
+      renderAsteriastorageDetail(selectedStorageCreatureId);
       for (const [ids, listId, inParty] of [
-        [party, "asteriastorage-party", true], [stored, "asteriastorage-box", false]
+        [party, "asteriastorage-party", true],
+        [stored.slice(asteriastoragePage * STORAGE_BOX_SIZE, (asteriastoragePage + 1) * STORAGE_BOX_SIZE), "asteriastorage-box", false]
       ]) {
         const list = $(listId);
         list.replaceChildren();
@@ -3519,10 +3958,14 @@
           const name = formAtLevel(creature, saved.level, false).name;
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "onboarding-secondary";
+          button.className = "storage-mon";
           button.dataset.creatureId = id;
-          button.textContent = `${inParty ? "Store" : "Add to party"}: ${name} · Lv. ${saved.level}`;
+          button.setAttribute("aria-label", `${inParty ? "Store" : "Add to party"}: ${name} · Lv. ${saved.level}`);
+          button.title = `${name} · Lv. ${saved.level}${!inParty && party.length >= MAX_PARTY ? " · Party full" : ""}`;
+          button.append(creatureArtwork(formAtLevel(creature, saved.level, false)));
           button.disabled = !inParty && party.length >= MAX_PARTY;
+          button.addEventListener("mouseenter", () => renderAsteriastorageDetail(id));
+          button.addEventListener("focus", () => renderAsteriastorageDetail(id));
           button.addEventListener("click", () => moveAsteriastorageCreature(id, inParty));
           list.append(button);
         });
@@ -4055,7 +4498,7 @@
         : "Mix up to six Mon to explore different team combinations.";
       $("roster-tip").textContent = gameMode === "quick"
         ? "Choose a Mon line, then select its evolution stage, ability and up to four moves in Your team."
-        : "Choose one starter to begin your adventure. Catch wild Mon with Mon Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.";
+        : "Choose one starter to begin your adventure. Catch wild Mon with Asteria Orbs; certain story victories also recruit Mon. Select each team member's ability and up to four learned moves before battle. Early-stage stats, some learn levels, Pursuit Dive and the custom abilities Ember Bloom, Lantern Lure and Eerie Armor are provisional.";
       const nextEvent = gameMode === "adventure" ? selectedCampaignEvent() : null;
       const startLabels = { wild: "START WILD ENCOUNTER", trainer: "BATTLE TRAINER", gym: "CHALLENGE GYM", story: "CONFRONT THE ACCORD", elite: "CHALLENGE ELITE FOUR", champion: "CHALLENGE THE CHAMPION", villain: "FINAL BATTLE" };
       const teamReady = state.team.length >= 1;
@@ -4063,8 +4506,7 @@
       const sharedBlock = pendingConsentBlockReason() ||
         (gameMode === "adventure" && state.selectedEventIndex === progress.campaign.nextEventIndex
           ? sharedStoryBlockReason() : "");
-      const gymBlock = nextEvent?.id === "gym-1" && state.selectedEventIndex === progress.campaign.nextEventIndex
-        ? firstGymBlockReason() || (!inFirstGym() ? "Challenge Maren inside Brackenport Gym." : "") : "";
+      const gymBlock = gymChallengeBlock(nextEvent);
       $("start-button").disabled = !teamReady || !healthy || state.active || Boolean(sharedBlock || gymBlock) || (gameMode === "adventure" && !nextEvent);
       $("start-button").title = gymBlock;
       $("start-button").textContent = gameMode === "quick"
@@ -4184,9 +4626,7 @@
       }
       const selectedEvent = gameMode === "adventure" ? eventOverride || selectedCampaignEvent() : null;
       if (gameMode === "adventure" && !selectedEvent) return;
-      const gymBlocked = selectedEvent?.id === "gym-1" &&
-        state.selectedEventIndex === progress.campaign.nextEventIndex &&
-        (firstGymBlockReason() || (!inFirstGym() ? "Challenge Maren inside Brackenport Gym." : ""));
+      const gymBlocked = gymChallengeBlock(selectedEvent);
       if (gymBlocked) {
         $("world-message").textContent = gymBlocked;
         $("battle-message").textContent = gymBlocked;
@@ -4311,13 +4751,13 @@
             { method: "Caught", place: state.currentEvent?.location || "Unknown", at: Date.now() }) : "";
           const coins = 50 + state.enemyLevel * 10;
           progress.coins = Math.min(Number.MAX_SAFE_INTEGER, progress.coins + coins);
-          if (state.currentEvent && isTrainerEvent(state.currentEvent) && !state.currentEvent.firstGymTrainer) {
+          if (state.currentEvent && isTrainerEvent(state.currentEvent) && state.currentEvent.gymTrainerIndex == null) {
             progress.campaign.trainerVictories[state.currentEvent.id] = Date.now();
           }
           const openingRival = state.currentEvent?.id === "opening-rival";
-          const gymTrainer = state.currentEvent?.firstGymTrainer;
+          const gymTrainer = state.currentEvent?.gymTrainerIndex != null;
           if (openingRival) progress.campaign.starterRivalWon = true;
-          if (gymTrainer) progress.campaign.firstGymTrainerWins.push(state.currentEvent.id);
+          if (gymTrainer) gymWins(state.currentEvent.gymTrainerIndex).push(state.currentEvent.id);
           const sharedVictory = !openingRival && !gymTrainer && state.currentEvent && !state.currentEvent.replay &&
             progress.campaign.sharedJourney?.phase === "active";
           if (sharedVictory) progress.campaign.sharedJourney.wonEvent = progress.campaign.nextEventIndex;
@@ -4331,8 +4771,9 @@
           const eventOutcome = openingRival
             ? "You and your partner won your first challenge. Viola nods, then heads toward the route. Professor Narsturk tells you that Route 1 lies east."
             : gymTrainer
-              ? firstGymRemaining() ? `${firstGymRemaining()} Gym trainer${firstGymRemaining() === 1 ? "" : "s"} remain before Maren.`
-                : "You defeated all three Gym trainers. Maren is ready to battle for the Fields Badge."
+              ? gymRemaining(state.currentEvent.gymTrainerIndex)
+                ? `${gymRemaining(state.currentEvent.gymTrainerIndex)} Gym trainer${gymRemaining(state.currentEvent.gymTrainerIndex) === 1 ? "" : "s"} remain before ${chapters[state.currentEvent.gymTrainerIndex].leader}.`
+                : `You defeated all three Gym trainers. ${chapters[state.currentEvent.gymTrainerIndex].leader} is ready to battle for the ${chapters[state.currentEvent.gymTrainerIndex].badge}.`
             : sharedVictory ? "" : state.currentEvent ? completeCampaignEvent(state.currentEvent) : "";
           let campaignSummary = [recruited, sharedVictory
             ? "Waiting for your friend to win this challenge too."
@@ -4898,7 +5339,8 @@
       $("adventure-bag-dialog").showModal();
       $("close-adventure-bag").focus();
     });
-    for (const [dialog, close] of [["adventure-team-dialog", "close-adventure-team"], ["adventure-bag-dialog", "close-adventure-bag"]]) {
+    for (const [dialog, close] of [["adventure-team-dialog", "close-adventure-team"], ["adventure-bag-dialog", "close-adventure-bag"],
+      ["mailbox-dialog", "close-mailbox"]]) {
       $(close).addEventListener("click", () => $(dialog).close());
       $(dialog).addEventListener("close", () => {
         if (!$("world-screen").hidden) $("world-map").focus();
@@ -4955,7 +5397,7 @@
         progress.orbs--;
         $("world-message").textContent = "Could not save your purchase. Restore browser storage and try again.";
       } else {
-        $("world-message").textContent = "You bought a Mon Orb!";
+        $("world-message").textContent = "You bought an Asteria Orb!";
       }
       renderMonstore();
     });
@@ -4979,6 +5421,16 @@
       worldHint();
     });
     $("close-asteriastorage").addEventListener("click", () => $("asteriastorage-dialog").close());
+    for (const [id, offset] of [["asteriastorage-prev", -1], ["asteriastorage-next", 1]]) {
+      $(id).addEventListener("click", () => {
+        if ($(id).disabled) return;
+        asteriastoragePage += offset;
+        selectedStorageCreatureId = null;
+        renderAsteriastorage();
+        const otherId = offset < 0 ? "asteriastorage-next" : "asteriastorage-prev";
+        ($(id).disabled ? $(otherId) : $(id)).focus();
+      });
+    }
     $("asteriastorage-dialog").addEventListener("close", () => {
       if (!$("world-screen").hidden) $("world-map").focus();
     });

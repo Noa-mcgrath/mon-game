@@ -8,7 +8,7 @@ const fernlightWorld = (() => {
     "0,3", "9,3", "0,4", "9,4", "0,5", "1,5", "2,5", "3,5", "5,5", "6,5", "7,5", "8,5", "9,5"]);
   const blocked = {
     house: houseBlocked, "neighbor-house": houseBlocked, lab: houseBlocked,
-    nursery: houseBlocked, shop: houseBlocked, gym: houseBlocked,
+    nursery: houseBlocked, shop: houseBlocked, gym: new Set(),
     town: new Set(["0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0", "7,0", "8,0", "9,0",
       "1,1", "2,1", "4,1", "5,1", "7,1", "8,1", "0,4", "0,5", "9,5"]),
     region: new Set(["0,0", "1,0", "2,0", "3,0", "4,0", "5,0", "6,0", "7,0", "8,0", "9,0",
@@ -20,14 +20,69 @@ const fernlightWorld = (() => {
     lab: { "4,5": "leave-lab", "5,2": "professor" },
     nursery: { "4,5": "leave-building", "5,2": "nursery-counter", "7,2": "asteriastorage" },
     shop: { "4,5": "leave-building", "5,2": "shop-counter" },
-    gym: { "4,5": "leave-building", "5,2": "gym-leader" },
-    town: { "2,2": "enter-house", "5,2": "enter-lab", "7,2": "nursery", "9,3": "route",
-      "1,5": "monstore", "3,5": "neighbor", "6,5": "neighbor", "8,5": "neighbor" }
+    gym: { "4,9": "leave-building", "5,2": "gym-leader" },
+    town: { "1,5": "enter-house", "5,2": "enter-lab", "9,2": "nursery", "13,2": "monstore", "9,3": "route",
+      "3,5": "neighbor", "6,5": "neighbor", "8,5": "neighbor" }
   };
   const neighborhoodBlocked = new Set(["1,4", "3,4", "6,4", "8,4"]);
   const regionTownBuildings = new Set(["2,1", "3,1", "5,1", "6,1", "1,4", "3,4", "6,4", "8,4"]);
-  const interiorFurniture = { lab: new Set(["7,2"]), gym: new Set(["1,2"]) };
+  const interiorFurniture = { lab: new Set(["7,2"]) };
   const outdoorSize = { width: 20, height: 12 };
+  const householdNames = ["Willow", "Reed", "Ashford"];
+  const frontMailbox = (x, y) => ({ x: x + 1, y: y + 1 });
+  const gymThemes = {
+    fields: { name: "Fields", floor: "#476c46", wall: "#abc49a", accent: "#d8d27b", feature: "#78aa58", motif: "leaves", leader: { style: "girl", skin: "warm", hair: "#527a45", jacket: "#568052", accent: "#e8d88c", haircut: "petals" } },
+    tide: { name: "Tidal", floor: "#315f77", wall: "#a7ccd3", accent: "#a5e1dc", feature: "#4fb4c4", motif: "waves", leader: { style: "girl", skin: "tan", hair: "#397f9a", jacket: "#236e8a", accent: "#b1e6e4", haircut: "waves" } },
+    frost: { name: "Frost", floor: "#6d929f", wall: "#d4e6e9", accent: "#eafaff", feature: "#a4e1f4", motif: "crystals", leader: { style: "boy", skin: "light", hair: "#c8ecf3", jacket: "#598aa8", accent: "#e8faff", haircut: "crystals" } },
+    stone: { name: "Stone", floor: "#756653", wall: "#c5b495", accent: "#e5c789", feature: "#aa9270", motif: "pillars", leader: { style: "girl", skin: "brown", hair: "#594237", jacket: "#89715c", accent: "#e0bd85", haircut: "rock" } },
+    bell: { name: "Bell", floor: "#80637c", wall: "#e1cbdc", accent: "#f4d986", feature: "#db9ebf", motif: "bells", leader: { style: "boy", skin: "light", hair: "#b876a5", jacket: "#a46998", accent: "#f5dc8e", haircut: "bells" } },
+    storm: { name: "Storm", floor: "#454e6c", wall: "#a2aab8", accent: "#ffe87a", feature: "#8da9d1", motif: "bolts", leader: { style: "girl", skin: "deep", hair: "#d7c554", jacket: "#495775", accent: "#ffdf57", haircut: "bolts" } },
+    caldera: { name: "Caldera", floor: "#563d39", wall: "#9b7160", accent: "#ffb453", feature: "#eb713d", motif: "flames", leader: { style: "boy", skin: "tan", hair: "#c7492d", jacket: "#713d36", accent: "#ffab42", haircut: "flames" } },
+    toxin: { name: "Toxin", floor: "#50485e", wall: "#a596b1", accent: "#b7e47e", feature: "#a879c4", motif: "bubbles", leader: { style: "girl", skin: "warm", hair: "#804c9c", jacket: "#5c426b", accent: "#b4e478", haircut: "coils" } }
+  };
+  Object.entries(gymThemes).forEach(([badgeId, theme]) => { theme.badgeId = badgeId; });
+  const gymBadgeImages = new Map();
+  function gymTheme(world, areas) {
+    const area = areas.find((entry) => entry.id === world?.returnPosition?.place);
+    const badge = area?.landmarks?.find((entry) => entry.kind === "gym")?.badgeId;
+    return gymThemes[badge] || gymThemes.fields;
+  }
+  const avatarScale = .4;
+  function avatarScaleFor(scene) {
+    return isInterior(scene) ? .6 : avatarScale;
+  }
+
+  function buildingsAt(scene, place = null) {
+    if (scene !== "town" && !(scene === "region" && place?.kind === "town")) return [];
+    const location = scene === "town" ? "Fernlight" : place.name || "Town";
+    const homes = [3, 6, 8].map((x, index) => ({
+      x, y: 5, kind: "home", owner: `${householdNames[index]} family`,
+      title: `${householdNames[index]} House`,
+      mailbox: frontMailbox(x, 5)
+    }));
+    const buildings = scene === "town"
+      ? [{ x: 1, y: 5, kind: "home", owner: "Your family", title: "Your home", mailbox: frontMailbox(1, 5) },
+        { x: 5, y: 2, kind: "lab", title: "Professor Narsturk's Field Lab" },
+        { x: 9, y: 2, kind: "nursery", title: `${location} Nursery` },
+        { x: 13, y: 2, kind: "shop", title: `${location} Monstore` }]
+      : [{ x: 3, y: 2, kind: "nursery", title: `${location} Nursery` },
+        ...(place.landmarks || []).filter((entry) => entry.kind === "gym").map((entry) => ({
+          x: entry.x, y: entry.y, kind: "gym", title: `${entry.title} - ${location}`
+        })),
+        { x: 10, y: 2, kind: "shop", title: `${location} Monstore` }];
+    return [...buildings, ...homes];
+  }
+
+  function mailboxAt(scene, x, y, place = null) {
+    return buildingsAt(scene, place).find((building) => building.mailbox?.x === x && building.mailbox.y === y) || null;
+  }
+
+  function interiorBuilding(world, areas) {
+    const origin = world.returnPosition;
+    if (!origin) return null;
+    const place = areas.find((area) => area.id === origin.place);
+    return buildingsAt(origin.scene, place).find((building) => building.x === origin.x && building.y === origin.y) || null;
+  }
   const grassPatchSpots = {
     forest: [[8, 1], [14, 2], [6, 4], [16, 1], [8, 8]],
     water: [[8, 1], [14, 2], [6, 4], [2, 4]],
@@ -69,7 +124,8 @@ const fernlightWorld = (() => {
         : number === 0 ? { x: 5, y: 3 }
           : { x: 11 + ((number - 1) % 3) * 3, y: number > 3 ? 9 : 7 };
       area.eventIndices.push(eventIndex);
-      area.landmarks.push({ ...point, eventIndex, id: event.id, kind: event.type, title: event.title });
+      area.landmarks.push({ ...point, eventIndex, id: event.id, kind: event.type, title: event.title,
+        ...(event.type === "gym" ? { badgeId: event.badgeId } : {}) });
     });
     areas.forEach((area) => {
       area.evolutionSites = area.id === "route-3-wild"
@@ -121,7 +177,8 @@ const fernlightWorld = (() => {
   }
 
   function dimensions(scene) {
-    return isInterior(scene) ? { width: 10, height: 6 } : outdoorSize;
+    return scene === "gym" ? { width: 10, height: 10 }
+      : isInterior(scene) ? { width: 10, height: 6 } : outdoorSize;
   }
 
   function landmarkAt(place, x, y) {
@@ -141,7 +198,7 @@ const fernlightWorld = (() => {
     if (!Number.isFinite(rules.grassChance) || rules.grassChance < 0 || rules.grassChance > 1) {
       throw new RangeError("Grass encounter chance must be null or a number between 0 and 1.");
     }
-    return isWildGrassTile(place, x, y) && random() < rules.grassChance;
+    return isLegacyGrassEncounterTile(place, x, y) && random() < rules.grassChance;
   }
 
   function wildFormAtLevel(creature, level) {
@@ -203,7 +260,10 @@ const fernlightWorld = (() => {
   }
 
   function cameraFor(world, areas, projection = "isometric") {
-    if (isInterior(world.scene)) return { x: 0, y: 0, offset: 0 };
+    if (world.scene === "gym") return projection === "overhead"
+      ? { x: 180, y: 74, offset: 0, projection } : { x: 180, y: 20, offset: 0, scale: .8 };
+    if (isInterior(world.scene)) return projection === "overhead"
+      ? { x: 180, y: 176.4, offset: 0, projection } : { x: 0, y: 0, offset: 0 };
     const offset = areas.find((area) => area.id === world.place)?.offset || 0;
     if (projection === "overhead") {
       return { x: 500 - (offset + world.x + .5) * 64, y: 330 - (world.y + .5) * 51.2,
@@ -215,6 +275,10 @@ const fernlightWorld = (() => {
 
   // Keep the existing room protocol's 10×6 coordinates by transporting outdoor chunks.
   function networkPosition(world) {
+    if (world.scene === "gym") {
+      return { scene: "region", place: `inside-gym-${world.returnPosition?.place || "fernlight"}-chunk-0-${Math.floor(world.y / 6)}`,
+        x: world.x, y: world.y % 6 };
+    }
     if (isInterior(world.scene)) {
       return { scene: "region", place: `inside-${world.scene}-${world.returnPosition?.place || "fernlight"}`,
         x: world.x, y: world.y };
@@ -226,7 +290,7 @@ const fernlightWorld = (() => {
 
   function localPosition(value) {
     const chunk = value?.place?.match(/^(.*)-chunk-([01])-([01])$/);
-    return chunk ? { ...value, scene: chunk[1] === "fernlight" ? "town" : "region",
+    return chunk ? { ...value, scene: chunk[1].startsWith("inside-gym-") ? "gym" : chunk[1] === "fernlight" ? "town" : "region",
       place: chunk[1] === "fernlight" ? null : chunk[1],
       x: value.x + Number(chunk[2]) * 10, y: value.y + Number(chunk[3]) * 6 } : value;
   }
@@ -244,39 +308,96 @@ const fernlightWorld = (() => {
       : hasStarter ? "explore" : "setup";
     const interior = isInterior(scene);
     const size = dimensions(scene);
-    const x = Number.isInteger(value?.x) && value.x >= 0 && value.x < size.width ? value.x : interior ? 4 : 2;
-    const y = Number.isInteger(value?.y) && value.y >= 0 && value.y < size.height ? value.y : interior ? 3 : 2;
+    const legacyTownHome = scene === "town" && value?.x === 2 && value?.y === 2;
+    const x = legacyTownHome ? 1
+      : Number.isInteger(value?.x) && value.x >= 0 && value.x < size.width ? value.x
+        : interior ? 4 : scene === "town" ? 1 : 2;
+    let y = legacyTownHome ? 5
+      : Number.isInteger(value?.y) && value.y >= 0 && value.y < size.height ? value.y
+        : interior ? 3 : scene === "town" ? 5 : 2;
+    if (scene === "gym" && value?.gymLayout !== 2) y = Math.min(9, y + 4);
     const valid = !isBlocked(scene, x, y);
     const returnScene = value?.returnPosition?.scene === "region" ? "region" : "town";
     const returnPlace = returnScene === "region" && typeof value?.returnPosition?.place === "string"
       ? value.returnPosition.place : null;
-    const returnPosition = interior && Number.isInteger(value?.returnPosition?.x) &&
+    let returnPosition = interior && Number.isInteger(value?.returnPosition?.x) &&
       Number.isInteger(value?.returnPosition?.y) && value.returnPosition.x >= 0 && value.returnPosition.x < outdoorSize.width &&
       value.returnPosition.y >= 0 && value.returnPosition.y < outdoorSize.height &&
       (returnScene !== "region" || returnPlace) &&
       !isBlocked(returnScene, value.returnPosition.x, value.returnPosition.y, true)
       ? { scene: returnScene, place: returnPlace, x: value.returnPosition.x, y: value.returnPosition.y } : null;
+    if (returnPosition?.y === 2) {
+      if (scene === "nursery" && returnScene === "town" && returnPosition.x === 7)
+        returnPosition = { ...returnPosition, x: 9 };
+      if (scene === "shop" && returnPosition.x === 8)
+        returnPosition = { ...returnPosition, x: returnScene === "town" ? 13 : 10 };
+    }
+    if (scene === "shop" && returnPosition?.x === 1 && returnPosition.y === 5)
+      returnPosition = { ...returnPosition, x: returnScene === "town" ? 13 : 10, y: 2 };
     return { version: value?.version === 2 ? 2 : 1,
       phase: hasStarter && phase === "starter" ? "explore" : phase, avatar, scene,
       place: scene === "region" && typeof value?.place === "string" ? value.place : null,
-      returnPosition,
+      returnPosition, ...(scene === "gym" ? { gymLayout: 2 } : {}),
       journeyStarted: value?.journeyStarted === true,
       x: valid ? x : interior ? 4 : 2, y: valid ? y : interior ? 3 : 2 };
   }
 
-  function overworldAvatarSvg(avatar, role = "player", direction = "down") {
+  function overworldAvatarSvg(avatar, role = "player", direction = "down", appearance = null) {
+    if (role === "gym-leader" && appearance) {
+      const iris = appearance.style === "girl" ? "#36899d" : "#7d5536";
+      const hairShapes = {
+        petals: "M5 10 7 3 12 6 16 2 20 6 25 3 27 10 24 15H8z",
+        waves: "M6 9Q4 2 12 5Q17 0 23 5Q29 7 25 17L22 23H19L21 12H10L12 23H8z",
+        crystals: "M6 13 8 4 12 8 15 1 19 8 24 3 26 13 22 15H10z",
+        rock: "M6 13 7 5 13 3 17 6 23 3 26 10 24 19H21V12H10v7H7z",
+        bells: "M6 10Q7 2 16 4Q25 2 26 10L23 17H20L22 10H10L12 17H9z",
+        bolts: "M5 12 9 2 12 8 17 1 19 8 26 3 24 14 21 17H9z",
+        flames: "M6 14 8 5 12 9 15 1 19 8 23 3 27 13 23 16H9z",
+        coils: "M6 11Q3 3 11 4Q16 0 21 4Q29 2 26 13L24 23H20L22 11H10L12 23H8z"
+      };
+      return `<svg viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path fill="#263832" opacity=".35" d="M7 36h18v2H7z"/>
+        <path fill="${appearance.hair}" d="${hairShapes[appearance.haircut]}"/>
+        <path fill="${skins[appearance.skin]}" d="M10 10h12v10H10zM7 24h4v7H7zm14 0h4v7h-4z"/>
+        <path fill="#343b45" d="M10 28h12v8h-5v-4h-2v4h-5z"/>
+        <path fill="${appearance.jacket}" d="M9 20h14l2 9h-5v-5l-1 6h-6l-1-6v5H7z"/>
+        <path fill="${appearance.accent}" d="M10 20h12l-6 7zM14 28h4v2h-4z"/>
+        <path fill="#fffdf3" d="M10 15h5v3h-5zm8 0h5v3h-5z"/>
+        <path fill="${iris}" d="M11 15h3v3h-3zm8 0h3v3h-3z"/>
+        <path fill="#1e2833" d="M12 16h1v2h-1zm8 0h1v2h-1z"/>
+        <path fill="#fff" d="M11 15h1v1h-1zm8 0h1v1h-1z"/>
+      </svg>`;
+    }
+    if (role === "nurse") {
+      return `<svg viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="#263832" d="M7 36h18v2H7z" opacity=".35"/>
+        <path fill="#765748" d="M7 9h18v15h-4v-5H11v5H7z"/>
+        <path fill="#f5d2b7" d="M11 28h10v8h-4v-4h-2v4h-4zM8 26h3v5H8zm13 0h3v5h-3zM10 10h12v10H10z"/>
+        <path fill="#725e59" d="M10 35h5v2h-5zm7 0h5v2h-5z"/>
+        <path fill="#e2e8ec" d="M10 20h12l3 9-2 2H9l-2-2z"/>
+        <path fill="#fff" d="M10 21h12v5h2v3h-3v-4h-1v5h-8v-5h-1v4H8v-3h2zM9 5h14v4H9z"/>
+        <path fill="#c93b40" d="M15 5h2v4h-2zM14 6h4v2h-4z"/>
+        <path fill="#765748" d="M8 9h2V8h12v1h2v6h-3v-3h-3v-1h-3v2h-5v2H8z"/>
+        <path fill="#36899d" d="M11 16h2v2h-2zm8 0h2v2h-2z"/>
+        <path fill="#1e2833" d="M12 17h1v1h-1zm8 0h1v1h-1z"/>
+        <path fill="#fff" d="M11 16h1v1h-1zm8 0h1v1h-1z"/>
+        <path fill="#b9c9d1" d="M15 21h2v2h-2zm0 4h2v1h-2zM10 28h12v1H10z"/>
+      </svg>`;
+    }
     const selected = normalizeAvatar(avatar) || defaultAvatar;
     const character = role === "professor" ? { ...selected, hair: "silver" }
       : role === "trainer" ? { ...selected, style: "girl", hair: "auburn" } : selected;
     const { style, skin, hair } = character;
-    const coat = role === "professor" ? "#e4ece1" : role === "trainer" ? "#c47860"
+    const iris = style === "girl" ? "#36899d" : "#7d5536";
+    const coat = role === "gym-trainer" && appearance ? appearance.jacket
+      : role === "professor" ? "#e3e6cf" : role === "trainer" ? "#c47860"
       : style === "girl" ? "#ce7f94" : "#609cb1";
     const side = direction === "left" || direction === "right";
     const back = direction === "up";
     return `<svg viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" shape-rendering="crispEdges">
       <g${direction === "left" ? ' transform="translate(32 0) scale(-1 1)"' : ""}>
       <path fill="#263832" d="M7 36h18v2H7z" opacity=".35"/>
-      <path fill="#26333b" d="M10 28h12v8h-5v-4h-2v4h-5z"/>
+      <path fill="${role === "professor" ? "#535456" : "#26333b"}" d="M10 28h12v8h-5v-4h-2v4h-5z"/>
       <path fill="#5b4840" d="M9 35h6v2H9zm8 0h6v2h-6z"/>
       ${style === "girl" ? `<path fill="${hairs[hair]}" d="M7 9h18v15h-4v-5H11v5H7z"/>` : ""}
       <path fill="#313b3b" d="M10 20h12v2h3v8h-4v-6h-1v6h-8v-6h-1v6H7v-8h3z"/>
@@ -285,13 +406,24 @@ const fernlightWorld = (() => {
       ${back ? `<path fill="${hairs[hair]}" d="M8 8h2V6h12v2h2v10h-2v2H10v-2H8z"/>`
         : side ? `<path fill="${hairs[hair]}" d="M8 8h2V6h11v2h2v5h-5v-2h-3v3h-3v5H9v-2H8z"/>
           <path fill="#27353b" d="M19 16h2v2h-2z"/>`
-          : `<path fill="${hairs[hair]}" d="M8 8h2V6h12v2h2v7h-3v-3h-3v-1h-3v2h-5v2H8z"/>
+          : `${style === "boy"
+            ? `<path fill="${hairs[hair]}" data-haircut="short-boy" d="M8 8h2V6h12v2h2v7h-3v-3h-3v-1h-3v2h-5v2H8z"/>`
+            : `<path fill="${hairs[hair]}" d="M8 8h2V6h12v2h2v7h-3v-3h-3v-1h-3v2h-5v2H8z"/>`}
             <path fill="#27353b" d="M11 16h2v2h-2zm8 0h2v2h-2z"/>`}
+      ${role === "professor" && !back ? `<path fill="#536573" d="${side
+        ? "M17 15h4v1h-4zm2 1h1v3h-1z"
+        : "M10 15h4v1h-4zm0 1h1v3h-1zm3 2h1v1h-1zm5-3h4v1h-4zm3 1h1v3h-1zm-3 2h1v1h-1zM14 16h4v1h-4z"}"/>` : ""}
       <path fill="#fff5da" opacity=".22" d="M11 7h8v1h-8z"/>
-      ${back ? "" : `<path fill="#fff6e2" d="${side ? "M20 16h1v1h-1z" : "M12 16h1v1h-1zm8 0h1v1h-1z"}"/>`}
+      ${back ? "" : side
+        ? `<path fill="#fffdf3" d="M19 15h3v3h-3z"/><path fill="${iris}" d="M20 15h2v3h-2z"/>
+          <path fill="#1e2833" d="M20 16h1v2h-1z"/><path fill="#fff" d="M20 15h1v1h-1z"/>`
+        : `<path fill="#fffdf3" d="M10 15h5v3h-5zm8 0h5v3h-5z"/>
+          <path fill="${iris}" d="M11 15h3v3h-3zm8 0h3v3h-3z"/>
+          <path fill="#1e2833" d="M12 16h1v2h-1zm8 0h1v2h-1z"/>
+          <path fill="#fff" d="M11 15h1v1h-1zm8 0h1v1h-1z"/>`}
       ${back ? `<path fill="#a98658" d="M12 23h8v7h-8z"/><path fill="#dec78f" d="M14 24h4v2h-4z"/>`
-        : `<path fill="#fff3dc" d="M14 23h4v2h-4z"/>
-          ${role === "professor" ? `<path fill="#759b8d" d="M15 25h2v5h-2z"/>` : `<path fill="#e0b766" d="M14 27h4v3h-4z"/>`}`}
+        : `<path fill="${role === "gym-trainer" && appearance ? appearance.accent : "#fff3dc"}" d="M14 23h4v2h-4z"/>
+          ${role === "professor" ? `<path fill="#759b8d" d="M15 25h2v5h-2z"/>` : `<path fill="${role === "gym-trainer" && appearance ? appearance.accent : "#e0b766"}" d="M14 27h4v3h-4z"/>`}`}
       </g>
     </svg>`;
   }
@@ -301,14 +433,14 @@ const fernlightWorld = (() => {
     const character = role === "professor" ? { ...selected, hair: "silver" }
       : role === "trainer" ? { ...selected, style: "girl", hair: "auburn" } : selected;
     const { style, skin, hair } = character;
-    const shirt = role === "professor" ? ["#749b80", "#315e58"]
+    const shirt = role === "professor" ? ["#e3e6cf", "#aabca9"]
       : role === "trainer" ? ["#eda77b", "#9d5346"]
         : style === "girl" ? ["#e9a1ae", "#a95270"] : ["#83b7cb", "#3a6e8c"];
     const id = `avatar-${role}-${style}-${skin}-${hair}`;
     const older = character.age >= 18;
     const hairHighlight = hair === "silver" ? "#eef1f1" : hair === "black" ? "#50515d"
       : hair === "blond" ? "#fff1a8" : hair === "auburn" ? "#c97a58" : "#986e58";
-    const shirtAccent = role === "professor" ? "#cbdabe" : role === "trainer" ? "#ffe0ad" : "#edf4d8";
+    const shirtAccent = role === "professor" ? "#f4f1e8" : role === "trainer" ? "#ffe0ad" : "#edf4d8";
     const roleLabel = role === "professor" ? "PROF." : role === "trainer" ? "TRAINER" : "";
     return `<svg viewBox="0 0 120 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
@@ -324,7 +456,8 @@ const fernlightWorld = (() => {
           <stop stop-color="${shirt[0]}"/><stop offset="1" stop-color="${shirt[1]}"/>
         </linearGradient>
         <linearGradient id="${id}-trouser" x1="0" y1="0" x2=".5" y2="1">
-          <stop stop-color="#4f6975"/><stop offset="1" stop-color="#263d48"/>
+          <stop stop-color="${role === "professor" ? "#535456" : "#4f6975"}"/>
+          <stop offset="1" stop-color="${role === "professor" ? "#343b45" : "#263d48"}"/>
         </linearGradient>
         <radialGradient id="${id}-iris" cx="38%" cy="31%" r="72%">
           <stop stop-color="#d8f6df"/><stop offset=".36" stop-color="#70c8bc"/>
@@ -354,7 +487,9 @@ const fernlightWorld = (() => {
           <path d="M43 50 Q47 43 54 49 M66 49 Q73 43 77 50" fill="none" stroke="#65716b" stroke-width="1.4"/>`
           : `<path d="M45 87 Q40 100 40 119 M75 87 Q80 100 80 119" fill="none" stroke="#d8c49b" stroke-width="3"/>
           <path d="M55 111 H65 V121 H55Z" fill="#e9c878" stroke="#6e5940" stroke-width="1.5"/><circle cx="60" cy="116" r="2" fill="#f9edc9" stroke="none"/>`}
-        <path d="M30 43 Q25 25 36 16 Q44 8 60 8 Q81 8 90 23 Q95 34 90 49 L86 65 Q80 78 60 79 Q40 78 34 65Z" fill="url(#${id}-hair)"/>
+        ${style === "girl"
+          ? `<path d="M30 43 Q25 25 36 16 Q44 8 60 8 Q81 8 90 23 Q95 34 90 49 L86 65 Q80 78 60 79 Q40 78 34 65Z" fill="url(#${id}-hair)"/>`
+          : `<path d="M32 44 Q29 27 38 17 Q46 9 60 9 Q77 9 88 21 Q93 30 89 44 L86 51 Q82 39 76 33 Q68 38 60 34 Q51 40 44 34 Q38 39 35 48Z" fill="url(#${id}-hair)" data-haircut="short-boy"/>`}
         <path d="M34 45 Q28 42 28 49 Q28 57 35 58 M86 45 Q92 42 92 49 Q92 57 85 58" fill="url(#${id}-skin)"/>
         <path d="M35 37 Q35 22 59 20 Q82 21 85 37 L84 56 Q82 72 69 77 Q60 81 51 77 Q38 72 36 56Z" fill="url(#${id}-skin)"/>
         <path d="M38 38 Q43 29 50 27 Q40 36 39 47Z M82 38 Q77 29 70 27 Q80 36 81 47Z" fill="#fff" opacity=".13" stroke="none"/>
@@ -373,6 +508,10 @@ const fernlightWorld = (() => {
         <circle cx="72" cy="47.5" r="2" fill="#fff" stroke="none"/>
         <circle cx="49" cy="54" r="1.1" fill="#d9fff0" stroke="none"/>
         <circle cx="76" cy="54" r="1.1" fill="#d9fff0" stroke="none"/>
+        ${role === "professor" ? `<g fill="none" stroke="#536573" stroke-width="1.5">
+          <circle cx="46.5" cy="51" r="7.5"/><circle cx="73.5" cy="51" r="7.5"/>
+          <path d="M54 50 Q60 47 66 50 M39 49 L34 47 M81 49 L86 47"/>
+        </g>` : ""}
         <path d="M43 57 Q46 59 49 57 M70 57 Q73 59 76 57" fill="none" stroke="#d9fff0" stroke-opacity=".6" stroke-width="1"/>
         <ellipse cx="41" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
         <ellipse cx="79" cy="63" rx="3.6" ry="1.5" fill="#e98191" opacity=".35" stroke="none"/>
@@ -382,7 +521,7 @@ const fernlightWorld = (() => {
           <text x="60" y="134" fill="#4f6147" stroke="none" font-family="system-ui,sans-serif" font-size="5.5" font-weight="800" text-anchor="middle">${roleLabel}</text>` : ""}
         ${style === "girl"
           ? `<path d="M32 44 Q26 29 38 16 Q48 6 60 11 Q70 5 81 16 Q93 27 89 43 L83 53 Q81 41 72 33 Q66 40 59 37 Q52 34 47 42 L42 50 L36 45Z" fill="url(#${id}-hair)"/>`
-          : `<path d="M32 44 Q26 29 36 17 L32 9 L45 14 L51 6 L62 10 L67 4 L76 16 Q91 19 92 34 L87 46 Q83 35 77 31 L70 38 L62 34 L54 40 L47 36 L39 46 L35 54Z" fill="url(#${id}-hair)"/>`}
+          : `<path d="M32 44 Q28 29 38 17 Q46 10 60 10 Q76 10 87 20 Q94 29 90 43 L86 49 L82 37 Q74 43 66 36 Q58 42 49 36 Q42 42 38 50 L34 54Z" fill="url(#${id}-hair)" data-haircut="short-boy"/>`}
         <path d="M38 28 Q44 15 53 14 M56 15 Q67 10 75 18 M74 18 Q83 22 86 31"
           fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.8"/>
         <path d="M39 32 Q43 24 48 23 M78 23 Q82 26 84 31"
@@ -402,10 +541,13 @@ const fernlightWorld = (() => {
     if (!isInterior(scene)) {
       if (x === 0 || x === size.width - 1) return y !== 3;
       if (y === 0 || y === size.height - 1) return true;
+      if (y === 1 && ((scene === "town" && [5, 9, 13].includes(x)) ||
+          (scene === "region" && (town || place?.kind === "town") && [3, 6, 10].includes(x)))) return true;
       if (x >= 10 || y >= 6) return ["12,4", "13,4", "16,9", "17,9", "4,8", "5,8"].includes(`${x},${y}`);
     }
     const tile = `${x},${y}`;
-    return blocked[scene].has(tile) || interiorFurniture[scene]?.has(tile) ||
+    return (scene === "gym" && (x === 0 || x === 9 || y === 0 || (y === 9 && x !== 4))) ||
+      blocked[scene].has(tile) || interiorFurniture[scene]?.has(tile) ||
       (town && (scene === "region" ? regionTownBuildings : neighborhoodBlocked).has(tile)) ||
       (scene === "region" && place?.landmarks?.some((landmark) =>
         landmark.id === "gloam-finale" && x === landmark.x + 2 && y === landmark.y - 1)) || false;
@@ -472,12 +614,13 @@ const fernlightWorld = (() => {
   function actionAt(scene, x, y, place = null) {
     const exit = exitAt(scene, x, y);
     if (exit) return scene === "town" ? "route" : exit;
+    if (mailboxAt(scene, x, y, place)) return "mailbox";
     if (place?.evolutionSites?.some((site) => site.x === x && site.y === y)) return "evolution-site";
     const landmark = landmarkAt(place, x, y);
     if (landmark && landmark.kind !== "wild") return "event";
     if (scene === "region") {
       return { "3,2": "region-nursery",
-        "6,2": place?.landmarks ? null : "region-gym", "5,3": place?.landmarks ? null : "encounter", "1,5": "monstore",
+        "6,2": place?.landmarks ? null : "region-gym", "5,3": place?.landmarks ? null : "encounter", "10,2": "monstore",
         "3,5": "neighbor", "6,5": "neighbor", "8,5": "neighbor" }[`${x},${y}`] || null;
     }
     return (scene === "town" && x === 9 && y === 3) ? null : actions[scene]?.[`${x},${y}`] || null;
@@ -646,17 +789,19 @@ const fernlightWorld = (() => {
     const point = camera.projection === "overhead"
       ? { x: (x + .5 + camera.offset) * 64, y: (y + .5) * 51.2 }
       : projectTile(x + 0.5 + camera.offset, y + 0.5);
-    return { left: (point.x + camera.x) / 10 - 5, top: (point.y + camera.y) / 6 - 100 / 12 };
+    return { left: (point.x * (camera.scale || 1) + camera.x) / 10 - 5,
+      top: (point.y * (camera.scale || 1) + camera.y) / 6 - 100 / 12 };
   }
 
   function peopleAt(world, areas) {
     if (world.scene === "lab") return [{ x: 5, y: 2, name: "Professor Narsturk" }];
-    if (world.scene === "nursery") return [{ x: 5, y: 2, name: "Nursery attendant" }];
+    if (world.scene === "nursery") return [{ x: 5, y: 2, name: "Nursery attendant", role: "nurse" }];
     if (world.scene === "shop") return [{ x: 5, y: 2, name: "Monstore clerk" }];
     if (world.scene === "gym") {
       const area = areas.find((entry) => entry.id === world.returnPosition?.place);
       const leader = area?.landmarks.find((landmark) => landmark.kind === "gym");
-      return leader ? [{ x: 5, y: 2, name: leader.title }] : [];
+      return leader ? [{ x: 5, y: 2, name: leader.title, role: "gym-leader",
+        appearance: gymTheme(world, areas).leader }] : [];
     }
     if (isInterior(world.scene)) return [];
     const offset = cameraFor(world, areas).offset;
@@ -825,7 +970,8 @@ const fernlightWorld = (() => {
     if (y === 3 || (y === 7 && x >= 3 && x <= 17) ||
         ([3, 10, 17].includes(x) && y >= 3 && y <= 9)) return true;
     if (scene === "town" || place?.kind === "town") {
-      return (y === 2 && x >= 1 && x <= 8) || (y >= 4 && [1, 3, 6, 8].includes(x));
+      return (y === 2 && x >= 1 && x <= (scene === "town" ? 13 : 10)) ||
+        (y >= 4 && [1, 3, 6, 8].includes(x));
     }
     return y === 2 && x >= 3 && x <= 6;
   }
@@ -861,7 +1007,7 @@ const fernlightWorld = (() => {
     if (material === "path") {
       const stones = art === "frost" ? ["#f5f9ee88", "#9eafad88"]
         : art === "caldera" ? ["#f0c77b88", "#674e4788"] : ["#fff1d088", "#9a806188"];
-      for (let stone = 0; stone < 4; stone++) {
+      for (let stone = 0; stone < 9; stone++) {
         const px = center.x + ((seed + stone * 13) % 31) - 15;
         const py = center.y + ((seed * 2 + stone * 7) % 11) - 5;
         const size = 1 + (seed + stone) % 2;
@@ -874,7 +1020,7 @@ const fernlightWorld = (() => {
     const grasses = art === "frost" ? ["#ffffff88", "#91b5b188"]
       : art === "caldera" ? ["#d5986488", "#66574b88"]
         : ["#d5e8a088", "#315e3c88"];
-    for (let tuft = 0; tuft < 3; tuft++) {
+    for (let tuft = 0; tuft < 8; tuft++) {
       const px = center.x + ((seed + tuft * 11) % 29) - 14;
       const py = center.y + ((seed * 2 + tuft * 5) % 11) - 5;
       polygon(ctx, [{ x: px - 2, y: py + 2 }, { x: px, y: py - 3 },
@@ -902,6 +1048,15 @@ const fernlightWorld = (() => {
     if (scene === "interior") {
       polygon(ctx, [corners[0], { x: corners[0].x + 25, y: corners[0].y + 13 },
         { x: corners[0].x, y: corners[0].y + 14 }, corners[3]], "#ffffff12");
+      ctx.strokeStyle = "#493b3029";
+      ctx.lineWidth = .7;
+      for (let plank = 1; plank < 4; plank++) {
+        const from = projectTile(x + plank / 4, y), to = projectTile(x + plank / 4, y + 1);
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+      }
       return;
     }
     if (water) {
@@ -956,11 +1111,11 @@ const fernlightWorld = (() => {
       water ? "water" : isPathTile(scene, place, x, y) ? "path" : "ground");
   }
 
-  function drawBoardFrame(ctx) {
+  function drawBoardFrame(ctx, height = 6) {
     const north = projectTile(0, 0);
     const east = projectTile(10, 0);
-    const south = projectTile(10, 6);
-    const west = projectTile(0, 6);
+    const south = projectTile(10, height);
+    const west = projectTile(0, height);
     const drop = (point) => ({ x: point.x, y: point.y + 22 });
     polygon(ctx, [east, south, drop(south), drop(east)], "#1c302a");
     polygon(ctx, [south, west, drop(west), drop(south)], "#304537");
@@ -968,11 +1123,12 @@ const fernlightWorld = (() => {
   }
 
   function drawBoard(ctx, palette, scene, place) {
-    const rim = drawBoardFrame(ctx);
-    for (let depth = 0; depth <= 15; depth++) {
+    const height = scene === "gym" ? 10 : 6;
+    const rim = drawBoardFrame(ctx, height);
+    for (let depth = 0; depth < 10 + height; depth++) {
       for (let x = 0; x < 10; x++) {
         const y = depth - x;
-        if (y >= 0 && y < 6) drawTile(ctx, x, y, palette, scene, place, (x * 3 + y * 5) % 3);
+        if (y >= 0 && y < height) drawTile(ctx, x, y, palette, scene === "gym" ? "interior" : scene, place, (x * 3 + y * 5) % 3);
       }
     }
     ctx.beginPath();
@@ -1011,6 +1167,15 @@ const fernlightWorld = (() => {
       ctx.strokeStyle = "#29402fbb";
       ctx.lineWidth = 1.2 * scale;
       ctx.stroke();
+      for (let leaf = 0; leaf < 9; leaf++) {
+        const angle = leaf * 2.4 + dx, radius = .3 + (leaf % 3) * .17;
+        ctx.fillStyle = leaf % 3 ? "#112d1c18" : "#e4e6ac24";
+        ctx.beginPath();
+        ctx.ellipse(base.x + (dx + Math.cos(angle) * rx * radius) * scale,
+          base.y + (dy + Math.sin(angle) * ry * radius) * scale,
+          4 * scale, 2 * scale, angle, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
     ctx.fillStyle = "#d9f2ae45";
     [[-17, -66, 7, 4], [0, -83, 9, 5], [8, -58, 8, 4]].forEach(([dx, dy, rx, ry]) => {
@@ -1062,8 +1227,8 @@ const fernlightWorld = (() => {
 
   function buildingSize(kind) {
     return kind === "gym"
-      ? { width: 70, depth: 28, height: 138, roofHeight: 38 }
-      : { width: 55, depth: 22, height: 108, roofHeight: 32 };
+      ? { width: 69, depth: 32, height: 172, roofHeight: 46 }
+      : { width: 60, depth: 28, height: 145, roofHeight: 40 };
   }
 
   function drawBuilding(ctx, x, y, palette, kind, label = "") {
@@ -1082,7 +1247,7 @@ const fernlightWorld = (() => {
     const topFront = { x: front.x, y: front.y - height };
     const topLeft = { x: left.x, y: left.y - height };
     ctx.lineWidth = 1.25;
-    const wall = { gym: "#e1cba5", lab: "#d4e5d7", nursery: "#f0d7ca",
+    const wall = { gym: "#c5cbd1", lab: "#e6d9bb", nursery: "#f3f4ed",
       shop: "#d7e5d4", home: "#e4d3ad" }[kind];
     const roof = { gym: "#536e8a", lab: "#567f82", nursery: "#b76771",
       shop: "#648b75", home: palette.roof }[kind];
@@ -1093,12 +1258,49 @@ const fernlightWorld = (() => {
     const ridgeFront = { x: base.x, y: topFront.y - roofHeight };
     const eaveLeft = { x: topLeft.x - 8, y: topLeft.y + 4 };
     const eaveRight = { x: topRight.x + 8, y: topRight.y + 4 };
-    polygon(ctx, [ridgeBack, ridgeFront, topFront, topLeft, eaveLeft], roof, "#5f443f");
-    polygon(ctx, [ridgeBack, ridgeFront, topFront, topRight, eaveRight], "#754c48", "#5f443f");
-    polygon(ctx, [ridgeBack, topBack, eaveLeft, topLeft], "#bb7861", "#5f443f");
-    polygon(ctx, [ridgeBack, topBack, eaveRight, topRight], "#845451", "#5f443f");
+    if (kind === "gym") {
+      ctx.fillStyle = roof;
+      ctx.beginPath();
+      ctx.ellipse(base.x, topFront.y - 5, width, roofHeight, 0, Math.PI, 2 * Math.PI);
+      ctx.fill();
+      polygon(ctx, [topLeft, topFront, topRight, topBack], "#8d9ea9", "#596879");
+    } else if (kind === "nursery" || kind === "shop") {
+      polygon(ctx, [topBack, topLeft, topFront, topRight], roof, "#657570");
+      polygon(ctx, [topLeft, topFront, { x: topFront.x, y: topFront.y + 9 },
+        { x: topLeft.x, y: topLeft.y + 9 }], "#e7ede6", "#9aa9a2");
+      polygon(ctx, [topFront, topRight, { x: topRight.x, y: topRight.y + 9 },
+        { x: topFront.x, y: topFront.y + 9 }], roof, "#657570");
+    } else {
+      polygon(ctx, [ridgeBack, ridgeFront, topFront, topLeft, eaveLeft], roof, "#5f443f");
+      polygon(ctx, [ridgeBack, ridgeFront, topFront, topRight, eaveRight], "#754c48", "#5f443f");
+      polygon(ctx, [ridgeBack, topBack, eaveLeft, topLeft], "#bb7861", "#5f443f");
+      polygon(ctx, [ridgeBack, topBack, eaveRight, topRight], "#845451", "#5f443f");
+    }
+    const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    for (const eave of kind === "home" || kind === "lab" ? [topLeft, topRight] : []) {
+      const frontEave = topFront;
+      for (let row = 1; row < 7; row++) {
+        const from = lerp(ridgeBack, eave, row / 7), to = lerp(ridgeFront, frontEave, row / 7);
+        ctx.strokeStyle = row % 2 ? "#201c243b" : "#f4d0ab3d";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+        for (let tile = 0; tile < 5; tile++) {
+          const t = (tile + (row % 2 ? .5 : 0)) / 5;
+          const joint = lerp(from, to, t);
+          const next = lerp(lerp(ridgeBack, eave, (row + 1) / 7),
+            lerp(ridgeFront, frontEave, (row + 1) / 7), t);
+          ctx.beginPath();
+          ctx.moveTo(joint.x, joint.y);
+          ctx.lineTo(next.x, next.y);
+          ctx.stroke();
+        }
+      }
+    }
     const doorWidth = kind === "gym" ? 46 : 36;
-    const doorHeight = kind === "gym" ? 96 : 78;
+    const doorHeight = kind === "gym" ? 105 : 90;
     const rightFaceY = (x) => front.y - (x - base.x) * depth / width;
     const doorLeft = base.x + 3;
     const doorRight = doorLeft + doorWidth;
@@ -1139,8 +1341,59 @@ const fernlightWorld = (() => {
     ctx.lineTo(rightWindowLeft + 5, rightFaceY(rightWindowLeft) - height + 44);
     ctx.stroke();
     ctx.lineWidth = 1;
-    if (label) drawLabel(ctx, base.x, ridgeBack.y - 5, label);
+    if (kind === "lab") {
+      ctx.fillStyle = "#f8f1dc";
+      for (const dx of [-5, 39]) ctx.fillRect(base.x + dx, topFront.y + 34, 5, height - 38);
+      ctx.beginPath();
+      ctx.arc(base.x, ridgeFront.y + 19, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#526e75";
+      ctx.beginPath();
+      ctx.moveTo(base.x, ridgeFront.y + 13);
+      ctx.lineTo(base.x, ridgeFront.y + 19);
+      ctx.lineTo(base.x + 5, ridgeFront.y + 19);
+      ctx.stroke();
+    } else if (kind === "nursery") {
+      ctx.fillStyle = "#c8515c";
+      ctx.fillRect(base.x - 4, topFront.y + 13, 8, 26);
+      ctx.fillRect(base.x - 13, topFront.y + 22, 26, 8);
+    } else if (kind === "shop") {
+      polygon(ctx, [{ x: base.x, y: topFront.y + 30 }, { x: base.x + 53, y: topFront.y + 5 },
+        { x: base.x + 57, y: topFront.y + 21 }, { x: base.x + 4, y: topFront.y + 46 }], "#f4e3b5", "#6a8069");
+      ctx.strokeStyle = "#628b72";
+      ctx.lineWidth = 5;
+      for (let dx = 7; dx <= 49; dx += 14) {
+        ctx.beginPath();
+        ctx.moveTo(base.x + dx, topFront.y + 30 - dx * depth / width);
+        ctx.lineTo(base.x + dx + 4, topFront.y + 46 - dx * depth / width);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+    } else if (kind === "gym") {
+      ctx.fillStyle = "#e7ecec";
+      for (const dx of [-49, -35, 48, 57])
+        ctx.fillRect(base.x + dx, topFront.y + 29, 5, 93);
+    }
+    if (label && kind !== "home") drawLabel(ctx, base.x, topFront.y + 16, label);
     return ridgeBack.y;
+  }
+
+  function drawMailbox(ctx, x, y) {
+    const base = projectTile(x + .1, y + .9);
+    drawBox(ctx, x + .1, y + .9, 6, 6, 24, "#65503c", "#a38a65");
+    ctx.fillStyle = "#a52b35";
+    ctx.fillRect(base.x + 6, base.y - 49, 3, 22);
+    ctx.fillStyle = "#e5444b";
+    ctx.fillRect(base.x + 8, base.y - 49, 12, 8);
+    ctx.fillStyle = "#ffb779";
+    ctx.fillRect(base.x + 9, base.y - 48, 8, 2);
+    polygon(ctx, [{ x: base.x - 12, y: base.y - 25 }, { x: base.x - 12, y: base.y - 36 },
+      { x: base.x - 5, y: base.y - 42 }, { x: base.x + 11, y: base.y - 36 },
+      { x: base.x + 11, y: base.y - 25 }], "#507c7e", "#304f53");
+    ctx.fillStyle = "#182f35";
+    ctx.fillRect(base.x - 8, base.y - 34, 15, 2);
+    ctx.fillStyle = "#eddfbb";
+    ctx.fillRect(base.x - 5, base.y - 30, 9, 4);
   }
 
   function drawBridge(ctx, x, y) {
@@ -1275,7 +1528,7 @@ const fernlightWorld = (() => {
       { x: base.x + 30, y: base.y - 1 }, { x: base.x + 18, y: base.y + 7 },
       { x: base.x, y: base.y + 9 }, { x: base.x - 20, y: base.y + 6 }
     ], colors.ground, "#193a2b99");
-    const blades = [-27, -20, -13, -6, 6, 13, 20, 27];
+    const blades = [-28, -24, -20, -16, -12, -8, -4, 4, 8, 12, 16, 20, 24, 28];
     ctx.lineWidth = 1.1;
     blades.forEach((offset, index) => {
       const px = base.x + offset;
@@ -1325,10 +1578,10 @@ const fernlightWorld = (() => {
     }
   }
 
-  function drawProps(ctx, scene, place, palette) {
+  function drawProps(ctx, scene, place, palette, theme = null, badgeImage = null) {
     const art = place?.art || "forest";
     if (isInterior(scene)) {
-      drawInterior(ctx, scene);
+      drawInterior(ctx, scene, theme, badgeImage);
       return;
     }
     const trees = art === "frost"
@@ -1345,17 +1598,17 @@ const fernlightWorld = (() => {
       [[1, 4], [2, 5], [7, 4], [8, 5]].forEach(([x, y]) => drawFlower(ctx, x, y));
     }
     if (scene === "town") {
-      [
-        [2, 2, "home", ""], [5, 2, "lab", ""], [7, 2, "nursery", ""],
-        [1, 5, "shop", ""], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]
-      ].forEach(([x, y, kind, label]) => drawBuilding(ctx, x, y, palette, kind, label));
+      for (const building of buildingsAt(scene)) {
+        drawBuilding(ctx, building.x, building.y, palette, building.kind, building.title);
+        if (building.mailbox) drawMailbox(ctx, building.mailbox.x, building.mailbox.y);
+      }
       return;
     }
     if (place?.kind === "town") {
-      drawBuilding(ctx, 3, 2, palette, "nursery");
-      drawBuilding(ctx, 6, 2, palette, "gym");
-      drawBuilding(ctx, 1, 5, palette, "shop");
-      [[3, 5], [6, 5], [8, 5]].forEach(([x, y]) => drawBuilding(ctx, x, y, palette, "home"));
+      for (const building of buildingsAt("region", place)) {
+        drawBuilding(ctx, building.x, building.y, palette, building.kind, building.title);
+        if (building.mailbox) drawMailbox(ctx, building.mailbox.x, building.mailbox.y);
+      }
       return;
     }
     if (place?.id === "gloam-finale") {
@@ -1371,8 +1624,73 @@ const fernlightWorld = (() => {
     }
   }
 
-  function drawInterior(ctx, scene) {
+  function drawInterior(ctx, scene, theme, badgeImage) {
     const home = scene === "house" || scene === "neighbor-house";
+    if (scene === "gym") {
+      const court = (inset) => [
+        projectTile(1.2 + inset, 1.5 + inset), projectTile(8.8 - inset, 1.5 + inset),
+        projectTile(8.8 - inset, 8.7 - inset), projectTile(1.2 + inset, 8.7 - inset)
+      ];
+      polygon(ctx, court(0), theme.accent);
+      polygon(ctx, court(.08), theme.floor);
+      outlinePolygon(ctx, court(.35), theme.accent, 3);
+      for (const [left, right] of [[.1, .9], [9.1, 9.9]]) {
+        polygon(ctx, [projectTile(left, .7), projectTile(right, .7),
+          projectTile(right, 9.2), projectTile(left, 9.2)], theme.feature);
+      }
+      if (badgeImage) {
+        const center = projectTile(5, 5);
+        ctx.save();
+        ctx.transform(50, 25, -50, 25, center.x, center.y);
+        ctx.drawImage(badgeImage, -1.3, -1.3, 2.6, 2.6);
+        ctx.restore();
+      }
+      for (const x of [.5, 9.5]) for (const y of [1.4, 3, 4.7, 6.4, 8]) {
+        const point = projectTile(x, y);
+        drawBox(ctx, x, y, 35, 18, 15, theme.floor, theme.accent);
+        const disk = (dx, dy, rx, ry, color) => {
+          ctx.beginPath();
+          ctx.ellipse(point.x + dx, point.y + dy, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        };
+        const poly = (points, color) => polygon(ctx,
+          points.map(([dx, dy]) => ({ x: point.x + dx, y: point.y + dy })), color);
+        if (theme.motif === "leaves") {
+          drawBox(ctx, x, y, 25, 12, 14, "#65533b", theme.feature);
+          for (const dx of [-9, 0, 9]) {
+            disk(dx, -28, 8, 11, theme.feature);
+            disk(dx, -42 - (dx === 0 ? 5 : 0), 5, 5, theme.accent);
+          }
+        } else if (theme.motif === "waves") {
+          disk(0, -19, 17, 8, theme.feature);
+          disk(-6, -29, 9, 12, theme.feature);
+          disk(3, -38, 6, 6, theme.accent);
+        } else if (theme.motif === "crystals") {
+          for (const dx of [-9, 0, 9])
+            poly([[dx - 6, -15], [dx, dx === 0 ? -55 : -42], [dx + 6, -15]], dx === 0 ? theme.accent : theme.feature);
+        } else if (theme.motif === "pillars") {
+          poly([[-17, -15], [-14, -32], [-4, -40], [12, -36], [17, -15]], theme.feature);
+          poly([[-7, -16], [-5, -31], [3, -37], [8, -16]], theme.accent);
+        } else if (theme.motif === "bells") {
+          poly([[-2, -15], [-2, -56], [2, -56], [2, -15]], theme.feature);
+          poly([[-14, -25], [-8, -44], [8, -44], [14, -25]], theme.accent);
+          disk(0, -23, 4, 4, theme.feature);
+        } else if (theme.motif === "bolts") {
+          drawBox(ctx, x, y, 24, 12, 18, theme.floor, theme.feature);
+          poly([[3, -55], [-12, -30], [-2, -30], [-8, -15], [13, -39], [3, -39], [9, -55]], theme.accent);
+        } else if (theme.motif === "flames") {
+          poly([[-14, -15], [-11, -32], [-5, -25], [2, -56], [13, -34], [14, -15]], theme.feature);
+          poly([[-7, -15], [-4, -30], [2, -39], [8, -15]], theme.accent);
+        } else if (theme.motif === "bubbles") {
+          drawBox(ctx, x, y, 24, 12, 20, "#474250", theme.accent);
+          for (let i = 0; i < 3; i++)
+            disk((i - 1) * 7, -35 - i * 10, 4 + i, 4 + i, i === 1 ? theme.accent : theme.feature);
+        }
+      }
+      drawLabel(ctx, projectTile(5, 0).x, projectTile(5, 0).y - 80, `${theme.name.toUpperCase()} ARENA`);
+      return;
+    }
     drawInteriorRug(ctx, home ? "#b35f54" : scene === "gym" ? "#74526c"
       : scene === "nursery" ? "#d99a9d" : scene === "shop" ? "#6d9d89" : "#7ba9a4");
     if (scene === "lab") {
@@ -1467,9 +1785,10 @@ const fernlightWorld = (() => {
     ctx.fillRect(base.x - 10, base.y - 30, 20, 8);
   }
 
-  function drawInteriorExit(ctx) {
-    const corners = tileCorners(4, 5);
-    const center = projectTile(4.5, 5.5);
+  function drawInteriorExit(ctx, scene) {
+    const y = scene === "gym" ? 9 : 5;
+    const corners = tileCorners(4, y);
+    const center = projectTile(4.5, y + .5);
     polygon(ctx, corners, "#477d62", "#e7f2bf");
     polygon(ctx, [
       { x: center.x + 17, y: center.y - 10 }, { x: center.x + 23, y: center.y - 7 },
@@ -1480,7 +1799,7 @@ const fernlightWorld = (() => {
     drawLabel(ctx, center.x - 28, center.y + 43, "EXIT");
   }
 
-  function drawInteriorBackdrop(ctx, scene) {
+  function drawInteriorBackdrop(ctx, scene, theme = null) {
     const lab = scene === "lab";
     const floor = ctx.createLinearGradient(0, 0, 0, 600);
     floor.addColorStop(0, lab ? "#92734f" : "#a07951");
@@ -1488,11 +1807,12 @@ const fernlightWorld = (() => {
     ctx.fillStyle = floor;
     ctx.fillRect(0, 0, 1000, 600);
     const wall = scene === "nursery" ? "#edcfc4" : scene === "shop" ? "#d5e0cc"
-      : scene === "gym" ? "#d6c6b4" : lab ? "#c9d4c8" : "#e4d7ba";
+      : scene === "gym" ? theme.wall : lab ? "#c9d4c8" : "#e4d7ba";
     polygon(ctx, [projectTile(0, 0), projectTile(10, 0),
       projectTile(10, 0, 90), projectTile(0, 0, 90)], wall);
-    polygon(ctx, [projectTile(0, 0), projectTile(0, 6),
-      projectTile(0, 6, 90), projectTile(0, 0, 90)], lab ? "#a9bdb2" : "#c8b392");
+    const height = scene === "gym" ? 10 : 6;
+    polygon(ctx, [projectTile(0, 0), projectTile(0, height),
+      projectTile(0, height, 90), projectTile(0, 0, 90)], lab ? "#a9bdb2" : "#c8b392");
     for (const x of [2, 7]) drawInteriorWindow(ctx, x, scene === "gym");
   }
 
@@ -1542,6 +1862,7 @@ const fernlightWorld = (() => {
       ctx.setTransform(1, 0, 0, 1, padding.x + camera.x + area.offset * iso.x, padding.y + camera.y + area.offset * iso.y);
       const palette = lowPolyPalettes[area.art] || lowPolyPalettes.forest;
       const scene = area.id ? "region" : "town";
+      const buildings = buildingsAt(scene, area);
       const renderBuilding = (x, y, kind, label = "") => {
         const base = projectTile(x + area.offset + .5, y + .5);
         const { width, depth, height, roofHeight } = buildingSize(kind);
@@ -1561,9 +1882,9 @@ const fernlightWorld = (() => {
           const y = depth - x;
           if (y < 0 || y >= outdoorSize.height) continue;
           drawTile(ctx, x, y, palette, "connected", area, (x * 3 + y * 5) % 3);
-          const building = (scene === "town" || area.kind === "town") &&
-            (["1,1", "2,1", "4,1", "5,1", "7,1", "8,1"].includes(`${x},${y}`) ||
-              neighborhoodBlocked.has(`${x},${y}`) || regionTownBuildings.has(`${x},${y}`));
+          const building = buildings.some((entry) => entry.x === x && entry.y - 1 === y) ||
+            (area.kind === "town" && (neighborhoodBlocked.has(`${x},${y}`) ||
+              regionTownBuildings.has(`${x},${y}`)));
           if (area.kind !== "town" && isBlocked(scene, x, y, area.kind === "town") && isWaterTile(area.art, x, y) &&
               x > 0 && x < outdoorSize.width - 1 && y > 0 && y < outdoorSize.height - 1) {
             drawRock(ctx, x, y, palette, .7);
@@ -1587,29 +1908,24 @@ const fernlightWorld = (() => {
         drawRiverCrossing(ctx, 3, 4);
         drawRiverCrossing(ctx, 10, 4);
       }
-      if (!area.id) {
-        [[2, 2, "home", ""], [5, 2, "lab", ""], [7, 2, "nursery", ""],
-          [1, 5, "shop", ""], [3, 5, "home", ""], [6, 5, "home", ""], [8, 5, "home", ""]]
-          .forEach(([x, y, kind, label]) => renderBuilding(x, y, kind, label));
-      } else {
-        if (area.kind === "town") {
-          renderBuilding(3, 2, "nursery");
-          renderBuilding(1, 5, "shop");
-          [3, 6, 8].forEach((x) => renderBuilding(x, 5, "home"));
-        }
+      for (const building of buildings) {
+        renderBuilding(building.x, building.y, building.kind, building.title);
+        if (building.mailbox) drawMailbox(ctx, building.mailbox.x, building.mailbox.y);
+      }
+      if (area.id) {
         area.grassPatches?.forEach(({ x, y }) => drawWildGrass(ctx, x, y, area.art));
         area.evolutionSites?.forEach((site) => {
           drawCrystal(ctx, site.x, site.y, palette);
         });
         for (const landmark of area.landmarks) {
           const { x, y, kind } = landmark;
-          let buildingTop;
-          if (kind === "gym") buildingTop = renderBuilding(x, y, "gym");
+          if (kind === "gym" && !buildings.some((building) => building.kind === "gym"))
+            renderBuilding(x, y, "gym", `${area.name || "Town"} Gym - ${landmark.title}`);
           else if (kind === "story" || kind === "villain") drawCrystal(ctx, x, y, palette);
           if (kind === "wild") continue;
           const point = projectTile(x + .5, y + .5);
-          if (["gym", "trainer", "elite", "champion", "story", "villain"].includes(kind)) {
-            drawLabel(ctx, point.x, kind === "gym" ? buildingTop - 30 : point.y - 75, landmark.title);
+          if (["trainer", "elite", "champion", "story", "villain"].includes(kind)) {
+            drawLabel(ctx, point.x, point.y - 75, landmark.title);
           }
           if (landmark.id === "gloam-finale") {
             drawTree(ctx, x + 2, y - 1, palette, 2.1, true);
@@ -1644,34 +1960,53 @@ const fernlightWorld = (() => {
       foreground = foregroundCanvas.getContext("2d");
       if (!foreground) throw new Error("The browser could not create a foreground canvas.");
     }
-    ctx.setTransform(1 + 2 * padding.x / 1000, 0, 0, 1 + 2 * padding.y / 600, 0, 0);
+    ctx.setTransform(scene === "gym" ? .8 : 1 + 2 * padding.x / 1000, 0, 0,
+      scene === "gym" ? .8 : 1 + 2 * padding.y / 600, scene === "gym" ? 180 : 0, scene === "gym" ? 20 : 0);
     const art = place?.art || "forest";
     const interior = isInterior(scene);
     const basePalette = lowPolyPalettes[art] || lowPolyPalettes.forest;
+    const theme = scene === "gym" ? gymTheme(world, areas) : null;
+    let badgeImage = null;
+    if (theme) {
+      if (!gymBadgeImages.has(theme.badgeId)) {
+        const image = document.createElement("img");
+        image.addEventListener("error", (error) => console.error(`Could not load the ${theme.name} Gym badge emblem.`, error), { once: true });
+        image.src = `art/${theme.badgeId}-badge.svg`;
+        gymBadgeImages.set(theme.badgeId, image);
+      }
+      const image = gymBadgeImages.get(theme.badgeId);
+      if (image.complete && image.naturalWidth) badgeImage = image;
+      else if (!image.complete) image.addEventListener("load", () => {
+        if (canvas.isConnected) drawOverworld(canvas, scene, place, world, areas, foregroundCanvas, padding);
+      }, { once: true });
+    }
     const palette = interior ? { ...basePalette,
-      ground: scene === "lab" ? ["#bdc9b8", "#ced8c7", "#aebfac"] : ["#a97e55", "#b58b60", "#966e4d"],
+      ground: scene === "gym" ? [theme.floor, theme.floor, theme.floor]
+        : scene === "lab" ? ["#bdc9b8", "#ced8c7", "#aebfac"] : ["#a97e55", "#b58b60", "#966e4d"],
       path: "#a97e55" } : basePalette;
-    if (interior) drawInteriorBackdrop(ctx, scene);
+    if (interior) drawInteriorBackdrop(ctx, scene, theme);
     else drawBackdrop(ctx, palette, art);
-    ctx.setTransform(1, 0, 0, 1, padding.x, padding.y);
+    ctx.setTransform(scene === "gym" ? .8 : 1, 0, 0, scene === "gym" ? .8 : 1,
+      scene === "gym" ? 180 : padding.x, scene === "gym" ? 20 : padding.y);
     if (!interior && world) {
       drawConnected(ctx, world, areas, cameraFor(world, areas), foreground, padding);
       return;
     }
-    drawBoard(ctx, palette, interior ? "interior" : scene, interior ? null : place);
-    if (interior) drawInteriorExit(ctx);
+    drawBoard(ctx, palette, scene === "gym" ? "gym" : interior ? "interior" : scene, interior ? null : place);
+    if (interior) drawInteriorExit(ctx, scene);
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) {
       ctx.fillStyle = "#563c7799";
       ctx.beginPath();
       ctx.ellipse(510, 338, 205, 56, -.05, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawProps(ctx, scene, place, palette);
+    drawProps(ctx, scene, place, palette, theme, badgeImage);
     if (!interior && (place?.kind === "story" || place?.kind === "villain")) drawLabel(ctx, 515, 267, "GLOAM ACCORD");
   }
 
   return { defaultAvatar, normalizeAvatar, normalizeWorld, avatarSvg, overworldAvatarSvg, isBlocked, nextPosition, hasLineOfSight, constrainMovement, actionAt,
     regionSvg, scenes, drawOverworld, avatarPosition, peopleAt, buildAreas, migrateArea, dimensions, landmarkAt, exitAt,
     cameraFor, networkPosition, localPosition, isInterior, interiorExitCollision, isWildGrassTile, isTravelWater, outdoorTile, nearOutdoorExit,
-    grassColors, isLegacyGrassEncounterTile, randomEncounterRules, rollGrassEncounter, wildFormAtLevel, planWildEncounters };
+    grassColors, isLegacyGrassEncounterTile, randomEncounterRules, rollGrassEncounter, wildFormAtLevel, planWildEncounters,
+    buildingsAt, mailboxAt, interiorBuilding, gymTheme, gymThemes, avatarScale, avatarScaleFor };
 })();

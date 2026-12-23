@@ -87,6 +87,7 @@ test("private rooms share presence without sharing saves", async () => {
     assert.equal(animations.status, 200);
     assert.match(animations.headers.get("content-type"), /javascript/);
     assert.equal((await fetch(`${base}/fernlight-3d.js`)).status, 200);
+    assert.equal((await fetch(`${base}/environment-3d.js`)).status, 200);
     assert.equal((await fetch(`${base}/mon-3d.js`)).status, 200);
     assert.equal((await fetch(`${base}/trainer-3d.js`)).status, 200);
     assert.equal((await fetch(`${base}/prototype-3d.js`)).status, 200);

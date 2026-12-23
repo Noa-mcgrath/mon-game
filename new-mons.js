@@ -743,7 +743,7 @@ const lightCreatures = [
     abilities: ["Shield Dust", "Compound Eyes", "Tinted Lens"], tint: "#d2d980", stats: [70, 45, 70, 115, 90, 110],
     description: "Living daytime lacewings scatter luminous pollen and guide pollinators through sunlit clearings.",
     evolutionRules: [{ level: 16 }, { item: "sun", moves: ["Radiant Beam"] }],
-    evolutionHint: "Glintgrub: level 16. Lacelume: use a Sun Stone with Radiant Beam equipped (learned at level 28).",
+    evolutionHint: "Glintgrub: level 16. Lacelume: use a Solstice Heart with Radiant Beam equipped (learned at level 28).",
     forms: [
       ["Glintgrub", "A small green larva with cream spots, a glowing gold back line, tiny gripping feet and rounded feelers. It constantly moves to stay in sunbeams. Several gathering on a leaf make it appear dotted with gold."],
       ["Lacelume", "A slender six-legged pale-green insect with folded developing wings traced by gold veins, a translucent glowing abdomen and long delicate antennae. It hangs beneath leaves, slowly opening and closing its wings to regulate warmth and light."],
